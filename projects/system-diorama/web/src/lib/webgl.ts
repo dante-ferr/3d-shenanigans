@@ -142,20 +142,128 @@ function addRamp(out: number[], p: RampPart): void {
   pushQuad(out, [x0, y1, z], [x0, y1, left], [x0, y0, left], [x0, y0, z], shade(p.color, 0.86));
 }
 
-export function buildSceneMesh(parts: ScenePart[]): Float32Array {
+export function buildSceneMesh(parts: ScenePart[], highlightId?: string | null): Float32Array {
   const data: number[] = [];
   for (const part of parts) {
-    switch (part.kind) {
-      case "box": addBox(data, part); break;
-      case "cyl": addCyl(data, part); break;
-      case "tube": addTube(data, part); break;
-      case "disk": addDisk(data, part); break;
-      case "pocket": addPocket(data, part); break;
-      case "ramp": addRamp(data, part); break;
-      case "mesh": addMesh(data, part); break;
+    const isHi = Boolean(highlightId && part.meta?.id === highlightId);
+    const p = isHi
+      ? ({ ...part, color: [Math.min(1, part.color[0] * 0.45 + 0.55), Math.min(1, part.color[1] * 0.45 + 0.42), Math.min(1, part.color[2] * 0.45 + 0.08)] as ColorRGB })
+      : part;
+    switch (p.kind) {
+      case "box": addBox(data, p); break;
+      case "cyl": addCyl(data, p); break;
+      case "tube": addTube(data, p); break;
+      case "disk": addDisk(data, p); break;
+      case "pocket": addPocket(data, p); break;
+      case "ramp": addRamp(data, p); break;
+      case "mesh": addMesh(data, p); break;
     }
   }
   return new Float32Array(data);
+}
+
+export interface PartBounds {
+  min: Vec3;
+  max: Vec3;
+  meta: NonNullable<ScenePart["meta"]>;
+}
+
+export function extractPartBounds(parts: ScenePart[]): PartBounds[] {
+  const out: PartBounds[] = [];
+  for (const p of parts) {
+    if (!p.meta) continue;
+    let min: Vec3;
+    let max: Vec3;
+    if (p.kind === "box") {
+      min = [p.x, p.y, p.z];
+      max = [p.x + p.w, p.y + p.d, p.z + p.h];
+    } else if (p.kind === "cyl" || p.kind === "tube" || p.kind === "disk") {
+      min = [p.x - p.r, p.y - p.r, p.z];
+      max = [p.x + p.r, p.y + p.r, p.z + p.h];
+    } else if (p.kind === "mesh") {
+      const xs = p.vertices.map((v) => v[0]);
+      const ys = p.vertices.map((v) => v[1]);
+      const zs = p.vertices.map((v) => v[2]);
+      min = [Math.min(...xs), Math.min(...ys), Math.min(...zs)];
+      max = [Math.max(...xs), Math.max(...ys), Math.max(...zs)];
+    } else {
+      continue;
+    }
+    out.push({ min, max, meta: p.meta });
+  }
+  return out;
+}
+
+export function invertMat4(m: Float32Array): Float32Array | null {
+  const inv = new Float32Array(16);
+  inv[0] = m[5] * m[10] * m[15] - m[5] * m[11] * m[14] - m[9] * m[6] * m[15] + m[9] * m[7] * m[14] + m[13] * m[6] * m[11] - m[13] * m[7] * m[10];
+  inv[4] = -m[4] * m[10] * m[15] + m[4] * m[11] * m[14] + m[8] * m[6] * m[15] - m[8] * m[7] * m[14] - m[12] * m[6] * m[11] + m[12] * m[7] * m[10];
+  inv[8] = m[4] * m[9] * m[15] - m[4] * m[11] * m[13] - m[8] * m[5] * m[15] + m[8] * m[7] * m[13] + m[12] * m[5] * m[11] - m[12] * m[7] * m[9];
+  inv[12] = -m[4] * m[9] * m[14] + m[4] * m[10] * m[13] + m[8] * m[5] * m[14] - m[8] * m[6] * m[13] - m[12] * m[5] * m[10] + m[12] * m[6] * m[9];
+  inv[1] = -m[1] * m[10] * m[15] + m[1] * m[11] * m[14] + m[9] * m[2] * m[15] - m[9] * m[3] * m[14] - m[13] * m[2] * m[11] + m[13] * m[3] * m[10];
+  inv[5] = m[0] * m[10] * m[15] - m[0] * m[11] * m[14] - m[8] * m[2] * m[15] + m[8] * m[3] * m[14] + m[12] * m[2] * m[11] - m[12] * m[3] * m[10];
+  inv[9] = -m[0] * m[9] * m[15] + m[0] * m[11] * m[13] + m[8] * m[1] * m[15] - m[8] * m[3] * m[13] - m[12] * m[1] * m[11] + m[12] * m[3] * m[9];
+  inv[13] = m[0] * m[9] * m[14] - m[0] * m[10] * m[13] - m[8] * m[1] * m[14] + m[8] * m[2] * m[13] + m[12] * m[1] * m[10] - m[12] * m[2] * m[9];
+  inv[2] = m[1] * m[6] * m[15] - m[1] * m[7] * m[14] - m[5] * m[2] * m[15] + m[5] * m[3] * m[14] + m[13] * m[2] * m[7] - m[13] * m[3] * m[6];
+  inv[6] = -m[0] * m[6] * m[15] + m[0] * m[7] * m[14] + m[4] * m[2] * m[15] - m[4] * m[3] * m[14] - m[12] * m[2] * m[7] + m[12] * m[3] * m[6];
+  inv[10] = m[0] * m[5] * m[15] - m[0] * m[7] * m[13] - m[4] * m[1] * m[15] + m[4] * m[3] * m[13] + m[12] * m[1] * m[7] - m[12] * m[3] * m[5];
+  inv[14] = -m[0] * m[5] * m[14] + m[0] * m[6] * m[13] + m[4] * m[1] * m[14] - m[4] * m[2] * m[13] - m[12] * m[1] * m[6] + m[12] * m[2] * m[5];
+  inv[3] = -m[1] * m[6] * m[11] + m[1] * m[7] * m[10] + m[5] * m[2] * m[11] - m[5] * m[3] * m[10] - m[9] * m[2] * m[7] + m[9] * m[3] * m[6];
+  inv[7] = m[0] * m[6] * m[11] - m[0] * m[7] * m[10] - m[4] * m[2] * m[11] + m[4] * m[3] * m[10] + m[8] * m[2] * m[7] - m[8] * m[3] * m[6];
+  inv[11] = -m[0] * m[5] * m[11] + m[0] * m[7] * m[9] + m[4] * m[1] * m[11] - m[4] * m[3] * m[9] - m[8] * m[1] * m[7] + m[8] * m[3] * m[5];
+  inv[15] = m[0] * m[5] * m[10] - m[0] * m[6] * m[9] - m[4] * m[1] * m[10] + m[4] * m[2] * m[9] + m[8] * m[1] * m[6] - m[8] * m[2] * m[5];
+  const det = m[0] * inv[0] + m[1] * inv[4] + m[2] * inv[8] + m[3] * inv[12];
+  if (Math.abs(det) < 1e-12) return null;
+  for (let i = 0; i < 16; i++) inv[i] /= det;
+  return inv;
+}
+
+export function pickPart(
+  ndcX: number,
+  ndcY: number,
+  mvp: Float32Array,
+  bounds: PartBounds[],
+): PartBounds["meta"] | null {
+  const inv = invertMat4(mvp);
+  if (!inv) return null;
+  const unproj = (z: number): Vec3 => {
+    const x = inv[0] * ndcX + inv[4] * ndcY + inv[8] * z + inv[12];
+    const y = inv[1] * ndcX + inv[5] * ndcY + inv[9] * z + inv[13];
+    const zz = inv[2] * ndcX + inv[6] * ndcY + inv[10] * z + inv[14];
+    const w = inv[3] * ndcX + inv[7] * ndcY + inv[11] * z + inv[15];
+    return [x / w, y / w, zz / w];
+  };
+  const orig = unproj(-1);
+  const far = unproj(1);
+  const dir: Vec3 = [far[0] - orig[0], far[1] - orig[1], far[2] - orig[2]];
+
+  let bestT = Infinity;
+  let bestMeta: PartBounds["meta"] | null = null;
+  for (const b of bounds) {
+    // Prefer picking internal components over the outer plinth shell
+    let tmin = -Infinity;
+    let tmax = Infinity;
+    for (let a = 0; a < 3; a++) {
+      if (Math.abs(dir[a]) < 1e-9) {
+        if (orig[a] < b.min[a] || orig[a] > b.max[a]) { tmin = 1; tmax = 0; break; }
+      } else {
+        let t1 = (b.min[a] - orig[a]) / dir[a];
+        let t2 = (b.max[a] - orig[a]) / dir[a];
+        if (t1 > t2) [t1, t2] = [t2, t1];
+        tmin = Math.max(tmin, t1);
+        tmax = Math.min(tmax, t2);
+      }
+    }
+    if (tmax >= Math.max(tmin, 0)) {
+      const bias = b.meta.id === "plinth" || b.meta.id === "tray" ? 0.15 : 0;
+      const score = tmin + bias;
+      if (score < bestT) {
+        bestT = score;
+        bestMeta = b.meta;
+      }
+    }
+  }
+  return bestMeta;
 }
 
 export function mulMat4(a: Float32Array, b: Float32Array): Float32Array {

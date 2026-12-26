@@ -68,6 +68,7 @@ export function SimulatorPanel({
   }, [layout.stops, loopPts]);
 
   const [demo, setDemo] = useState(false);
+  const [supplyV, setSupplyV] = useState(12.0);
   const [hud, setHud] = useState({ moving: false, posMm: 0, hall: false, stepToggle: false });
 
   const cityRef = useRef<HTMLCanvasElement | null>(null);
@@ -329,6 +330,17 @@ export function SimulatorPanel({
   const stepCol = hud.moving && hud.stepToggle ? "#fbbf24" : "#334155";
   const hallCol = hud.hall ? "#fde047" : "#475569";
 
+  // Real Ohm's-law / power-rail electrical model (3.3 V LDO -> 5 V Buck -> 12 V Wall Supply)
+  const i3v3Ma = 110 + 60 + 25 + 5 + 2; // ESP32 + 2.0" BL + 0.96" BL + Hall + TMC VIO = 202 mA (max 500 mA LDO)
+  const iLedsMa = 1 * 20 + 9 * 10 + 42 + 6 * 12; // 20 quiescent + 9 ambient stops + 1 bright active stop + 6 lamps = ~224 mA
+  const i5vTotalMa = i3v3Ma + iLedsMa;
+  const iMotorSupplyMa = hud.moving ? Math.round((0.5 * 0.5 * 2.4 + 0.6) / Math.max(supplyV, 4.0) * 1000 * 1.35) : 0;
+  const iBuckInMa = Math.round(((5.0 * (i5vTotalMa / 1000)) / (0.88 * Math.max(supplyV, 4.0))) * 1000);
+  const iSupplyTotalMa = iBuckInMa + iMotorSupplyMa;
+  const vRailDroop = supplyV - (iSupplyTotalMa / 1000) * 0.4; // 0.4 ohm adapter + cable resistance
+  const tmcUvloTripped = vRailDroop < 4.75;
+  const totalWatts = (supplyV * iSupplyTotalMa) / 1000;
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-3">
@@ -417,29 +429,73 @@ export function SimulatorPanel({
               <div className="font-mono text-sm font-semibold text-slate-200">{hud.posMm.toFixed(1)} mm</div>
             </div>
             <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-2.5">
-              <div className="text-[11px] text-slate-400">Est. Draw</div>
-              <div className="font-mono text-sm font-semibold text-sky-300">{hud.moving ? 540 : 220} mA</div>
+              <div className="text-[11px] text-slate-400">Wall Supply Draw</div>
+              <div className="font-mono text-sm font-semibold text-sky-300">
+                {iSupplyTotalMa} mA ({totalWatts.toFixed(2)} W)
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 lg:col-span-5">
-          <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Live Simulated Displays
-          </h2>
-          <div className="flex flex-wrap items-end justify-center gap-5 pt-2">
-            <div className="flex flex-col items-center gap-2">
-              <canvas ref={mainLcdRef} width={320} height={240} className="rounded-lg border-2 border-slate-700" />
-              <span className="text-xs text-slate-400">Front 2.0&quot; ST7789 (320×240)</span>
+        <div className="space-y-4 lg:col-span-5">
+          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+            <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Live Simulated Displays
+            </h2>
+            <div className="flex flex-wrap items-end justify-center gap-5 pt-1">
+              <div className="flex flex-col items-center gap-2">
+                <canvas ref={mainLcdRef} width={320} height={240} className="rounded-lg border-2 border-slate-700" />
+                <span className="text-xs text-slate-400">Front 2.0&quot; ST7789 (320×240)</span>
+              </div>
+              <div className="flex flex-col items-center gap-2">
+                <canvas
+                  ref={lwLcdRef}
+                  width={80}
+                  height={160}
+                  className="h-[200px] w-[100px] rounded-lg border-2 border-slate-700"
+                />
+                <span className="text-xs text-slate-400">LW 0.96&quot; Portrait (80×160)</span>
+              </div>
             </div>
-            <div className="flex flex-col items-center gap-2">
-              <canvas
-                ref={lwLcdRef}
-                width={80}
-                height={160}
-                className="h-[200px] w-[100px] rounded-lg border-2 border-slate-700"
-              />
-              <span className="text-xs text-slate-400">LW 0.96&quot; Portrait (80×160)</span>
+          </div>
+
+          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Live Electrical Rail Model (Ohm&apos;s Law + Buck Efficiency)
+              </h2>
+              <label className="flex items-center gap-2 text-xs text-slate-400">
+                Supply
+                <input
+                  type="range"
+                  min={4.5}
+                  max={12.0}
+                  step={0.1}
+                  value={supplyV}
+                  onChange={(e) => setSupplyV(Number(e.target.value))}
+                  className="w-20 accent-red-400"
+                />
+                <span className="w-11 font-mono text-slate-200">{supplyV.toFixed(1)} V</span>
+              </label>
+            </div>
+            <div className="grid grid-cols-3 gap-2 font-mono text-xs">
+              <div className={`rounded-lg border p-2 ${tmcUvloTripped ? "border-red-500/60 bg-red-950/30" : "border-slate-800 bg-slate-950/70"}`}>
+                <div className="text-[10px] text-slate-400">TMC VM Rail</div>
+                <div className={`font-semibold ${tmcUvloTripped ? "text-red-300" : "text-emerald-300"}`}>
+                  {vRailDroop.toFixed(2)} V
+                </div>
+                <div className="text-[10px] text-slate-400">{tmcUvloTripped ? "UVLO BROWNOUT!" : `${iMotorSupplyMa} mA motor`}</div>
+              </div>
+              <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-2">
+                <div className="text-[10px] text-slate-400">5 V Buck Rail</div>
+                <div className="font-semibold text-amber-300">{i5vTotalMa} mA</div>
+                <div className="text-[10px] text-slate-400">LEDs {iLedsMa} mA · 88% eff</div>
+              </div>
+              <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-2">
+                <div className="text-[10px] text-slate-400">3.3 V ESP LDO</div>
+                <div className="font-semibold text-sky-300">{i3v3Ma} / 500 mA</div>
+                <div className="text-[10px] text-slate-400">{Math.round((i3v3Ma / 500) * 100)}% load (safe)</div>
+              </div>
             </div>
           </div>
         </div>

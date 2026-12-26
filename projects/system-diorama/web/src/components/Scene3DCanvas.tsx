@@ -1,15 +1,17 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { RotateCcw } from "lucide-react";
-import { buildSceneMesh, lookAt, mulMat4, perspective } from "@/lib/webgl";
-import type { ScenePart } from "@/lib/types";
+import { buildSceneMesh, extractPartBounds, lookAt, mulMat4, perspective, pickPart } from "@/lib/webgl";
+import type { PartMeta, ScenePart } from "@/lib/types";
 
 interface Scene3DCanvasProps {
   parts: ScenePart[];
   targetZ?: number;
   initialDist?: number;
   className?: string;
+  highlightId?: string | null;
+  onHoverPart?: (meta: PartMeta | null) => void;
 }
 
 export function Scene3DCanvas({
@@ -17,9 +19,13 @@ export function Scene3DCanvas({
   targetZ = 38,
   initialDist = 290,
   className = "h-[540px] w-full",
+  highlightId = null,
+  onHoverPart,
 }: Scene3DCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const camRef = useRef({ yaw: 0.65, pitch: 0.52, dist: initialDist, dragging: false, lastX: 0, lastY: 0 });
+  const mvpRef = useRef<Float32Array | null>(null);
+  const bounds = useMemo(() => extractPartBounds(parts), [parts]);
   const meshRef = useRef<Float32Array | null>(null);
   const glStateRef = useRef<{
     gl: WebGLRenderingContext;
@@ -29,7 +35,7 @@ export function Scene3DCanvas({
   } | null>(null);
 
   useEffect(() => {
-    const mesh = buildSceneMesh(parts);
+    const mesh = buildSceneMesh(parts, highlightId);
     meshRef.current = mesh;
     const state = glStateRef.current;
     if (state) {
@@ -37,7 +43,7 @@ export function Scene3DCanvas({
       state.gl.bufferData(state.gl.ARRAY_BUFFER, mesh, state.gl.STATIC_DRAW);
       state.count = mesh.length / 6;
     }
-  }, [parts]);
+  }, [parts, highlightId]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -107,6 +113,7 @@ export function Scene3DCanvas({
           perspective(0.72, canvas.width / Math.max(1, canvas.height), 2, 900),
           lookAt(eye, [cx, cy, cz], [0, 0, 1]),
         );
+        mvpRef.current = mvp;
         gl.uniformMatrix4fv(gl.getUniformLocation(st.program, "uMVP"), false, mvp);
         gl.bindBuffer(gl.ARRAY_BUFFER, st.vbo);
         const pos = gl.getAttribLocation(st.program, "aPos");
@@ -143,11 +150,22 @@ export function Scene3DCanvas({
         }}
         onPointerMove={(e) => {
           const cam = camRef.current;
-          if (!cam.dragging) return;
-          cam.yaw -= (e.clientX - cam.lastX) * 0.008;
-          cam.pitch = Math.min(1.38, Math.max(0.08, cam.pitch - (e.clientY - cam.lastY) * 0.008));
-          cam.lastX = e.clientX;
-          cam.lastY = e.clientY;
+          if (cam.dragging) {
+            cam.yaw -= (e.clientX - cam.lastX) * 0.008;
+            cam.pitch = Math.min(1.38, Math.max(0.08, cam.pitch - (e.clientY - cam.lastY) * 0.008));
+            cam.lastX = e.clientX;
+            cam.lastY = e.clientY;
+            return;
+          }
+          if (onHoverPart && mvpRef.current && bounds.length > 0) {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const ndcX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            const ndcY = 1 - ((e.clientY - rect.top) / rect.height) * 2;
+            onHoverPart(pickPart(ndcX, ndcY, mvpRef.current, bounds));
+          }
+        }}
+        onPointerLeave={() => {
+          if (onHoverPart) onHoverPart(null);
         }}
         onWheel={(e) => {
           camRef.current.dist = Math.min(520, Math.max(100, camRef.current.dist + e.deltaY * 0.22));

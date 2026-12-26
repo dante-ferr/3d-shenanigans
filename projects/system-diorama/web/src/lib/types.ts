@@ -1,5 +1,12 @@
 export type ColorRGB = [number, number, number];
 
+export interface PartMeta {
+  id: string;
+  name: string;
+  category: string;
+  detail: string;
+}
+
 export interface BoxPart {
   kind: "box";
   x: number;
@@ -9,6 +16,7 @@ export interface BoxPart {
   d: number;
   h: number;
   color: ColorRGB;
+  meta?: PartMeta;
 }
 
 export interface CylPart {
@@ -79,7 +87,9 @@ export interface MeshPart {
   color: ColorRGB;
 }
 
-export type ScenePart = BoxPart | CylPart | TubePart | DiskPart | PocketPart | RampPart | MeshPart;
+export type ScenePart = (BoxPart | CylPart | TubePart | DiskPart | PocketPart | RampPart | MeshPart) & {
+  meta?: PartMeta;
+};
 
 export interface ScenePayload {
   units: string;
