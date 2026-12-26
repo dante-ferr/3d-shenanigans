@@ -1,0 +1,328 @@
+# System diorama layout. Units: millimetres.
+# Origin: front-left corner of the plinth.
+# X grows right, Y grows toward the back, Z grows up from the desk.
+# Plan drawings put the front at the bottom, so the back-left corner is the
+# top-left of the plan.
+# Every building keeps a 2 mm sidewalk gap from the road.
+
+[meta]
+status = "proposal"
+printer = "Bambu Lab A1 mini"
+nozzle_mm = 0.4
+sidewalk_mm = 2
+
+[plinth]
+x = 0
+y = 0
+w = 150
+d = 80
+h = 24
+
+# Raised left column: display, stop 10, parking, and the other left masses.
+# The left city road and its sidewalks climb from the cycle, starting at
+# stop 10's right side. The cycle stays clear.
+[left_terrace]
+x = 0
+y = 0
+w = 48
+d = 80
+rise = 6
+ramp_run = 8
+
+[display]
+name = "display"
+x = 2
+y = 50
+w = 44
+d = 28
+h = 62
+screen_w = 30.60
+screen_h = 40.80
+screen_inset_x = 6.70
+screen_inset_z = 12.00
+
+[road]
+width = 7
+radius = 10
+left = 50
+right = 132
+front = 16
+back = 62
+
+[terrace]
+x = 8
+y = 46
+w = 30
+d = 4
+
+[monument]
+kind = "tetrastyle"
+cx = 96
+cy = 39
+platform_w = 28
+platform_d = 18
+column_r = 1.7
+column_h = 14
+span_x = 18
+span_y = 10
+roof_h = 4.2
+
+[car]
+w = 12
+d = 6
+h = 5
+cx = 90.5
+cy = 58.5
+axis = "x"
+
+[[exit]]
+name = "left"
+x = 0
+y = 16
+w = 62
+d = 7
+
+[[exit]]
+name = "front-right"
+x = 125
+y = 0
+w = 7
+d = 28
+
+[[stop]]
+id = 1
+x = 52
+y = 64
+w = 13
+d = 12
+h = 20
+cx = 58.5
+cy = 58.5
+
+[[stop]]
+id = 2
+x = 84
+y = 64
+w = 16
+d = 14
+h = 34
+cx = 92.0
+cy = 58.5
+
+[[stop]]
+id = 3
+x = 112
+y = 64
+w = 16
+d = 12
+h = 32
+cx = 120.0
+cy = 58.5
+
+[[stop]]
+id = 4
+x = 134
+y = 48
+w = 12
+d = 12
+h = 20
+cx = 128.5
+cy = 54.0
+
+[[stop]]
+id = 5
+x = 134
+y = 26
+w = 14
+d = 15
+h = 18
+cx = 128.5
+cy = 33.5
+
+[[stop]]
+id = 6
+x = 108
+y = 1
+w = 12
+d = 13
+h = 11
+cx = 114.0
+cy = 19.5
+
+[[stop]]
+id = 7
+x = 78
+y = 5
+w = 17
+d = 9
+h = 13
+cx = 86.5
+cy = 19.5
+
+[[stop]]
+id = 8
+x = 56
+y = 1
+w = 12
+d = 13
+h = 15
+cx = 62.0
+cy = 19.5
+
+[[stop]]
+id = 9
+x = 59
+y = 25
+w = 12
+d = 11
+h = 16
+cx = 55.5
+cy = 30.5
+
+[[stop]]
+id = 10
+x = 34
+y = 27
+w = 14
+d = 12
+h = 14
+cx = 55.5
+cy = 33.0
+
+[[filler]]
+name = "front-left-a"
+kind = "house"
+x = 3
+y = 3
+w = 7
+d = 6
+h = 9
+
+[[filler]]
+name = "front-left-b"
+kind = "house"
+x = 12
+y = 4
+w = 6
+d = 5
+h = 8
+
+# Left of stop 8, clear of the front road sidewalk.
+[[filler]]
+name = "front-west-of-8"
+kind = "house"
+x = 36
+y = 2
+w = 10
+d = 9
+h = 11
+
+# Near the back inner road, above stop 9, clear of the monument.
+[[filler]]
+name = "court-north-of-9"
+kind = "house"
+x = 59
+y = 45
+w = 8
+d = 8
+h = 11
+
+[[filler]]
+name = "court-east-of-north-9"
+kind = "house"
+x = 69
+y = 45
+w = 8
+d = 8
+h = 10
+
+[[filler]]
+name = "tower"
+kind = "tower"
+x = 115
+y = 45
+w = 8
+d = 8
+h = 28
+
+[[filler]]
+name = "back-right"
+kind = "house"
+x = 137
+y = 68
+w = 8
+d = 7
+h = 11
+
+[[filler]]
+name = "right-front"
+kind = "house"
+x = 137
+y = 8
+w = 7
+d = 6
+h = 9
+
+[[filler]]
+name = "back-mid"
+kind = "house"
+x = 102
+y = 70
+w = 7
+d = 6
+h = 10
+
+[[arch]]
+name = "8-to-9"
+from = "8"
+to = "9"
+x = 62
+y = 14
+w = 6
+d = 11
+h = 12
+clear_h = 8
+
+[[arch]]
+name = "3-to-tower"
+from = "3"
+to = "tower"
+x = 116
+y = 53
+w = 6
+d = 11
+h = 16
+clear_h = 8
+
+[[lamp]]
+x = 47
+y = 32
+
+[[lamp]]
+x = 73
+y = 15
+
+[[lamp]]
+x = 102
+y = 15
+
+[[lamp]]
+x = 133
+y = 44
+
+[[lamp]]
+x = 76
+y = 63
+
+[[lamp]]
+x = 22
+y = 25
+
+[[parking]]
+name = "lot-west-of-10"
+x = 4
+y = 27
+w = 28
+d = 11
+stalls = 4
+aisle = "south"

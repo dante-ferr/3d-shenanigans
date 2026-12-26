@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>System diorama sketch</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #141618; color: #d8d2c4; font: 14px sans-serif; }
+    canvas { display: block; width: 100%; height: 100%; }
+    #hud { position: fixed; left: 12px; top: 10px; opacity: 0.8; }
+  </style>
+</head>
+<body>
+  <div id="hud">Drag to orbit. Scroll to zoom. Live from layout.toml.</div>
+  <canvas id="view"></canvas>
+  <script>
+    const canvas = document.getElementById("view");
+    const ctx = canvas.getContext("2d");
+    let parts = [];
+    let yaw = 0.7, pitch = 0.55, dist = 260;
+    let dragging = false, lastX = 0, lastY = 0, rev = "";
+
+    function resize() {
+      canvas.width = window.innerWidth * devicePixelRatio;
+      canvas.height = window.innerHeight * devicePixelRatio;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    canvas.addEventListener("pointerdown", (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+    window.addEventListener("pointerup", () => { dragging = false; });
+    window.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      yaw += (e.clientX - lastX) * 0.008;
+      pitch = Math.min(1.3, Math.max(0.12, pitch + (e.clientY - lastY) * 0.008));
+      lastX = e.clientX; lastY = e.clientY;
+    });
+    canvas.addEventListener("wheel", (e) => {
+      dist = Math.min(480, Math.max(120, dist + e.deltaY * 0.2));
+    });
+
+    function project(x, y, z) {
+      const cx = 75, cy = 40, cz = 28;
+      let px = x - cx, py = y - cy, pz = z - cz;
+      const cyaw = Math.cos(yaw), syaw = Math.sin(yaw);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const x1 = px * cyaw - py * syaw;
+      const y1 = px * syaw + py * cyaw;
+      const y2 = y1 * cp - pz * sp;
+      const z2 = y1 * sp + pz * cp;
+      const f = dist / (dist + y2 + 80);
+      return {
+        x: canvas.width / 2 + x1 * f * 7 * devicePixelRatio,
+        y: canvas.height / 2 - z2 * f * 7 * devicePixelRatio,
+        depth: y2
+      };
+    }
+
+    function shade(color, k) {
+      return `rgb(${Math.round(color[0]*255*k)},${Math.round(color[1]*255*k)},${Math.round(color[2]*255*k)})`;
+    }
+
+    function drawBox(p) {
+      const x = p.x, y = p.y, z = p.z, w = p.w, d = p.d, h = p.h;
+      const faces = [
+        [[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h], 1.08],
+        [[x,y,z],[x+w,y,z],[x+w,y,z+h],[x,y,z+h], 0.78],
+        [[x+w,y,z],[x+w,y+d,z],[x+w,y+d,z+h],[x+w,y,z+h], 0.9],
+        [[x+w,y+d,z],[x,y+d,z],[x,y+d,z+h],[x+w,y+d,z+h], 0.7],
+        [[x,y+d,z],[x,y,z],[x,y,z+h],[x,y+d,z+h], 0.84]
+      ];
+      return faces.map((face) => {
+        const pts = face.slice(0, 4).map((v) => project(...v));
+        const depth = pts.reduce((s, q) => s + q.depth, 0) / 4;
+        return { pts, depth, fill: shade(p.color, face[4]) };
+      });
+    }
+
+    function drawCyl(p) {
+      const faces = [];
+      const n = 14;
+      for (let i = 0; i < n; i++) {
+        const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
+        const pts = [
+          project(p.x + Math.cos(a0) * p.r, p.y + Math.sin(a0) * p.r, p.z),
+          project(p.x + Math.cos(a1) * p.r, p.y + Math.sin(a1) * p.r, p.z),
+          project(p.x + Math.cos(a1) * p.r, p.y + Math.sin(a1) * p.r, p.z + p.h),
+          project(p.x + Math.cos(a0) * p.r, p.y + Math.sin(a0) * p.r, p.z + p.h)
+        ];
+        faces.push({ pts, depth: pts.reduce((s, q) => s + q.depth, 0) / 4, fill: shade(p.color, 0.86) });
+      }
+      const top = [];
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        top.push(project(p.x + Math.cos(a) * p.r, p.y + Math.sin(a) * p.r, p.z + p.h));
+      }
+      faces.push({ pts: top, depth: top.reduce((s, q) => s + q.depth, 0) / n, fill: shade(p.color, 1.08) });
+      return faces;
+    }
+
+    function drawRamp(p) {
+      const x0 = p.x, x1 = p.x + p.run, y0 = p.y, y1 = p.y + p.d;
+      const z = p.z, hi = p.z + p.rise + p.h, lo = p.z + p.h;
+      const faces = [
+        [[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z], 0.55],
+        [[x0,y0,hi],[x0,y1,hi],[x1,y1,lo],[x1,y0,lo], 1.05],
+        [[x0,y0,z],[x0,y0,hi],[x1,y0,lo],[x1,y0,z], 0.8],
+        [[x1,y0,z],[x1,y0,lo],[x1,y1,lo],[x1,y1,z], 0.9],
+        [[x1,y1,z],[x1,y1,lo],[x0,y1,hi],[x0,y1,z], 0.72],
+        [[x0,y1,z],[x0,y1,hi],[x0,y0,hi],[x0,y0,z], 0.86]
+      ];
+      return faces.map((face) => {
+        const pts = face.slice(0, 4).map((v) => project(...v));
+        const depth = pts.reduce((s, q) => s + q.depth, 0) / 4;
+        return { pts, depth, fill: shade(p.color, face[4]) };
+      });
+    }
+
+    function drawGable(p) {
+      const x0 = p.x, x1 = p.x + p.w, y0 = p.y, y1 = p.y + p.d;
+      const z = p.z, ridge = p.z + p.h;
+      const faces = p.axis === "y"
+        ? [
+            { pts: [[x0,y0,z],[x0 + p.w / 2,y0,ridge],[x0 + p.w / 2,y1,ridge],[x0,y1,z]], k: 0.86 },
+            { pts: [[x1,y0,z],[x1,y1,z],[x0 + p.w / 2,y1,ridge],[x0 + p.w / 2,y0,ridge]], k: 1.02 },
+            { pts: [[x0,y0,z],[x1,y0,z],[x0 + p.w / 2,y0,ridge]], k: 0.8 },
+            { pts: [[x0,y1,z],[x0 + p.w / 2,y1,ridge],[x1,y1,z]], k: 0.72 }
+          ]
+        : [
+            { pts: [[x0,y0,z],[x1,y0,z],[x1,y0 + p.d / 2,ridge],[x0,y0 + p.d / 2,ridge]], k: 1.05 },
+            { pts: [[x0,y1,z],[x0,y0 + p.d / 2,ridge],[x1,y0 + p.d / 2,ridge],[x1,y1,z]], k: 0.78 },
+            { pts: [[x0,y0,z],[x0,y0 + p.d / 2,ridge],[x0,y1,z]], k: 0.86 },
+            { pts: [[x1,y0,z],[x1,y1,z],[x1,y0 + p.d / 2,ridge]], k: 0.9 }
+          ];
+      return faces.map((face) => {
+        const pts = face.pts.map((v) => project(...v));
+        const depth = pts.reduce((s, q) => s + q.depth, 0) / pts.length;
+        return { pts, depth, fill: shade(p.color, face.k) };
+      });
+    }
+
+    function draw() {
+      ctx.fillStyle = "#141618";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const faces = [];
+      for (const part of parts) {
+        if (part.kind === "box") faces.push(...drawBox(part));
+        else if (part.kind === "ramp") faces.push(...drawRamp(part));
+        else if (part.kind === "gable") faces.push(...drawGable(part));
+        else faces.push(...drawCyl(part));
+      }
+      faces.sort((a, b) => b.depth - a.depth);
+      for (const face of faces) {
+        ctx.beginPath();
+        ctx.moveTo(face.pts[0].x, face.pts[0].y);
+        for (let i = 1; i < face.pts.length; i++) ctx.lineTo(face.pts[i].x, face.pts[i].y);
+        ctx.closePath();
+        ctx.fillStyle = face.fill;
+        ctx.fill();
+      }
+      requestAnimationFrame(draw);
+    }
+
+    async function refresh() {
+      const next = await fetch("/rev").then((r) => r.text());
+      if (next !== rev) {
+        rev = next;
+        parts = (await fetch("/scene.json").then((r) => r.json())).parts;
+      }
+    }
+    setInterval(refresh, 400);
+    refresh();
+    draw();
+  </script>
+</body>
+</html>

@@ -1,0 +1,350 @@
+#!/usr/bin/env python3
+"""Render a to-scale plan and front elevation from layout.toml."""
+
+from __future__ import annotations
+
+import tomllib
+from pathlib import Path
+
+SCALE = 8  # px per mm
+MARGIN = 56
+CONCEPTS = Path(__file__).resolve().parents[1]
+ROOT = CONCEPTS.parents[1]
+LAYOUT = ROOT / "layout.toml"
+OUT = CONCEPTS / "current"
+
+
+def load_layout() -> dict:
+    with LAYOUT.open("rb") as fh:
+        return tomllib.load(fh)
+
+
+def sx(x: float) -> float:
+    return MARGIN + x * SCALE
+
+
+def sy(y: float, depth: float) -> float:
+    return MARGIN + (depth - y) * SCALE
+
+
+def rect(x, y, w, h, depth, fill, stroke="#1b1b1b", sw=1.2):
+    return (
+        f'<rect x="{sx(x):.1f}" y="{sy(y + h, depth):.1f}" width="{w * SCALE:.1f}" '
+        f'height="{h * SCALE:.1f}" fill="{fill}" stroke="{stroke}" '
+        f'stroke-width="{sw}"/>'
+    )
+
+
+def label(x, y, depth, text, size=11, anchor="middle", fill="#1b1b1b"):
+    return (
+        f'<text x="{sx(x):.1f}" y="{sy(y, depth):.1f}" font-size="{size}" '
+        f'text-anchor="{anchor}" fill="{fill}" font-family="sans-serif">{text}</text>'
+    )
+
+
+def dim_h(x1, x2, y, depth, text):
+    ypx = sy(y, depth)
+    return "\n".join(
+        [
+            f'<line x1="{sx(x1):.1f}" y1="{ypx:.1f}" x2="{sx(x2):.1f}" y2="{ypx:.1f}" '
+            f'stroke="#444" stroke-width="1"/>',
+            f'<text x="{(sx(x1) + sx(x2)) / 2:.1f}" y="{ypx - 6:.1f}" font-size="11" '
+            f'text-anchor="middle" fill="#222" font-family="sans-serif">{text}</text>',
+        ]
+    )
+
+
+def dim_v(x, y1, y2, depth, text):
+    xpx = sx(x)
+    return "\n".join(
+        [
+            f'<line x1="{xpx:.1f}" y1="{sy(y1, depth):.1f}" x2="{xpx:.1f}" '
+            f'y2="{sy(y2, depth):.1f}" stroke="#444" stroke-width="1"/>',
+            f'<text x="{xpx - 8:.1f}" y="{(sy(y1, depth) + sy(y2, depth)) / 2:.1f}" '
+            f'font-size="11" text-anchor="end" fill="#222" font-family="sans-serif">{text}</text>',
+        ]
+    )
+
+
+def parking_marks(lot, depth):
+    x, y, w, d = lot["x"], lot["y"], lot["w"], lot["d"]
+    stalls = int(lot.get("stalls", 4))
+    aisle = lot.get("aisle", "south")
+    inset = 0.55
+    stroke = "#ece7da"
+    parts = [rect(x, y, w, d, depth, "#2a3036", "#8a8175", 1)]
+    if w >= d:
+        for i in range(1, stalls):
+            xx = x + w * i / stalls
+            parts.append(
+                f'<line x1="{sx(xx):.1f}" y1="{sy(y + inset, depth):.1f}" '
+                f'x2="{sx(xx):.1f}" y2="{sy(y + d - inset, depth):.1f}" '
+                f'stroke="{stroke}" stroke-width="1.3"/>'
+            )
+        yy = y + d - inset if aisle == "south" else y + inset
+        parts.append(
+            f'<line x1="{sx(x + inset):.1f}" y1="{sy(yy, depth):.1f}" '
+            f'x2="{sx(x + w - inset):.1f}" y2="{sy(yy, depth):.1f}" '
+            f'stroke="{stroke}" stroke-width="1.3"/>'
+        )
+    else:
+        for i in range(1, stalls):
+            yy = y + d * i / stalls
+            parts.append(
+                f'<line x1="{sx(x + inset):.1f}" y1="{sy(yy, depth):.1f}" '
+                f'x2="{sx(x + w - inset):.1f}" y2="{sy(yy, depth):.1f}" '
+                f'stroke="{stroke}" stroke-width="1.3"/>'
+            )
+        xx = x + w - inset if aisle == "west" else x + inset
+        parts.append(
+            f'<line x1="{sx(xx):.1f}" y1="{sy(y + inset, depth):.1f}" '
+            f'x2="{sx(xx):.1f}" y2="{sy(y + d - inset, depth):.1f}" '
+            f'stroke="{stroke}" stroke-width="1.3"/>'
+        )
+    return parts
+
+
+def rounded_rect_path(l, b, r, t, rad, depth):
+    x, y = sx(l), sy(t, depth)
+    w, h = (r - l) * SCALE, (t - b) * SCALE
+    rr = rad * SCALE
+    return (
+        f'<path d="M {x + rr:.1f} {y:.1f} H {x + w - rr:.1f} '
+        f'A {rr:.1f} {rr:.1f} 0 0 1 {x + w:.1f} {y + rr:.1f} '
+        f'V {y + h - rr:.1f} A {rr:.1f} {rr:.1f} 0 0 1 {x + w - rr:.1f} {y + h:.1f} '
+        f'H {x + rr:.1f} A {rr:.1f} {rr:.1f} 0 0 1 {x:.1f} {y + h - rr:.1f} '
+        f'V {y + rr:.1f} A {rr:.1f} {rr:.1f} 0 0 1 {x + rr:.1f} {y:.1f} Z"'
+    )
+
+
+def plan_svg(layout: dict) -> str:
+    plinth = layout["plinth"]
+    depth = plinth["d"]
+    road = layout["road"]
+    display = layout["display"]
+    terrace = layout["terrace"]
+    monument = layout["monument"]
+    car = layout["car"]
+    inner_l = road["left"] + road["width"]
+    inner_r = road["right"] - road["width"]
+    inner_f = road["front"] + road["width"]
+    inner_b = road["back"] - road["width"]
+    w = MARGIN * 2 + plinth["w"] * SCALE
+    h = MARGIN * 2 + depth * SCALE + 28
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" '
+        f'viewBox="0 0 {w} {h}">',
+        '<rect width="100%" height="100%" fill="#f4f0e6"/>',
+        rect(plinth["x"], plinth["y"], plinth["w"], plinth["d"], depth, "#2c3138", "#111", 2),
+        rect(
+            layout["left_terrace"]["x"],
+            layout["left_terrace"]["y"],
+            layout["left_terrace"]["w"],
+            layout["left_terrace"]["d"],
+            depth,
+            "#343a42",
+            "#8a8175",
+            1,
+        ),
+    ]
+    for exit_ in layout["exit"]:
+        parts.append(rect(exit_["x"], exit_["y"], exit_["w"], exit_["d"], depth, "#3a414c", "#c9a227", 1))
+        if exit_["name"] == "left":
+            ramp_x = (
+                layout["left_terrace"]["x"]
+                + layout["left_terrace"]["w"]
+                - layout["left_terrace"]["ramp_run"]
+            )
+            parts.append(
+                rect(
+                    ramp_x,
+                    exit_["y"],
+                    layout["left_terrace"]["ramp_run"],
+                    exit_["d"],
+                    depth,
+                    "#4a4338",
+                    "#c9a227",
+                    1,
+                )
+            )
+    parts += [
+        rounded_rect_path(road["left"], road["front"], road["right"], road["back"], road["radius"], depth)
+        + ' fill="#3a414c" stroke="#c9a227" stroke-width="1.4"/>',
+        rounded_rect_path(inner_l, inner_f, inner_r, inner_b, max(road["radius"] - road["width"], 4), depth)
+        + ' fill="#2c3138" stroke="#c9a227" stroke-width="1"/>',
+        rounded_rect_path(
+            road["left"] - layout["meta"]["sidewalk_mm"],
+            road["front"] - layout["meta"]["sidewalk_mm"],
+            road["right"] + layout["meta"]["sidewalk_mm"],
+            road["back"] + layout["meta"]["sidewalk_mm"],
+            road["radius"] + layout["meta"]["sidewalk_mm"],
+            depth,
+        )
+        + ' fill="none" stroke="#6d6558" stroke-width="1" stroke-dasharray="3 2"/>',
+        *[
+            mark
+            for lot in layout.get("parking", [])
+            for mark in parking_marks(lot, depth)
+        ],
+        rect(terrace["x"], terrace["y"], terrace["w"], terrace["d"], depth, "#4a4338", "#c9a227", 1),
+        rect(
+            monument["cx"] - monument["platform_w"] / 2,
+            monument["cy"] - monument["platform_d"] / 2,
+            monument["platform_w"],
+            monument["platform_d"],
+            depth,
+            "#3a3428",
+            "#c9a227",
+            1.2,
+        ),
+        *[
+            (
+                f'<circle cx="{sx(monument["cx"] + dx):.1f}" cy="{sy(monument["cy"] + dy, depth):.1f}" '
+                f'r="{monument["column_r"] * SCALE:.1f}" fill="#cfc3a8" stroke="#6d5610" stroke-width="1"/>'
+            )
+            for dx in (-monument["span_x"] / 2, monument["span_x"] / 2)
+            for dy in (-monument["span_y"] / 2, monument["span_y"] / 2)
+        ],
+        rect(
+            monument["cx"] - (monument["span_x"] + 2 * monument["column_r"] + 3.2) / 2,
+            monument["cy"] - (monument["span_y"] + 2 * monument["column_r"] + 3.2) / 2,
+            monument["span_x"] + 2 * monument["column_r"] + 3.2,
+            monument["span_y"] + 2 * monument["column_r"] + 3.2,
+            depth,
+            "none",
+            "#c9a227",
+            1.2,
+        ),
+        rect(display["x"], display["y"], display["w"], display["d"], depth, "#d8c7a2", "#3a2f22", 1.4),
+        rect(
+            display["x"] + display["screen_inset_x"],
+            display["y"],
+            display["screen_w"],
+            2.2,
+            depth,
+            "#1a4f8a",
+            "#7ec8ff",
+            1,
+        ),
+    ]
+    for filler in layout["filler"]:
+        fill = "#b7c4b8" if filler.get("kind") == "tower" else "#c5b89a"
+        parts.append(rect(filler["x"], filler["y"], filler["w"], filler["d"], depth, fill, "#5c5346", 1))
+        if filler.get("kind") == "tower":
+            parts.append(
+                label(
+                    filler["x"] + filler["w"] / 2,
+                    filler["y"] + filler["d"] / 2 - 0.6,
+                    depth,
+                    "tower",
+                    7,
+                    fill="#243028",
+                )
+            )
+    for stop in layout["stop"]:
+        parts.append(rect(stop["x"], stop["y"], stop["w"], stop["d"], depth, "#e2d3b0", "#3a2f22", 1.2))
+        parts.append(
+            label(stop["x"] + stop["w"] / 2, stop["y"] + stop["d"] / 2 - 1.2, depth, str(stop["id"]), 10, fill="#3a2f22")
+        )
+    for arch in layout["arch"]:
+        parts.append(rect(arch["x"], arch["y"], arch["w"], arch["d"], depth, "#c9a227", "#6d5610", 1.2))
+        parts.append(
+            label(arch["x"] + arch["w"] / 2, arch["y"] + arch["d"] / 2 - 0.8, depth, "arch", 8, fill="#3a2f22")
+        )
+    for lamp in layout.get("lamp", []):
+        parts.append(
+            f'<circle cx="{sx(lamp["x"]):.1f}" cy="{sy(lamp["y"], depth):.1f}" '
+            f'r="{0.7 * SCALE:.1f}" fill="#e6c15a" stroke="#6d5610" stroke-width="0.8"/>'
+        )
+    car_x = car["cx"] - car["w"] / 2
+    car_y = car["cy"] - car["d"] / 2
+    parts += [
+        rect(car_x, car_y, car["w"], car["d"], depth, "#efe6d2", "#333", 1),
+        label(display["x"] + display["w"] / 2, display["y"] + display["d"] / 2, depth, "DISPLAY", 10, fill="#3a2f22"),
+        label(
+            display["x"] + display["screen_inset_x"] + display["screen_w"] / 2,
+            display["y"] + 1.4,
+            depth,
+            "screen",
+            9,
+            fill="#dcecff",
+        ),
+        label(monument["cx"], monument["cy"] - 0.6, depth, "columns", 8, fill="#d7dde4"),
+        label(car["cx"], car["cy"] - 0.4, depth, "car", 9, fill="#222"),
+        dim_h(0, plinth["w"], -4.5, depth, "150 mm"),
+        dim_v(-4.5, 0, depth, depth, "80 mm"),
+        f'<text x="{w / 2:.1f}" y="{h - 16}" font-size="13" text-anchor="middle" '
+        f'fill="#222" font-family="sans-serif">Plan r9, 8 px = 1 mm. Front is at the bottom. '
+        f'Top-left is the back-left corner.</text>',
+        "</svg>",
+    ]
+    return "\n".join(parts)
+
+
+def front_svg(layout: dict) -> str:
+    scale = 8
+    margin = 56
+    plinth = layout["plinth"]
+    display = layout["display"]
+    rise = layout["left_terrace"]["rise"]
+    terrace_end = layout["left_terrace"]["x"] + layout["left_terrace"]["w"]
+    height_mm = plinth["h"] + rise + display["h"]
+    w = margin * 2 + plinth["w"] * scale
+    h = margin * 2 + height_mm * scale + 24
+
+    def fx(x):
+        return margin + x * scale
+
+    def fz(z):
+        return margin + (height_mm - z) * scale
+
+    def frect(x, z, ww, hh, fill, stroke="#1b1b1b"):
+        return (
+            f'<rect x="{fx(x):.1f}" y="{fz(z + hh):.1f}" width="{ww * scale:.1f}" '
+            f'height="{hh * scale:.1f}" fill="{fill}" stroke="{stroke}" stroke-width="1.2"/>'
+        )
+
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">',
+        '<rect width="100%" height="100%" fill="#f4f0e6"/>',
+        frect(0, 0, plinth["w"], plinth["h"], "#2c3138", "#111"),
+        frect(0, plinth["h"], terrace_end, rise, "#343a42", "#8a8175"),
+        frect(display["x"], plinth["h"] + rise, display["w"], display["h"], "#d8c7a2", "#3a2f22"),
+        frect(
+            display["x"] + display["screen_inset_x"],
+            plinth["h"] + rise + display["screen_inset_z"],
+            display["screen_w"],
+            display["screen_h"],
+            "#1a4f8a",
+            "#7ec8ff",
+        ),
+    ]
+    for stop in layout["stop"]:
+        if stop["y"] <= 16:
+            z = plinth["h"] + (rise if stop["x"] + stop["w"] / 2 <= terrace_end else 0)
+            parts.append(frect(stop["x"], z, stop["w"], stop["h"], "#e2d3b0"))
+    for filler in layout["filler"]:
+        if filler["y"] <= 16:
+            fill = "#b7c4b8" if filler.get("kind") == "tower" else "#c5b89a"
+            z = plinth["h"] + (rise if filler["x"] + filler["w"] / 2 <= terrace_end else 0)
+            parts.append(frect(filler["x"], z, filler["w"], filler["h"], fill))
+    parts += [
+        f'<text x="{fx(display["x"] + display["w"] / 2):.1f}" y="{fz(plinth["h"] + rise + 40):.1f}" '
+        f'font-size="11" text-anchor="middle" fill="#dcecff" font-family="sans-serif">30.6 x 40.8</text>',
+        f'<text x="{w / 2:.1f}" y="{h - 14}" font-size="13" text-anchor="middle" '
+        f'fill="#222" font-family="sans-serif">Front elevation. Display sits at the back-left, '
+        f'so it reads behind the front stops.</text>',
+        "</svg>",
+    ]
+    return "\n".join(parts)
+
+
+def main() -> None:
+    layout = load_layout()
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "plan.svg").write_text(plan_svg(layout))
+    (OUT / "front.svg").write_text(front_svg(layout))
+
+
+if __name__ == "__main__":
+    main()
