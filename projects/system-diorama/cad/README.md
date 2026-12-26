@@ -2,8 +2,9 @@
 
 `layout.toml` holds placement. `model.py` is the only 3D source. It builds a
 massing sketch: position and size of the large parts only. The colors are
-identification labels for the artist, not the sculpture palette. Each arch is
-one straight lintel. The sidewalks stay clear.
+identification labels for the artist, not the sculpture palette. Ground,
+including the court and apron land, uses one color. Sidewalks use another.
+Each arch is one straight lintel. The sidewalks stay clear.
 
 `display_pose()` and `monument_pose()` turn the layout sizes into the tilted
 plinth screen and the canopy clock. The plan and front drawings call those

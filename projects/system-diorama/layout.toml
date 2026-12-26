@@ -25,7 +25,7 @@ h = 40
 # still hang from that wall. Triangular side walls follow the screen.
 # The display touches the apron sidewalk.
 # The road ramps from the exit down to P4's left boundary. The longer
-# run lets the lower section sit at 13 mm. Land from F4 to the front
+# run lets the lower section sit at 16 mm. Land from F4 to the front
 # stays at cycle height. Land left of F4 is the lower section.
 # Corners use a 10 mm radius so the 2 mm sidewalk still fits inside
 # each turn. A few houses sit on the unused apron and touch the ramp
@@ -35,7 +35,7 @@ x = 0
 y = -20
 w = 150
 d = 20
-h = 13
+h = 16
 ramp_run = 36
 radius = 10
 
@@ -474,7 +474,7 @@ x = 3
 y = -11
 w = 10
 d = 11
-h = 16
+h = 22
 
 [[apron_filler]]
 name = "apron-west-north-annex"
@@ -534,10 +534,10 @@ name = "apron-curve"
 label = "P8"
 kind = "house"
 x = 122.6
-y = -14
+y = -16
 w = 11
-d = 5
-h = 33
+d = 7
+h = 30
 seat = "land"
 
 # Small feature on the right. The land from F4 to the front is cycle height.

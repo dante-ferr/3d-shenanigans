@@ -13,7 +13,7 @@ Status: proposals unless marked locked. Placement lives in
 
 - Desk diorama of this machine
 - Footprint 150 × 100 mm
-- The city stays on the 150 × 80 × 40 mm plinth. A lower 150 × 20 × 13 mm apron sits in front. The apron ends at the screen front
+- The city stays on the 150 × 80 × 40 mm plinth. A lower 150 × 20 × 16 mm apron sits in front. The apron ends at the screen front
 - The apron opens under the screen so the panel can hang from the plinth wall. Triangular side walls follow the tilted screen and close the left and right of that bay
 - Sculpture first. Hide motor, belt, board, and cables in the plinth
 - Visible live parts: display, load lantern, clock, vintage car, lighting
@@ -28,7 +28,7 @@ Status: proposals unless marked locked. Placement lives in
 - Land from F4 to the front of the diorama stays at cycle height. Land left of F4's left boundary is the lower section
 - The screen's right edge touches the apron sidewalk. The road sits beyond that sidewalk. The right triangular wall stays on the screen and leaves that sidewalk clear
 - Apron road corners use a 10 mm radius so the 2 mm sidewalk fits inside each turn
-- Apron houses beside the road or ramp touch the sidewalk. A house that meets a raised sidewalk sits on a solid base
+- Apron houses beside the road or ramp touch the sidewalk and sit on the land. The ramp raises only the road and sidewalks
 - Small vintage car, about 12 × 6 mm, follows the focused workspace
 - The plan marks the road point where the car stops for each workspace
 - Each stop is centered on its road: the building center along the road matches the car-stop mark
@@ -104,6 +104,7 @@ Status: proposals unless marked locked. Placement lives in
 - Each restyle uses the previous sketch of that view as the style reference
 - The artist chooses colors, roofs, windows, doors, and other fine detail
 - The photograph colors are labels for the artist, not the finished palette
+- Ground, including the court and apron land, uses one identification color. Sidewalks use a different identification color. Roads and parking lots keep their own colors
 - Live view: `make serve` from `projects/system-diorama`
 - The live server keeps `plan.svg` and `front.svg` matched to `layout.toml`
 - Stop the live server when you finish

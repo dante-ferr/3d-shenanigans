@@ -18,9 +18,9 @@ LAYOUT = ROOT / "layout.toml"
 COLOR_KEY = """
 Identification colors in the photograph. These are labels, not the finished palette:
 - dark charcoal: plinth
-- tan: sidewalks and ground
+- tan: ground, including the court and apron land
+- light gray: sidewalks
 - dark blue-gray: roads
-- green: court
 - purple: parking lot
 - warm brown: load pair
 - cyan: load lantern

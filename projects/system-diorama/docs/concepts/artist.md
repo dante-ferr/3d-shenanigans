@@ -15,9 +15,9 @@ Theme: [../theme.md](../theme.md). Clean baroque, subtle cyber.
 | Photograph color | Element |
 | --- | --- |
 | Dark charcoal | Plinth |
-| Tan | Sidewalks and ground |
+| Tan | Ground, including the court and apron land |
+| Light gray | Sidewalks |
 | Dark blue-gray | Roads |
-| Green | Court |
 | Purple | Parking lot |
 | Warm brown | Load pair |
 | Cyan | Load lantern |

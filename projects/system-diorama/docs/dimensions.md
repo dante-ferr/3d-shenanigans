@@ -17,12 +17,12 @@ back-left corner of the object.
 | Part | Size |
 | --- | --- |
 | Plinth | 150 × 80 × 40 mm |
-| Apron | 150 × 20 × 13 mm at y −20–0. The bay under the screen is the screen footprint. 2 mm triangular side walls follow the screen. The right sidewalk stays clear. Land from F4 to the front is 40 mm |
+| Apron | 150 × 20 × 16 mm at y −20–0. The bay under the screen is the screen footprint. 2 mm triangular side walls follow the screen. The right sidewalk stays clear. Land from F4 to the front is 40 mm |
 | Apron road | Crosses at y −7–0, then turns to the front at x 79–86. The display touches the sidewalk at x 77. The road ramps from x 125 to x 89, P4's left boundary. Corners use a 10 mm radius |
-| Apron houses | A few mixed-size houses sit on the unused apron. Houses beside the road or ramp touch the sidewalk. A house that meets a raised sidewalk sits on a solid base. P6 is omitted and the gap stays. P7 sits on the front of the lower section |
-| P1 | 10 × 11 × 16 mm at x 3–13, y −11–0. It touches the plinth wall |
+| Apron houses | A few mixed-size houses sit on the unused apron. Houses beside the road or ramp touch the sidewalk and sit on the land. P6 is omitted and the gap stays. P7 sits on the front of the lower section |
+| P1 | 10 × 11 × 22 mm at x 3–13, y −11–0. It touches the plinth wall |
 | P2 | 7 × 10 × 8 mm at x 13–20, y −10–0. It touches P1 and the plinth wall |
-| P8 | 11 × 5 × 33 mm at x 122.6–133.6, y −14–−9. It starts on the lower section. The top stays at 46.7 mm |
+| P8 | 11 × 7 × 30 mm at x 122.6–133.6, y −16–−9. It starts on the lower section. The top stays at 46.7 mm |
 | F4 | 10 × 6 × 7 mm at x 133.6–143.6, y −6–0, on the high land |
 | Left terrace | x 0–48, rise 6 mm, ramp x 40–48 |
 | Curb | sidewalks and building pads 0.7 mm above the road bed |

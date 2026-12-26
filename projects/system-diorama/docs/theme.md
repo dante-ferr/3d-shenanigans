@@ -16,8 +16,9 @@ The diorama uses a clean baroque language with subtle cyber elements.
 ## Color
 
 The artist chooses the finished colors. The sketch model uses identification
-colors so the artist can tell the parking lot, arches, lamps, buildings,
-tower, and monument apart. Those colors are labels, not the sculpture palette.
+colors so the artist can tell the ground, sidewalks, parking lot, arches,
+lamps, buildings, tower, and monument apart. Those colors are labels, not
+the sculpture palette.
 
 ## Cyber
 

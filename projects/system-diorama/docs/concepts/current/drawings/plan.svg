@@ -80,8 +80,8 @@
 <text x="888.0" y="804.8" font-size="7" text-anchor="middle" fill="#243028" font-family="sans-serif">P5</text>
 <rect x="980.8" y="792.0" width="56.0" height="64.0" fill="#c5b89a" stroke="#5c5346" stroke-width="1"/>
 <text x="1008.8" y="828.8" font-size="7" text-anchor="middle" fill="#243028" font-family="sans-serif">P7</text>
-<rect x="1036.8" y="768.0" width="88.0" height="40.0" fill="#c5b89a" stroke="#5c5346" stroke-width="1"/>
-<text x="1080.8" y="792.8" font-size="7" text-anchor="middle" fill="#243028" font-family="sans-serif">P8</text>
+<rect x="1036.8" y="768.0" width="88.0" height="56.0" fill="#c5b89a" stroke="#5c5346" stroke-width="1"/>
+<text x="1080.8" y="800.8" font-size="7" text-anchor="middle" fill="#243028" font-family="sans-serif">P8</text>
 <rect x="1124.8" y="696.0" width="80.0" height="48.0" fill="#c46a48" stroke="#6d5610" stroke-width="1.2"/>
 <text x="1164.8" y="724.8" font-size="7" text-anchor="middle" fill="#f4e6dc" font-family="sans-serif">F4</text>
 <rect x="456.0" y="104.0" width="144.0" height="80.0" fill="#e2d3b0" stroke="#3a2f22" stroke-width="1.2"/>

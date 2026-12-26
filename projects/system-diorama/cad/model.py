@@ -17,9 +17,10 @@ LAYOUT = ROOT / "layout.toml"
 
 # Identification colors. The artist chooses the finished palette.
 PLINTH = (0.16, 0.16, 0.18)
-WALK = (0.78, 0.70, 0.52)
+GROUND = (0.78, 0.70, 0.52)
+WALK = (0.74, 0.76, 0.78)
 ROAD = (0.22, 0.24, 0.28)
-COURT = (0.42, 0.52, 0.40)
+COURT = GROUND
 PARK = (0.46, 0.32, 0.58)
 LOAD = (0.72, 0.58, 0.38)
 LANTERN = (0.22, 0.72, 0.78)
@@ -1029,26 +1030,25 @@ def apron_ground_z(layout: dict, x: float, y: float) -> float:
     return apron_land_z(layout, x, y)
 
 
+def _apron_sample_y(item: dict, y: float) -> float:
+    """Keep a wall-touching apron mass on the apron side of y = 0."""
+    if item["y"] < 0:
+        return min(y, -1e-6)
+    return y
+
+
 def apron_item_z(layout: dict, item: dict) -> float:
-    """Seat a mass on the highest apron surface under its footprint."""
-    if item.get("seat") == "land":
-        return apron_item_land_z(layout, item)
-    best = layout["apron"]["h"]
-    for i in range(5):
-        for j in range(5):
-            x = item["x"] + item["w"] * i / 4
-            y = item["y"] + item["d"] * j / 4
-            best = max(best, apron_ground_z(layout, x, y))
-    return best
+    """Seat a mass on the land. A raised sidewalk stays beside the house."""
+    return apron_item_land_z(layout, item)
 
 
 def apron_item_land_z(layout: dict, item: dict) -> float:
-    """Lowest land under a mass. A raised sidewalk still gets a solid base."""
+    """Lowest land under a mass."""
     best = layout["plinth"]["h"]
     for i in range(5):
         for j in range(5):
             x = item["x"] + item["w"] * i / 4
-            y = item["y"] + item["d"] * j / 4
+            y = _apron_sample_y(item, item["y"] + item["d"] * j / 4)
             best = min(best, apron_land_z(layout, x, y))
     return best
 
@@ -1314,8 +1314,62 @@ def add_apron_roads(parts: list[dict], layout: dict) -> None:
         z = apron_item_z(layout, item)
         land = apron_item_land_z(layout, item)
         if z > land + 1e-6:
-            parts.append(box(item["x"], item["y"], land, item["w"], item["d"], z - land, PLINTH))
-        parts.append(box(item["x"], item["y"], z, item["w"], item["d"], curb, WALK))
+            parts.append(box(item["x"], item["y"], land, item["w"], item["d"], z - land, GROUND))
+        parts.append(box(item["x"], item["y"], z, item["w"], item["d"], curb, GROUND))
+
+
+def fill_apron_ground(parts: list[dict], layout: dict, z: float, h: float, color, x0: float, x1: float) -> None:
+    """Cover apron land. Roads, sidewalks, and the screen bay stay clear."""
+    sidewalk = layout["meta"]["sidewalk_mm"]
+    apron = layout["apron"]
+    step = 0.25
+    y0 = apron["y"]
+    y1 = 0.0
+    cols = int(round((x1 - x0) / step))
+    rows = int(round((y1 - y0) / step))
+    needed = [[False] * cols for _ in range(rows)]
+    for row in range(rows):
+        for col in range(cols):
+            x = x0 + (col + 0.5) * step
+            y = y0 + (row + 0.5) * step
+            if in_screen_bay(layout, x, y):
+                continue
+            if on_road(layout, x, y):
+                continue
+            if dist_to_road(layout, x, y) <= sidewalk + 1e-6:
+                continue
+            needed[row][col] = True
+    used = [[False] * cols for _ in range(rows)]
+    for row in range(rows):
+        for col in range(cols):
+            if not needed[row][col] or used[row][col]:
+                continue
+            width = 1
+            while col + width < cols and needed[row][col + width] and not used[row][col + width]:
+                width += 1
+            height = 1
+            grow = True
+            while grow and row + height < rows:
+                for dx in range(width):
+                    if not needed[row + height][col + dx] or used[row + height][col + dx]:
+                        grow = False
+                        break
+                if grow:
+                    height += 1
+            for dy in range(height):
+                for dx in range(width):
+                    used[row + dy][col + dx] = True
+            parts.append(
+                box(
+                    x0 + col * step,
+                    y0 + row * step,
+                    z,
+                    width * step,
+                    height * step,
+                    h,
+                    color,
+                )
+            )
 
 
 def build_parts(layout: dict) -> list[dict]:
@@ -1360,25 +1414,25 @@ def build_parts(layout: dict) -> list[dict]:
     add_plinth(parts, layout)
     parts.extend(
         [
-            box(0, 0, z0, ramp_start, left_exit["y"] - sidewalk, rise + curb, WALK),
-            box(0, left_exit["y"] + left_exit["d"] + sidewalk, z0, ramp_start, plinth["d"] - (left_exit["y"] + left_exit["d"] + sidewalk), rise + curb, WALK),
-            box(ramp_start, 0, z0, ramp_run, left_exit["y"] - sidewalk, rise + curb, WALK),
-            box(ramp_start, left_exit["y"] + left_exit["d"] + sidewalk, z0, ramp_run, plinth["d"] - (left_exit["y"] + left_exit["d"] + sidewalk), rise + curb, WALK),
-            box(terrace_end, 0, z0, right_exit["x"] - sidewalk - terrace_end, road["front"] - sidewalk, curb, WALK),
-            box(right_exit["x"] + right_exit["w"] + sidewalk, 0, z0, plinth["w"] - (right_exit["x"] + right_exit["w"] + sidewalk), road["front"] - sidewalk, curb, WALK),
-            box(terrace_end, road["back"] + sidewalk, z0, plinth["w"] - terrace_end, plinth["d"] - (road["back"] + sidewalk), curb, WALK),
-            box(road["right"] + sidewalk, road["front"] - sidewalk, z0, plinth["w"] - (road["right"] + sidewalk), road["back"] - road["front"] + 2 * sidewalk, curb, WALK),
-            box(layout["terrace"]["x"], layout["terrace"]["y"], terrace_walk, layout["terrace"]["w"], layout["terrace"]["d"], 0.4, WALK),
+            box(0, 0, z0, ramp_start, left_exit["y"] - sidewalk, rise + curb, GROUND),
+            box(0, left_exit["y"] + left_exit["d"] + sidewalk, z0, ramp_start, plinth["d"] - (left_exit["y"] + left_exit["d"] + sidewalk), rise + curb, GROUND),
+            box(ramp_start, 0, z0, ramp_run, left_exit["y"] - sidewalk, rise + curb, GROUND),
+            box(ramp_start, left_exit["y"] + left_exit["d"] + sidewalk, z0, ramp_run, plinth["d"] - (left_exit["y"] + left_exit["d"] + sidewalk), rise + curb, GROUND),
+            box(terrace_end, 0, z0, right_exit["x"] - sidewalk - terrace_end, road["front"] - sidewalk, curb, GROUND),
+            box(right_exit["x"] + right_exit["w"] + sidewalk, 0, z0, plinth["w"] - (right_exit["x"] + right_exit["w"] + sidewalk), road["front"] - sidewalk, curb, GROUND),
+            box(terrace_end, road["back"] + sidewalk, z0, plinth["w"] - terrace_end, plinth["d"] - (road["back"] + sidewalk), curb, GROUND),
+            box(road["right"] + sidewalk, road["front"] - sidewalk, z0, plinth["w"] - (road["right"] + sidewalk), road["back"] - road["front"] + 2 * sidewalk, curb, GROUND),
+            box(layout["terrace"]["x"], layout["terrace"]["y"], terrace_walk, layout["terrace"]["w"], layout["terrace"]["d"], 0.4, GROUND),
         ]
     )
-    add_court(parts, road, sidewalk, z0, curb, COURT)
+    add_court(parts, road, sidewalk, z0, curb, GROUND)
     add_corner_pockets(
         parts,
         road,
         sidewalk,
         z0,
         curb,
-        WALK,
+        GROUND,
         exit_cuts,
     )
     add_outer_sidewalk(
@@ -1425,6 +1479,16 @@ def build_parts(layout: dict) -> list[dict]:
     add_walk_box(parts, right_exit["x"] + right_exit["w"], curve_y, z0, sidewalk, right_walk_d, curb, WALK, exit_cuts)
     fill_junction_sidewalks(parts, layout, z0, curb, WALK)
     add_apron_roads(parts, layout)
+    fill_apron_ground(parts, layout, layout["apron"]["h"], curb, GROUND, layout["apron"]["x"], apron_terrace_x(layout))
+    fill_apron_ground(
+        parts,
+        layout,
+        layout["plinth"]["h"],
+        curb,
+        GROUND,
+        apron_terrace_x(layout),
+        layout["apron"]["x"] + layout["apron"]["w"],
+    )
 
     for lot in layout.get("parking", []):
         add_parking = box(lot["x"], lot["y"], walk_z(layout, lot["x"] + lot["w"] / 2), lot["w"], lot["d"], 0.2, PARK)
