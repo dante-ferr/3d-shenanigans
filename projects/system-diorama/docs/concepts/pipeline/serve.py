@@ -18,7 +18,9 @@ ROOT = PIPELINE.parents[2]
 CURRENT = PIPELINE.parent / "current"
 DRAWINGS = CURRENT / "drawings"
 MODEL_PATH = ROOT / "cad" / "model.py"
+DIORAMA_DIR = ROOT / "cad" / "diorama"
 PLAN_PATH = PIPELINE / "make_plan.py"
+DRAWINGS_DIR = PIPELINE / "drawings"
 LAYOUT_PATH = ROOT / "layout.toml"
 sys.path.insert(0, str(ROOT / "cad"))
 sys.path.insert(0, str(PIPELINE))
@@ -28,11 +30,49 @@ import model  # noqa: E402
 HOST = "127.0.0.1"
 PORT = 8765
 
+MODEL_RELOAD_ORDER = (
+    "diorama.palette",
+    "diorama.geometry",
+    "diorama.layout",
+    "diorama.city",
+    "diorama.hardware",
+    "diorama.scad",
+    "diorama",
+    "model",
+)
+PLAN_RELOAD_ORDER = (
+    "drawings.canvas",
+    "drawings.plan",
+    "drawings.front",
+    "drawings",
+    "make_plan",
+)
+
+
+def _model_sources() -> list[Path]:
+    return [MODEL_PATH, *sorted(DIORAMA_DIR.glob("*.py"))]
+
+
+def _plan_sources() -> list[Path]:
+    return [PLAN_PATH, *sorted(DRAWINGS_DIR.glob("*.py"))]
+
+
+def _max_mtime(paths: list[Path]) -> int | None:
+    stamps = [_mtime(p) for p in paths]
+    valid = [s for s in stamps if s is not None]
+    return max(valid) if valid else None
+
+
+def _mtime(path: Path) -> int | None:
+    try:
+        return path.stat().st_mtime_ns
+    except OSError:
+        return None
+
+
 _lock = threading.Lock()
-_model_mtime = MODEL_PATH.stat().st_mtime_ns
-_plan_mtime = PLAN_PATH.stat().st_mtime_ns
-_last_model_source = MODEL_PATH.read_text()
-_last_plan_source = PLAN_PATH.read_text()
+_model_mtime = _max_mtime(_model_sources())
+_plan_mtime = _max_mtime(_plan_sources())
 _last_scene = json.dumps(model.scene()).encode()
 _last_rev = ""
 _last_error = ""
@@ -51,50 +91,34 @@ def clear_skip() -> None:
     _last_error = ""
 
 
-def _mtime(path: Path) -> int | None:
-    try:
-        return path.stat().st_mtime_ns
-    except OSError:
-        return None
-
-
-def _restore_module(module_name: str, path: Path, source: str):
-    module = sys.modules[module_name]
-    exec(compile(source, str(path), "exec"), module.__dict__)
-    return module
+def _reload_modules(names: tuple[str, ...]) -> None:
+    for name in names:
+        if name in sys.modules:
+            importlib.reload(sys.modules[name])
 
 
 def reload_sources() -> None:
-    """Reload model.py and make_plan.py when they change. Keep the last good copy."""
+    """Reload model/diorama and make_plan/drawings packages when any source changes."""
     global model, make_plan, _model_mtime, _plan_mtime
-    global _last_model_source, _last_plan_source
 
-    model_mtime = _mtime(MODEL_PATH)
+    model_sources = _model_sources()
+    model_mtime = _max_mtime(model_sources)
     if model_mtime is not None and model_mtime != _model_mtime:
-        source = MODEL_PATH.read_text()
-        compile(source, str(MODEL_PATH), "exec")
-        try:
-            model = importlib.reload(model)
-        except Exception:
-            model = _restore_module("model", MODEL_PATH, _last_model_source)
-            make_plan.model = model
-            raise
+        for path in model_sources:
+            compile(path.read_text(), str(path), "exec")
+        _reload_modules(MODEL_RELOAD_ORDER)
+        model = sys.modules["model"]
         make_plan.model = model
-        _last_model_source = source
         _model_mtime = model_mtime
 
-    plan_mtime = _mtime(PLAN_PATH)
+    plan_sources = _plan_sources()
+    plan_mtime = _max_mtime(plan_sources)
     if plan_mtime is not None and plan_mtime != _plan_mtime:
-        source = PLAN_PATH.read_text()
-        compile(source, str(PLAN_PATH), "exec")
-        try:
-            make_plan = importlib.reload(make_plan)
-        except Exception:
-            make_plan = _restore_module("make_plan", PLAN_PATH, _last_plan_source)
-            make_plan.model = model
-            raise
+        for path in plan_sources:
+            compile(path.read_text(), str(path), "exec")
+        _reload_modules(PLAN_RELOAD_ORDER)
+        make_plan = sys.modules["make_plan"]
         make_plan.model = model
-        _last_plan_source = source
         _plan_mtime = plan_mtime
 
 
@@ -132,9 +156,9 @@ def current_rev() -> str:
     stamps = []
     for source in (
         LAYOUT_PATH,
-        MODEL_PATH,
+        *_model_sources(),
         PIPELINE / "viewer.html",
-        PLAN_PATH,
+        *_plan_sources(),
         DRAWINGS / "plan.svg",
     ):
         mtime = _mtime(source)
