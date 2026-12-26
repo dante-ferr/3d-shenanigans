@@ -15,9 +15,9 @@ Older views sit in a local `archive/` folder. Git ignores that folder.
 | [current/sketches/sketch-front-right.png](current/sketches/sketch-front-right.png) | Artist restyle, front-right |
 | [current/sketches/sketch-front-left.png](current/sketches/sketch-front-left.png) | Artist restyle, front-left |
 | [current/sketches/sketch-front.png](current/sketches/sketch-front.png) | Artist restyle, front |
-| [current/style/style-front-right.png](current/style/style-front-right.png) | Previous front-right sketch, used as the style reference |
-| [current/style/style-front-left.png](current/style/style-front-left.png) | Previous front-left sketch, used as the style reference |
-| [current/style/style-front.png](current/style/style-front.png) | Previous front sketch, used as the style reference |
+| [current/style/style-front-right.png](current/style/style-front-right.png) | Previous front-right sketch |
+| [current/style/style-front-left.png](current/style/style-front-left.png) | Previous front-left sketch |
+| [current/style/style-front.png](current/style/style-front.png) | Previous front sketch |
 | [current/prompts/artist-front-right.md](current/prompts/artist-front-right.md) | Artist prompt, front-right |
 | [current/prompts/artist-front-left.md](current/prompts/artist-front-left.md) | Artist prompt, front-left |
 | [current/prompts/artist-front.md](current/prompts/artist-front.md) | Artist prompt, front |
@@ -41,12 +41,13 @@ make pipeline
 
 Run this from `projects/system-diorama`. It rebuilds the plan, the color-coded
 photographs, and the artist prompts. It copies the current sketches to
-`style/style-*.png` first, so the next restyle can keep the same finish. The
+`style/style-*.png` first. Those copies are not the layout authority. The
 plan and front drawings also rebuild on their own while the live server is
 running.
 
-The artist restyles each photograph from the matching prompt and style
-reference. See [artist.md](artist.md).
+The artist restyles each photograph from the matching prompt. Height,
+shape, and building locations stay as they appear in the photograph.
+See [artist.md](artist.md).
 
 ## Live view
 

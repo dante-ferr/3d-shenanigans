@@ -17,8 +17,8 @@ Follow [docs/rules.md](docs/rules.md) and [docs/theme.md](docs/theme.md).
 layout and the poses in `cad/model.py`.
 Keep surfaces printable on a 0.4 mm nozzle. The sketch 3D model shows large
 masses only. Its colors are identification labels. The artist chooses the
-finished colors and fine detail. Restyle each view from the previous sketch
-so the finish stays the same.
+finished colors and fine detail. Height, shape, and building locations stay
+as they appear in the photograph.
 
 From this project folder, rebuild concept views with `make pipeline`.
 Serve the live model with `make serve`. That server also keeps

@@ -1,15 +1,16 @@
 # System diorama
 
-Desk diorama of this machine. It is a cyber-baroque city fragment with a cyclic
+Desk diorama of this machine. It is a compact ornate modern city fragment with a cyclic
 road of ten workspace stops, a small vintage car that follows the focused
 workspace, a full-color display projecting from the front plinth wall, a load
 pair, and a clock on the court monument.
 
 ## Intent
 
-- Use a clean baroque language with subtle cyber elements.
+- Use an ornate modern city language with a darker hand-paint palette.
   Keep detail within a 0.4 mm nozzle. See [docs/theme.md](docs/theme.md).
-  The artist chooses colors.
+  The artist chooses colors and surface detail. Height, shape, and building
+  locations stay as they appear in the photograph.
 - Keep workspace stops generic. Buildings come from a shared kit. You move
   work between workspaces freely.
 - Hide the drive in the plinth. Keep motion quiet.
@@ -67,8 +68,7 @@ Display notes: [docs/display.md](docs/display.md).
 Current state and handoff: [docs/status.md](docs/status.md).
 
 `cad/model.py` is the only 3D source. From this folder, rebuild photographs
-and artist prompts with `make pipeline`. That pipeline keeps the previous
-sketches as style references. Open the live model with `make serve`. That
-server keeps the plan drawing matched to `layout.toml`. Stop the server when
-you finish. Run `make help` for the other targets.
+and artist prompts with `make pipeline`. Open the live model with
+`make serve`. That server keeps the plan drawing matched to `layout.toml`.
+Stop the server when you finish. Run `make help` for the other targets.
 

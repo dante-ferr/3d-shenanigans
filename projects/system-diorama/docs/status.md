@@ -64,11 +64,11 @@ Then check both junctions on the plan: left, and front-right.
 | `photos/` | Three color-coded OpenSCAD views | Matches the current 3D model |
 | `prompts/` | One artist prompt per view | Matches the current photographs |
 | `sketches/` | Last artist restyles | Older than the latest photographs |
-| `style/` | Previous sketches, used as style references | Copied from `sketches/` on the last pipeline run |
+| `style/` | Previous sketches | Copied from `sketches/` on the last pipeline run |
 
-The next artist restyle should use the current photographs and the
-current style references. Keep the previous finish. Change the drawing
-where the photograph changed.
+The next artist restyle should use the current photographs. Keep each
+mass height, shape, and location from the photograph. The artist defines
+only the surface details.
 
 ## Commands
 

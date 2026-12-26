@@ -77,7 +77,7 @@ Status: proposals unless marked locked. Placement lives in
   each other and have different shapes
 - Secondary buildings carry short plan labels
 - The court center is a monument whose four classical columns carry one
-  ornamented canopy
+  simple canopy
 - A small analog clock sits on the front of that canopy
 - Stop 8 and its arch sit far enough right that the arch left edge clears
   stop 9's left edge
@@ -103,7 +103,8 @@ Status: proposals unless marked locked. Placement lives in
 - Plan and front drawings read `layout.toml` and the poses in `cad/model.py`
 - The pipeline photographs three color-coded angles, then the artist restyles
   those photos
-- Each restyle uses the previous sketch of that view as the style reference
+- Height, shape, and building locations stay strictly as they appear in the
+  photograph. The artist defines only the surface details
 - The artist chooses colors, roofs, windows, doors, and other fine detail
 - The photograph colors are labels for the artist, not the finished palette
 - Ground, including the court and apron land, uses one identification color. Sidewalks use a different identification color. Roads and parking lots keep their own colors
