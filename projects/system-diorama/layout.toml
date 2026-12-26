@@ -264,24 +264,14 @@ cx = 53.5
 cy = 44.0
 
 [[filler]]
-name = "front-left-a"
-label = "A"
-kind = "house"
-x = 3
-y = 3
-w = 7
-d = 6
-h = 9
-
-[[filler]]
 name = "front-left-b"
 label = "B"
 kind = "house"
-x = 12
-y = 4
-w = 6
-d = 5
-h = 8
+x = 3
+y = 3
+w = 16
+d = 9
+h = 12
 
 # Small mass behind stop 1, touching its back wall.
 [[filler]]
@@ -548,7 +538,7 @@ name = "apron-east-high"
 label = "F4"
 kind = "house"
 x = 133.6
-y = -6
-w = 10
-d = 6
-h = 7
+y = -14
+w = 14
+d = 14
+h = 12
