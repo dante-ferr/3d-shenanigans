@@ -92,9 +92,8 @@ model.
 ## Open questions
 
 - Building kit details beyond the stop footprints
-- Sourcing a bare 2.0 inch ST7789 panel that exposes 8-bit parallel (22–30 pin FPC)
+- Sourcing bare 2.0 inch (22–30 pin 8-bit parallel) and 0.96 inch (SPI) IPS panels
 - Dedicated 9–12 V connector type (e.g. DC barrel jack vs. second USB-C PD)
-- Board strategy (custom PCB vs. modular carrier/breakouts)
 - Filament and paint colors
 - Slicer settings
 - Hardware proposals in [hardware.md](hardware.md): MCU, bare display glass, one-way magnetic car drive, motor size, and clock face

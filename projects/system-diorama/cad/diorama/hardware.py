@@ -1,0 +1,183 @@
+"""Hollow-plinth hardware-fit 3D builder and clearance validator."""
+
+from __future__ import annotations
+
+import math
+
+from . import palette as P
+from .geometry import box, cyl, panel_mesh, tube
+from .layout import DioramaLayout
+
+
+class HardwareBuilder:
+    """Builds the hollow plinth + internal hardware mockup and validates clearances."""
+
+    WALL = 2.0
+    FLOOR_H = 2.0
+    PAD_H = 2.5
+    MOTOR_R = 18.0       # 36 mm NEMA 14 pancake stepper
+    MOTOR_H = 20.0
+    DRIVE_PULLEY_R = 6.37  # 20T GT2 pitch radius
+    IDLER_R = 3.0        # 6 mm OD MR63ZZ flanged idler bearing
+    BELT_Z0 = 27.0
+    BELT_H = 6.0
+    BELT_THICK = 1.4
+    BOGIE_H = 3.5
+    PCB_X = 4.0
+    PCB_Y = 6.0
+    PCB_W = 62.0
+    PCB_D = 68.0
+    PCB_H = 1.6
+    DISP096_W = 24.0
+    DISP096_H = 13.5
+    DISP096_T = 1.6
+
+    def __init__(self, layout: DioramaLayout) -> None:
+        self.layout = layout
+
+    def _drive_geometry(self) -> dict:
+        road = self.layout.road
+        rw = road["width"]
+        r_out = road["radius"]
+        r_c = r_out - rw / 2.0
+        cx_l, cx_r = road["left"] + r_out, road["right"] - r_out
+        cy_f, cy_b = road["front"] + r_out, road["back"] - r_out
+        belt_y_b = road["back"] - rw / 2.0
+        belt_y_f = road["front"] + rw / 2.0
+        belt_x_l = road["left"] + rw / 2.0
+        belt_x_r = road["right"] - rw / 2.0
+        idler_orbit = r_c - self.IDLER_R - self.BELT_THICK / 2.0
+        corners = (
+            (cx_l, cy_f, math.pi, 1.5 * math.pi),
+            (cx_r, cy_f, 1.5 * math.pi, 2.0 * math.pi),
+            (cx_r, cy_b, 0.0, 0.5 * math.pi),
+            (cx_l, cy_b, 0.5 * math.pi, math.pi),
+        )
+        idlers = [
+            (ccx + idler_orbit * math.cos(a0 + (a1 - a0) * frac), ccy + idler_orbit * math.sin(a0 + (a1 - a0) * frac))
+            for ccx, ccy, a0, a1 in corners
+            for frac in (1 / 6, 5 / 6)
+        ]
+        return {
+            "r_c": r_c,
+            "cx_l": cx_l,
+            "cx_r": cx_r,
+            "cy_f": cy_f,
+            "cy_b": cy_b,
+            "belt_y_b": belt_y_b,
+            "belt_y_f": belt_y_f,
+            "belt_x_l": belt_x_l,
+            "belt_x_r": belt_x_r,
+            "motor_x": (cx_l + cx_r) / 2.0,
+            "motor_y": belt_y_b - self.DRIVE_PULLEY_R,
+            "corners": corners,
+            "idlers": idlers,
+        }
+
+    def build(self, *, cutaway: bool = False) -> list[dict]:
+        L = self.layout
+        plinth, car, lw, terrace = L.plinth, L.car, L.load_west, L.left_terrace
+        px, py, pw, pd, ph = plinth["x"], plinth["y"], plinth["w"], plinth["d"], plinth["h"]
+        g = self._drive_geometry()
+        parts: list[dict] = []
+
+        # Hollow plinth shell
+        parts.append(box(px, py, 0, pw, pd, self.FLOOR_H, P.HW_SHELL))
+        front_h = 8.0 if cutaway else ph - 1.0
+        parts.append(box(px, py, self.FLOOR_H, pw, self.WALL, front_h - self.FLOOR_H, P.HW_SHELL))
+        parts.append(box(px, py + pd - self.WALL, self.FLOOR_H, pw, self.WALL, ph - 1.0 - self.FLOOR_H, P.HW_SHELL))
+        parts.append(box(px, py + self.WALL, self.FLOOR_H, self.WALL, pd - 2 * self.WALL, ph - 1.0 - self.FLOOR_H, P.HW_SHELL))
+        parts.append(box(px + pw - self.WALL, py + self.WALL, self.FLOOR_H, self.WALL, pd - 2 * self.WALL, ph - 1.0 - self.FLOOR_H, P.HW_SHELL))
+
+        # 36 mm pancake stepper + isolation pad + shaft + 20T drive pulley
+        motor_z0 = self.FLOOR_H + self.PAD_H
+        parts.append(cyl(g["motor_x"], g["motor_y"], self.FLOOR_H, self.MOTOR_R + 1.0, self.PAD_H, P.HW_MOUNT))
+        parts.append(cyl(g["motor_x"], g["motor_y"], motor_z0, self.MOTOR_R, self.MOTOR_H, P.HW_MOTOR))
+        parts.append(cyl(g["motor_x"], g["motor_y"], motor_z0 + self.MOTOR_H, 2.5, self.BELT_Z0 + self.BELT_H - (motor_z0 + self.MOTOR_H) + 1.0, P.HW_PULLEY))
+        parts.append(cyl(g["motor_x"], g["motor_y"], self.BELT_Z0 - 1.0, self.DRIVE_PULLEY_R, self.BELT_H + 2.0, P.HW_PULLEY))
+
+        # Corner flanged idler bearings & belt arcs
+        for ix, iy in g["idlers"]:
+            parts.append(cyl(ix, iy, self.BELT_Z0 - 1.0, self.IDLER_R, self.BELT_H + 2.0, P.HW_PULLEY))
+        for ccx, ccy, a0, a1 in g["corners"]:
+            parts.append(tube(ccx, ccy, self.BELT_Z0, g["r_c"] + self.BELT_THICK / 2, g["r_c"] - self.BELT_THICK / 2, self.BELT_H, P.HW_BELT, a0, a1))
+
+        # Straight belt runs
+        parts.append(box(g["cx_l"], g["belt_y_b"] - self.BELT_THICK / 2, self.BELT_Z0, g["cx_r"] - g["cx_l"], self.BELT_THICK, self.BELT_H, P.HW_BELT))
+        parts.append(box(g["cx_l"], g["belt_y_f"] - self.BELT_THICK / 2, self.BELT_Z0, g["cx_r"] - g["cx_l"], self.BELT_THICK, self.BELT_H, P.HW_BELT))
+        parts.append(box(g["belt_x_l"] - self.BELT_THICK / 2, g["cy_f"], self.BELT_Z0, self.BELT_THICK, g["cy_b"] - g["cy_f"], self.BELT_H, P.HW_BELT))
+        parts.append(box(g["belt_x_r"] - self.BELT_THICK / 2, g["cy_f"], self.BELT_Z0, self.BELT_THICK, g["cy_b"] - g["cy_f"], self.BELT_H, P.HW_BELT))
+
+        # Bogie, magnets, car, and Hall sensor
+        bogie_z0 = self.BELT_Z0 + self.BELT_H + 1.0
+        bx, by = car["cx"], car["cy"]
+        parts.append(box(bx - 5.0, by - 2.5, bogie_z0, 10.0, 5.0, self.BOGIE_H, P.HW_BOGIE))
+        parts.append(cyl(bx - 3.0, by, bogie_z0 + 1.5, 1.5, 2.0, P.HW_MAGNET))
+        parts.append(cyl(bx + 3.0, by, bogie_z0 + 1.5, 1.5, 2.0, P.HW_MAGNET))
+        parts.append(box(bx - car["w"] / 2, by - car["d"] / 2, ph - 0.7, car["w"], car["d"], car["h"], P.CAR))
+
+        stop1 = next(s for s in L.data["stop"] if s["id"] == 1)
+        parts.append(box(stop1["cx"] - 2.0, stop1["cy"] - 1.5, bogie_z0 + 1.0, 4.0, 3.0, 2.0, P.HW_HALL))
+
+        # Factory-assembled base PCBA + key modules
+        pcb_z0 = self.FLOOR_H + 1.5
+        pcb_top = pcb_z0 + self.PCB_H
+        parts.append(box(self.PCB_X, self.PCB_Y, pcb_z0, self.PCB_W, self.PCB_D, self.PCB_H, P.HW_PCB))
+        parts.append(box(self.PCB_X + 6.0, self.PCB_Y + 22.0, pcb_top, 18.0, 25.5, 3.2, P.HW_IC))
+        parts.append(box(self.PCB_X + 36.0, self.PCB_Y + 38.0, pcb_top, 15.0, 20.0, 5.0, P.HW_IC))
+        parts.append(box(self.PCB_X + 36.0, self.PCB_Y + 18.0, pcb_top, 15.0, 12.0, 5.0, P.HW_IC))
+        parts.append(box(self.PCB_X + 10.0, self.PCB_Y + self.PCB_D - 7.5, pcb_top, 9.0, 9.5, 3.2, P.HW_CONN))
+        parts.append(box(self.PCB_X + 26.0, self.PCB_Y + self.PCB_D - 11.0, pcb_top, 9.0, 13.0, 11.0, P.HW_CONN))
+        parts.append(box(self.PCB_X + 24.0, self.PCB_Y + 1.5, pcb_top, 18.0, 5.5, 2.2, P.HW_CONN))
+        parts.append(box(self.PCB_X + 10.0, self.PCB_Y + 50.0, pcb_top, 10.0, 4.5, 2.2, P.HW_CONN))
+
+        # Front 2.0" tilted display
+        dpose = L.display_pose
+        parts.append(panel_mesh(dpose["x"], dpose["y"], dpose["z"], dpose["w"], dpose["h"], dpose["tilt"], dpose["thickness"], P.FRAME))
+        parts.append(panel_mesh(dpose["screen_x"], dpose["screen_y"], dpose["screen_z"], dpose["screen_w"], dpose["screen_h"], dpose["tilt"], dpose["screen_thickness"], P.SCREEN))
+
+        # LW shell + flush 0.96" SPI IPS display
+        lw_z0 = ph + terrace["rise"]
+        parts.append(box(lw["x"], lw["y"] + lw["d"] - 1.6, lw_z0, lw["w"], 1.6, lw["h"], P.LOAD))
+        parts.append(box(lw["x"], lw["y"], lw_z0, 1.6, lw["d"], lw["h"], P.LOAD))
+        parts.append(box(lw["x"] + lw["w"] - 1.6, lw["y"], lw_z0, 1.6, lw["d"], lw["h"], P.LOAD))
+        parts.append(
+            box(
+                lw["x"] + (lw["w"] - self.DISP096_W) / 2.0,
+                lw["y"] + 0.4,
+                lw_z0 + (lw["h"] - self.DISP096_H) / 2.0,
+                self.DISP096_W,
+                self.DISP096_T,
+                self.DISP096_H,
+                P.SCREEN,
+            )
+        )
+        return parts
+
+    def check_clearances(self) -> list[str]:
+        L = self.layout
+        g = self._drive_geometry()
+        lw = L.load_west
+        bogie_top = self.BELT_Z0 + self.BELT_H + 1.0 + self.BOGIE_H
+        road_deck_bottom = L.plinth["h"] - 0.7 - 1.0
+        min_idler_gap = min(
+            math.hypot(x1 - x2, y1 - y2) - 2 * self.IDLER_R
+            for i, (x1, y1) in enumerate(g["idlers"])
+            for x2, y2 in g["idlers"][i + 1 :]
+        )
+        checks = [
+            ("Vertical stack (bogie top vs road deck bottom)", road_deck_bottom - bogie_top, 0.5),
+            ("Motor top vs belt bottom", self.BELT_Z0 - (self.FLOOR_H + self.PAD_H + self.MOTOR_H), 1.0),
+            ("Motor vs back plinth wall", (L.plinth["d"] - self.WALL) - (g["motor_y"] + self.MOTOR_R), 2.0),
+            ("Motor vs base PCB right edge", (g["motor_x"] - self.MOTOR_R) - (self.PCB_X + self.PCB_W), 2.0),
+            ("Corner idler bearing-to-bearing gap", min_idler_gap, 0.2),
+            ('LW width margin around 0.96" display (24 mm)', (lw["w"] - self.DISP096_W) / 2.0, 1.5),
+            ('LW height margin around 0.96" display (13.5 mm)', (lw["h"] - self.DISP096_H) / 2.0, 2.0),
+        ]
+        report: list[str] = []
+        for label, margin, req in checks:
+            status = "OK" if margin >= req else "FAIL"
+            report.append(f"[{status}] {label}: {margin:.2f} mm (min {req:.2f} mm)")
+            if margin < req:
+                raise ValueError(f"Hardware clearance failed: {label} = {margin:.2f} mm < {req:.2f} mm")
+        return report

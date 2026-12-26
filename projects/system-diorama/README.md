@@ -38,13 +38,13 @@ These are proposals until they are written down as accepted.
 | Item | Proposal |
 | --- | --- |
 | Road | Rounded rectangle, 82 × 46 mm outer, ten stops, two exits |
-| Lighting | Individually addressable LEDs (one 1-wire chain) inside/under every lit building (10 workspace stops + scenery) for subtle ambient glow and active-workspace brightening, plus fiber-optic light pipes for lampposts. Passive car has no headlights |
+| Lighting | Individually addressable LEDs (one 1-wire chain) mounted directly on the factory-assembled base PCB under each building's hollow light shaft (10 workspace stops + scenery) for subtle ambient glow and active-workspace brightening, plus fiber-optic light pipes for lampposts. Passive car has no headlights |
 | Hosts | Notebook over USB-C; desktop Gigabyte B550M AORUS ELITE over USB Type-A |
 | Display bus | 8-bit parallel for 60 fps, rendered locally on the ESP32-S3 from lightweight USB telemetry |
 | Display module | Bare 2.0 inch glass (22–30 pin FPC) into the plinth, with an on-board backlight driver. A header breakout is too thick for the tilted frame |
 | MCU | ESP32-S3-WROOM-1 or MINI-1 (~26 GPIOs needed with the 0.96 inch LW display). Prototype solderlessly with pre-soldered dev boards/breadboard; final build uses a factory-assembled PCB with plug-in connectors (zero hand soldering) |
-| Car drive | Hidden 208 mm GT2 belt (36T corner pulleys) with tensioner, single-point pivoted tangent bogie, two-magnet coupling, and Hall homing off the bogie magnet. The car circulates one way so the nose stays forward |
-| Car motor | 36 mm NEMA 14 pancake (20 mm body), shaft up under a corner pulley, with TMC2209 over UART (disabled when parked) |
+| Car drive | Hidden 208 mm GT2 belt around small flanged corner idler bearings (6 mm OD) with tensioner, 20T drive pulley on the back straight, single-point pivoted tangent bogie, two-magnet coupling, and Hall homing off the bogie magnet. The car circulates one way so the nose stays forward |
+| Car motor | 36 mm NEMA 14 pancake (20 mm body), shaft up under the back straight, with TMC2209 over UART (disabled when parked) |
 | Clock mechanism | Painted analog face. Show the time on the main display. A real movement does not fit the 10 mm face |
 
 ## Open questions

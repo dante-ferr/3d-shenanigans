@@ -8,17 +8,18 @@ PIPELINE := $(ROOT)docs/concepts/pipeline
 
 .DEFAULT_GOAL := help
 
-.PHONY: help serve pipeline rebuild plan photos prompts scene
+.PHONY: help serve pipeline rebuild plan photos prompts scene hardware-fit
 
 help:
 	@echo "System diorama"
 	@echo
-	@echo "  make serve      Live model and plan at http://127.0.0.1:8765"
-	@echo "  make pipeline   Rebuild drawings, photographs, and artist prompts"
-	@echo "  make plan       Rebuild plan.svg and front.svg from layout.toml"
-	@echo "  make photos     Photograph the sketch model"
-	@echo "  make prompts    Write artist prompts"
-	@echo "  make scene      Print the current 3D scene as JSON"
+	@echo "  make serve         Live model and plan at http://127.0.0.1:8765"
+	@echo "  make pipeline      Rebuild drawings, photographs, and artist prompts"
+	@echo "  make plan          Rebuild plan.svg and front.svg from layout.toml"
+	@echo "  make photos        Photograph the sketch model"
+	@echo "  make prompts       Write artist prompts"
+	@echo "  make hardware-fit  Check clearances and render hollow-plinth hardware views"
+	@echo "  make scene         Print the current 3D scene as JSON"
 	@echo
 	@echo "Stop the live server when you finish."
 
@@ -36,6 +37,9 @@ photos:
 
 prompts:
 	$(PYTHON) $(PIPELINE)/artist_prompt.py
+
+hardware-fit:
+	$(PYTHON) $(PIPELINE)/hardware_fit.py
 
 scene:
 	@cd $(ROOT)cad && $(PYTHON) model.py

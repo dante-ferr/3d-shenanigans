@@ -31,6 +31,33 @@ ground, sidewalks, parking lot, arches, lamps, buildings, tower, and
 monument apart. Those colors are labels, not the sculpture palette. The
 tower and arches are finished as buildings, not as teal or yellow masses.
 
+## Painted road markings
+
+Proposal (paint reference shown in [plan.svg](concepts/current/drawings/plan.svg)):
+
+Paint these lines flat in muted warm off-white/cream (for example ivory or
+light warm gray) over the dark road color so they stay readable at desk
+scale without overpowering the architecture.
+
+- **Dashed cycle centerline**: A single continuous dashed line following the
+  cycle centerline (1.75 mm dashes, 1.25 mm gaps, ~0.15 mm stroke weight),
+  including smooth dashed curves through **both junctions** (left exit and
+  front-right exit) so the closed loop reads continuously.
+- **Monument crosswalk**: A 5-bar zebra crosswalk on the front straight
+  segment directly in front of the clock monument (`cx = 94`), bars ~5.2 mm
+  long across the 7 mm road, ~0.65 mm wide with ~0.65 mm gaps.
+- **Exit stop / yield bars**: Solid transverse bars (~0.3–0.4 mm thick,
+  inset ~0.9 mm from each curb) just before each exit joins the cycle:
+  - Left exit at `x = 49` (between the terrace ramp end and the cycle edge).
+  - Front-right exit at `y = 8` (where the straight exit flares into the
+    bottom-to-left fillet).
+- **Optional extras when painting**:
+  - Subtle curb highlights along the sidewalk edges (dry-brush lighter gray).
+  - Parking stall stripes in the lot west of stop 10 (already marked in
+    `plan.svg`).
+  - Optional second crosswalk aligned with the left exit ramp or the apron
+    footbridge/road bend if it stays uncluttered.
+
 ## Live parts
 
 Keep the display, load lantern, clock, car, and lamps readable. The load
