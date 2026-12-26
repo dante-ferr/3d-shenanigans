@@ -12,14 +12,15 @@ interface HardwarePanelProps {
 }
 
 const BOM = [
-  { part: "ESP32-S3 DevKitC-1 (pre-soldered)", spec: "25.4 × 62.7 mm, native USB-C", role: "Main MCU (back wall)" },
-  { part: "TMC2209 StepStick + carrier", spec: "Screw terminals + headers + heatsink", role: "Silent StealthChop driver" },
-  { part: "12 V → 5 V Buck module", spec: "22 × 17 mm, screw terminals", role: "5 V rail for LEDs & logic" },
-  { part: "Mini solderless power bus", spec: "Wago levers or 170-pt mini breadboard + 470 µF cap + 330 Ω resistor", role: "Common GND/5V/3.3V & LED protection" },
-  { part: "36 mm NEMA 14 pancake stepper", spec: "20 mm body, shaft up", role: "Car loop drive" },
-  { part: "20T GT2 pulley + 208 mm GT2 belt", spec: "+ 8 × MR63ZZ (6 mm OD) bearings", role: "Hidden magnetic loop" },
-  { part: "Bare 2.0\" ST7789 + 0.96\" SPI IPS", spec: "Landscape front + portrait LW + FPC breakouts", role: "Dual live displays" },
-  { part: "Hall sensor + pre-wired WS2812B", spec: "+ 0.75–1.0 mm fiber-optic pipes", role: "Homing + 10-stop city lighting" },
+  { part: "ESP32 DevKit V1 (pinos soldados)", spec: "55 × 28 mm · Bbacomercio FULL", role: "R$ 40,90" },
+  { part: "28BYJ-48 (5 V) + ULN2003 driver", spec: "28 × 19 mm whisper-quiet 5 V stepper", role: "R$ 20,99 – 26,00" },
+  { part: "Front 2.0\" ST7789 IPS (240×320 SPI)", spec: "51 × 35 mm · pre-soldered 8-pin", role: "R$ 72,00" },
+  { part: "LW 0.96\" OLED (128×64 I2C, Branco)", spec: "30 × 27 mm · ARDUSHOP FULL (4-pin)", role: "R$ 29,90" },
+  { part: "Correia GT2 fechada 200 mm (6 mm)", spec: "100T · pulley & guides 3D-printed (R$ 0)", role: "R$ 19,00" },
+  { part: "Sensor Hall KY-003 (3144)", spec: "Pre-soldered 3-pin · FULL", role: "R$ 23,90" },
+  { part: "Fita LED WS2812B 5 V (1 m, 60 LEDs)", spec: "10 workspace stops + subtle city glow", role: "R$ 31,99 – 45,77" },
+  { part: "Ímãs Neodímio 3×2 mm (50 pcs)", spec: "2 in bogie + 2 in car (N/S locked)", role: "R$ 17,58" },
+  { part: "Mini Protoboard 170 pts + 60 Jumpers", spec: "M-M / M-F / F-F · FULL", role: "R$ 34,60" },
 ];
 
 export function HardwarePanel({ hardwareParts, clearances }: HardwarePanelProps) {
@@ -43,7 +44,7 @@ export function HardwarePanel({ hardwareParts, clearances }: HardwarePanelProps)
               Hollow Plinth 3D Hardware Cutaway — Hover any part to inspect
             </h2>
             <span className="text-xs text-slate-400">
-              Includes 10-stop WS2812B LED chain, mini power bus, dual-header ESP32-S3 &amp; TMC2209
+              Budget 5 V single-USB build (~R$ 290–309 ML) · ESP32 + 28BYJ-48 + ULN2003 + 3D-printed guides
             </span>
           </div>
           <Scene3DCanvas

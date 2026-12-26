@@ -1,48 +1,41 @@
-# Electronics (Off-the-Shelf Modules + Local Simulator)
+# Electronics — Budget 5 V Single-USB Build (Mercado Livre Verified)
 
-The diorama uses **100% pre-soldered off-the-shelf modules** ("the Arduino way", zero soldering) mounted in a **3D-printed snap-in tray** inside the left half of the hollow plinth (`x = 4..64`, `y = 6..74`).
+The diorama runs off **one single 5 V USB cable** entering from the back wall, using **100% pre-soldered off-the-shelf modules** (zero soldering) seated in a **3D-printed snap-in tray** inside the hollow plinth.
 
-## Unified local studio & circuit simulator (`make serve`)
+## Unified local studio (`make dev`)
 
-Run the unified Next.js + TypeScript + React + Tailwind studio directly from `projects/system-diorama`:
-
-```bash
-make serve
-```
-
-Then open **`http://127.0.0.1:3000`** in your browser. It reads your real [layout.toml](../layout.toml) and combines:
-- **3D Diorama & Plans:** Interactive WebGL 3D massing viewer + live `plan.svg` and `front.svg`.
-- **Electronics & Motion Sim:** One-way car motion along the exact road centerline (`208.3 mm` loop), Hall homing at Stop 1, active-workspace building lighting, both live displays (front 2.0" `320×240` + LW portrait 0.96" `80×160`), and live off-the-shelf wiring signal states.
-- **Hardware & BOM:** Interactive 3D hollow-plinth cutaway, 9 automated mechanical clearance checks, and the Brazil-friendly zero-solder BOM.
-
-## Real ESP32-S3 firmware
-
-The matching Arduino/ESP32-S3 sketch lives in [../firmware/diorama/diorama.ino](../firmware/diorama/diorama.ino). To compile and verify it locally with zero cloud tools:
+From the repository root:
 
 ```bash
-sudo pacman -S arduino-cli
-arduino-cli compile --fqbn esp32:esp32:esp32s3 projects/system-diorama/firmware/diorama
+make dev
 ```
 
-## Pinout (ESP32-S3 DevKitC-1)
+Open **`http://127.0.0.1:3000`** for the 3D diorama viewer, live 2D plans, interactive motion/electrical simulator, 3D hollow-plinth hover inspector, and pin-by-pin jumper checklist.
 
-| Signal | ESP32-S3 GPIO | Connects to |
+## Verified Zero-Soldering BOM (Mercado Livre Brasil — ~R$ 290–310, ~R$ 0 frete)
+
+| Part | Verified Mercado Livre Link | Key Specs | Price (R$) |
+| --- | --- | --- | --: |
+| **ESP32 DevKit V1 (30-pin)** | [Bbacomercio FULL](https://www.mercadolivre.com.br/placa-wifi-e-bluetooth-esp32-doit-devkit-com-esp32-wroom-32/up/MLBU1359112583) | ESP32-WROOM-32, **pinos soldados**, `55 × 28 mm` | 40,90 |
+| **28BYJ-48 (5 V) + ULN2003** | [ADENICIALIXANDREDASILVA](https://www.mercadolivre.com.br/motor-de-passo-28byj-48-5v-drive-uln2003-p-arduino/up/MLBU1442179928) *(alt: [R$ 20,99](https://www.mercadolivre.com.br/motor-de-passo-28byj-48-5v-drive-uln2003-p-arduino/p/MLB35857924))* | **5 V DC** geared stepper (`28 × 19 mm`) + pre-soldered ULN2003 (`34.6 × 32 mm`) | 26,00 |
+| **Front 2.0" ST7789 IPS** | [ADENICIALIXANDREDASILVA](https://www.mercadolivre.com.br/display-tft-lcd-20-rgb-240x320-st7789v/p/MLB47087404) *(same seller as motor!)* | `240×320` SPI, `51 × 35 mm`, **8-pin pre-soldered** | 72,00 |
+| **LW 0.96" OLED (Branco)** | [ARDUSHOP FULL](https://www.mercadolivre.com.br/display-oled-096-grafico-i2c-128x64-arduino-varias-cores/up/MLBU1454408622) *(select Cor: Branco; bicolor alt: [R$ 24,49](https://www.mercadolivre.com.br/display-oled-bbacomercio-096-i2c-ssd1306-azul-amarelo-arduino/p/MLB52660316))* | `128×64` I2C SSD1306, `30 × 27 mm`, **4-pin pre-soldered** | 29,90 |
+| **Correia GT2 200 mm (6 mm)** | [NADIACOMPONENTES FULL](https://www.mercadolivre.com.br/correia-gt2-200mm-fechada-100-dentes-6mm-200-2gt-6/p/MLB2082340827) | `200-2GT-6` closed loop; pulley & corner guides 3D-printed (R$ 0) | 19,00 |
+| **Sensor Hall KY-003 (3144)** | [ARDUINOECIA FULL](https://www.mercadolivre.com.br/sensor-hall-ky-003-keyes-para-arduino-e-raspberry-pi/p/MLB32625503) | 5 V, **3-pin pre-soldered** | 23,90 |
+| **Fita LED WS2812B 5 V (1 m)** | [OFICINA INCOMUM FULL](https://www.mercadolivre.com.br/fita-led-rgb-enderecavel-ws2812-ws2812b-1-metro-60-leds-ip30/up/MLBU3562874617) *(budget alt: [R$ 31,99](https://www.mercadolivre.com.br/fita-led-ws2812-ws282b-1-metro-60-led-5v-vu-som-automotivo/up/MLBU1969257693))* | 60 LEDs/m, 5 V IP30 *(check for wire pigtail or add clip-on 3-pin 10 mm connector)* | 45,77 |
+| **Ímãs Neodímio 3×2 mm (50 pcs)** | [FSABSTORE](https://www.mercadolivre.com.br/ima-de-neodimio-disco-3mm-x-2mm-50-pecas-3x2-mm-3-x-2-mm/p/MLB2111988131) | Axial N35 `3 × 2 mm` *(R$ 1,42 under R$ 19 free-shipping floor)* | 17,58 |
+| **Mini Protoboard 170 pts** | [Montimport FULL](https://www.mercadolivre.com.br/mini-protoboard-breadboard-170-pontos-furos-pinos-arduino/up/MLBU730490510) | `45 × 34.5 × 8.5 mm` solderless power bus | 10,90 |
+| **Kit 60 Jumpers DuPont** | [W M COMPONENTES FULL](https://www.mercadolivre.com.br/kit-jumper-20cm-60-pecas-mxf-mxm-fxf-arduino-cabinho-wire/up/MLBU1089452647) | 20× M-M + 20× M-F + 20× F-F (20 cm) | 23,70 |
+
+**Total (Max-FULL / ~R$ 0 frete, solid-white OLED):** **R$ 309,65** *(down to **R$ 285,45** with budget alternatives)*.
+
+## Pinout (ESP32 DevKit V1)
+
+| Signal | ESP32 GPIO | Connects to |
 | --- | --- | --- |
-| USB Data | Native USB-C | Host PC / notebook (back wall) |
-| Main LCD (`CS / DC / RST / MOSI / SCK`) | `10 / 8 / 9 / 11 / 12` | Front 2.0" display (8-bit 8080 or fast SPI) |
-| LW Load Display (`SPI`) | `17 / 18 / ...` | Portrait 0.96" SPI IPS inside LW |
-| Stepper (`STEP / DIR / EN`) | `4 / 5 / 6` | TMC2209 carrier (`EN = HIGH` disables motor when parked) |
-| Hall Home Sensor | `14` | Pre-soldered Hall module under Stop 1 (`INPUT_PULLUP`) |
-| City & Workspace LEDs | `21` | Pre-wired 5 V WS2812B chain (all 10 stops + ambient + fiber-optic lamps) |
-
-## Off-the-shelf BOM (Brazil-friendly, zero soldering)
-
-- **ESP32-S3 DevKitC-1** (pre-soldered pin headers)
-- **TMC2209 StepStick + expansion/carrier board** (screw terminals for 12 V & motor, pin headers for `STEP`/`DIR`/`EN`/`UART`)
-- **12 V → 5 V buck converter module** (with screw terminals)
-- **Screw-terminal DC barrel jack adapter** + **12 V 1–2 A wall adapter** (enters from the back wall next to USB-C)
-- **36 mm NEMA 14 pancake stepper (20 mm body)** + **20T GT2 pulley** + **208 mm GT2 closed-loop belt** + **8 × MR63ZZ (6 mm OD) flanged bearings**
-- **Bare 2.0" ST7789 + bare 0.96" SPI IPS** + pre-soldered FPC breakout adapters
-- **Hall effect sensor module** (pre-soldered 3-pin)
-- **Pre-wired 5 V WS2812B LEDs** + **0.75–1.0 mm plastic optical fiber** for lampposts
-- **DuPont jumper wires** (female-to-female / female-to-male)
+| USB 5 V + Data | Back-wall USB | Host PC / notebook (single cable) |
+| Front 2.0" ST7789 (`CS / DC / RST / SCK / MOSI`) | `5 / 16 / 17 / 18 / 23` | Front 2.0" IPS SPI header |
+| LW 0.96" OLED (`SDA / SCL`) | `21 / 22` | Portrait 0.96" I2C OLED inside LW |
+| Stepper (`IN1 / IN2 / IN3 / IN4`) | `25 / 26 / 27 / 32` | ULN2003 driver (all LOW when parked = 0 mA) |
+| Hall Home Sensor (`S`) | `14` | KY-003 under Stop 1 (`INPUT_PULLUP`) |
+| City & Workspace LEDs (`DIN`) | `13` | WS2812B 5 V strip (10 stops + ambient + fiber-optic lamps) |
