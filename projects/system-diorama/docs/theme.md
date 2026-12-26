@@ -2,25 +2,23 @@
 
 Status: proposal.
 
-The diorama uses a clean baroque language with subtle cyber elements. The
-palette leans dark.
+The diorama uses a clean baroque language with subtle cyber elements.
 
 ## Form
 
-- Simple masses with readable roofs, doors, cornices, pilasters, and a quiet
-  window rhythm
+- Large masses first: buildings, roads, sidewalks, arches, and the monument
+- The sketch 3D model is a position and size reference only
+- The artist places roofs, windows, doors, and other fine detail
 - Four classical columns carrying one ornamented baroque canopy
 - No filigree. Detail must print on a 0.4 mm nozzle
-- Small overflow past a box face is allowed for a cornice, capital, or lamp
 
 ## Color
 
-- Dark stone plinth and court
-- Warm dark limestone buildings
-- Dim gold or bronze accents on arches, lamps, and capitals
-- Cool dim light in windows and on the display
+The artist chooses the finished colors. The sketch model uses identification
+colors so the artist can tell the parking lot, arches, lamps, buildings,
+tower, and monument apart. Those colors are labels, not the sculpture palette.
 
 ## Cyber
 
-Keep cyber marks thin and sparse: a groove, a lit window, a lamp. The object
-should still read as a small baroque city fragment.
+Keep cyber marks thin and sparse. The object should still read as a small
+baroque city fragment.

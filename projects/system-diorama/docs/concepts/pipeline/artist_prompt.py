@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Write artist prompts that restyle from the previous sketches."""
+
+from __future__ import annotations
+
+import tomllib
+from pathlib import Path
+
+PIPELINE = Path(__file__).resolve().parent
+CONCEPTS = PIPELINE.parent
+ROOT = CONCEPTS.parents[1]
+CURRENT = CONCEPTS / "current"
+PHOTOS = CURRENT / "photos"
+STYLE = CURRENT / "style"
+PROMPTS = CURRENT / "prompts"
+LAYOUT = ROOT / "layout.toml"
+
+COLOR_KEY = """
+Identification colors in the photograph. These are labels, not the finished palette:
+- dark charcoal: plinth
+- tan: sidewalks and ground
+- dark blue-gray: roads
+- green: court
+- purple: parking lot
+- warm brown: display building
+- blue: blank screen
+- sand: numbered workspace stops
+- pale green: secondary houses
+- teal: tower
+- gold: arch lintels
+- rose: monument
+- off-white: car
+- yellow: lamps
+""".strip()
+
+
+def load_layout() -> dict:
+    with LAYOUT.open("rb") as fh:
+        return tomllib.load(fh)
+
+
+def element_list(layout: dict) -> str:
+    stops = ", ".join(str(stop["id"]) for stop in layout["stop"])
+    fillers = ", ".join(
+        f"{item.get('label', item['name'])} ({item['name']})" for item in layout["filler"]
+    )
+    lamps = len(layout.get("lamp", []))
+    parking = layout["parking"][0]
+    return "\n".join(
+        [
+            "- Display building at the back-left, with a blank blue screen on the long front face. Keep the gap between stop 10 and the display.",
+            f"- Numbered workspace stops: {stops}. Keep each footprint and height.",
+            f"- Secondary masses: {fillers}.",
+            "- Tower: the teal square mass. It is slightly thicker than its arch.",
+            "- Arch 8-to-9: gold lintel connecting stop 8 and stop 9. The road and both sidewalks pass under it. Draw no piers on the sidewalks.",
+            "- Arch 3-to-tower: gold lintel connecting stop 3 and the tower. Same rule: sidewalks stay clear.",
+            f"- Parking: one purple row of {parking['stalls']} stalls west of stop 10, on the raised terrace.",
+            f"- Lamps: {lamps} yellow posts on sidewalks, never on buildings.",
+            "- Monument: the rose platform, four columns, and canopy in the court.",
+            "- Car: one small vintage car on the back road.",
+            "- Roads stay lower than the sidewalks. Keep the rounded cycle and both city exits.",
+        ]
+    )
+
+
+def prompt_for(view: str, layout: dict) -> str:
+    style = STYLE / f"style-{view}.png"
+    photo = PHOTOS / f"photo-{view}.png"
+    style_line = (
+        f"Use style/{style.name} as the style reference. Keep that palette, lighting, and finish."
+        if style.exists()
+        else "No previous sketch is available. Use a clean dark baroque finish."
+    )
+    return "\n".join(
+        [
+            f"# Artist prompt: {view}",
+            "",
+            f"Restyle photos/{photo.name}. {style_line}",
+            "Keep the camera, masses, and placement from the photograph.",
+            "Match the photograph layout exactly. Do not add extra buildings,",
+            "extra cars, extra arches, or extra towers.",
+            "The photograph is color-coded so each part is identifiable.",
+            "",
+            COLOR_KEY,
+            "",
+            "## Draw these elements",
+            "",
+            element_list(layout),
+            "",
+            "## Artist decides",
+            "",
+            "- Finished colors",
+            "- Roofs, windows, doors, cornices, and other fine detail",
+            "- Subtle cyber grooves and dim lights",
+            "",
+            "Give the restyle character. Keep the layout.",
+            "",
+        ]
+    )
+
+
+def main() -> None:
+    PROMPTS.mkdir(parents=True, exist_ok=True)
+    layout = load_layout()
+    for view in ("front-right", "front-left", "front"):
+        path = PROMPTS / f"artist-{view}.md"
+        path.write_text(prompt_for(view, layout))
+        print(path)
+
+
+if __name__ == "__main__":
+    main()

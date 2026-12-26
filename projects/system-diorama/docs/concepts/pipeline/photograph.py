@@ -12,7 +12,7 @@ from pathlib import Path
 CONCEPTS = Path(__file__).resolve().parents[1]
 ROOT = CONCEPTS.parents[1]
 LAYOUT = ROOT / "layout.toml"
-OUT = CONCEPTS / "current"
+OUT = CONCEPTS / "current" / "photos"
 sys.path.insert(0, str(ROOT / "cad"))
 import model  # noqa: E402
 

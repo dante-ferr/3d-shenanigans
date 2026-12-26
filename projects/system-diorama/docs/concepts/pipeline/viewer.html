@@ -7,21 +7,39 @@
     html, body { margin: 0; height: 100%; background: #141618; color: #d8d2c4; font: 14px sans-serif; }
     canvas { display: block; width: 100%; height: 100%; }
     #hud { position: fixed; left: 12px; top: 10px; opacity: 0.8; }
+    #hud button { margin-left: 8px; }
+    #plan { display: none; width: 100%; height: 100%; object-fit: contain; background: #f4f0e6; }
   </style>
 </head>
 <body>
-  <div id="hud">Drag to orbit. Scroll to zoom. Live from layout.toml.</div>
+  <div id="hud">
+    Drag to orbit. Scroll to zoom. Live from layout.toml.
+    <button id="toggle" type="button">Show plan</button>
+  </div>
   <canvas id="view"></canvas>
+  <img id="plan" alt="Live plan from layout.toml">
   <script>
     const canvas = document.getElementById("view");
-    const ctx = canvas.getContext("2d");
+    const plan = document.getElementById("plan");
+    const toggle = document.getElementById("toggle");
+    const gl = canvas.getContext("webgl", { antialias: true, alpha: false });
+    let showPlan = false;
+    toggle.addEventListener("click", () => {
+      showPlan = !showPlan;
+      canvas.style.display = showPlan ? "none" : "block";
+      plan.style.display = showPlan ? "block" : "none";
+      toggle.textContent = showPlan ? "Show 3D" : "Show plan";
+    });
     let parts = [];
     let yaw = 0.7, pitch = 0.55, dist = 260;
     let dragging = false, lastX = 0, lastY = 0, rev = "";
+    let buffers = null;
 
     function resize() {
-      canvas.width = window.innerWidth * devicePixelRatio;
-      canvas.height = window.innerHeight * devicePixelRatio;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
+      canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
+      if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
     }
     window.addEventListener("resize", resize);
     resize();
@@ -38,125 +56,281 @@
       dist = Math.min(480, Math.max(120, dist + e.deltaY * 0.2));
     });
 
-    function project(x, y, z) {
-      const cx = 75, cy = 40, cz = 28;
-      let px = x - cx, py = y - cy, pz = z - cz;
-      const cyaw = Math.cos(yaw), syaw = Math.sin(yaw);
-      const cp = Math.cos(pitch), sp = Math.sin(pitch);
-      const x1 = px * cyaw - py * syaw;
-      const y1 = px * syaw + py * cyaw;
-      const y2 = y1 * cp - pz * sp;
-      const z2 = y1 * sp + pz * cp;
-      const f = dist / (dist + y2 + 80);
-      return {
-        x: canvas.width / 2 + x1 * f * 7 * devicePixelRatio,
-        y: canvas.height / 2 - z2 * f * 7 * devicePixelRatio,
-        depth: y2
-      };
-    }
-
     function shade(color, k) {
-      return `rgb(${Math.round(color[0]*255*k)},${Math.round(color[1]*255*k)},${Math.round(color[2]*255*k)})`;
+      return [color[0] * k, color[1] * k, color[2] * k];
     }
 
-    function drawBox(p) {
-      const x = p.x, y = p.y, z = p.z, w = p.w, d = p.d, h = p.h;
-      const faces = [
-        [[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h], 1.08],
-        [[x,y,z],[x+w,y,z],[x+w,y,z+h],[x,y,z+h], 0.78],
-        [[x+w,y,z],[x+w,y+d,z],[x+w,y+d,z+h],[x+w,y,z+h], 0.9],
-        [[x+w,y+d,z],[x,y+d,z],[x,y+d,z+h],[x+w,y+d,z+h], 0.7],
-        [[x,y+d,z],[x,y,z],[x,y,z+h],[x,y+d,z+h], 0.84]
-      ];
-      return faces.map((face) => {
-        const pts = face.slice(0, 4).map((v) => project(...v));
-        const depth = pts.reduce((s, q) => s + q.depth, 0) / 4;
-        return { pts, depth, fill: shade(p.color, face[4]) };
-      });
+    function pushTri(out, a, b, c, color) {
+      out.push(...a, ...color, ...b, ...color, ...c, ...color);
     }
 
-    function drawCyl(p) {
-      const faces = [];
-      const n = 14;
-      for (let i = 0; i < n; i++) {
-        const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
-        const pts = [
-          project(p.x + Math.cos(a0) * p.r, p.y + Math.sin(a0) * p.r, p.z),
-          project(p.x + Math.cos(a1) * p.r, p.y + Math.sin(a1) * p.r, p.z),
-          project(p.x + Math.cos(a1) * p.r, p.y + Math.sin(a1) * p.r, p.z + p.h),
-          project(p.x + Math.cos(a0) * p.r, p.y + Math.sin(a0) * p.r, p.z + p.h)
-        ];
-        faces.push({ pts, depth: pts.reduce((s, q) => s + q.depth, 0) / 4, fill: shade(p.color, 0.86) });
-      }
-      const top = [];
+    function pushQuad(out, a, b, c, d, color) {
+      pushTri(out, a, b, c, color);
+      pushTri(out, a, c, d, color);
+    }
+
+    function addBox(out, p) {
+      const x0 = p.x, x1 = p.x + p.w, y0 = p.y, y1 = p.y + p.d, z0 = p.z, z1 = p.z + p.h;
+      pushQuad(out, [x0,y0,z1], [x1,y0,z1], [x1,y1,z1], [x0,y1,z1], shade(p.color, 1.08));
+      pushQuad(out, [x0,y0,z0], [x0,y1,z0], [x1,y1,z0], [x1,y0,z0], shade(p.color, 0.45));
+      pushQuad(out, [x0,y0,z0], [x1,y0,z0], [x1,y0,z1], [x0,y0,z1], shade(p.color, 0.78));
+      pushQuad(out, [x1,y0,z0], [x1,y1,z0], [x1,y1,z1], [x1,y0,z1], shade(p.color, 0.9));
+      pushQuad(out, [x1,y1,z0], [x0,y1,z0], [x0,y1,z1], [x1,y1,z1], shade(p.color, 0.7));
+      pushQuad(out, [x0,y1,z0], [x0,y0,z0], [x0,y0,z1], [x0,y1,z1], shade(p.color, 0.84));
+    }
+
+    function addCyl(out, p) {
+      const n = 16;
+      const top = [], bot = [];
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2;
-        top.push(project(p.x + Math.cos(a) * p.r, p.y + Math.sin(a) * p.r, p.z + p.h));
+        bot.push([p.x + Math.cos(a) * p.r, p.y + Math.sin(a) * p.r, p.z]);
+        top.push([p.x + Math.cos(a) * p.r, p.y + Math.sin(a) * p.r, p.z + p.h]);
       }
-      faces.push({ pts: top, depth: top.reduce((s, q) => s + q.depth, 0) / n, fill: shade(p.color, 1.08) });
-      return faces;
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        pushQuad(out, bot[i], bot[j], top[j], top[i], shade(p.color, 0.86));
+        pushTri(out, [p.x, p.y, p.z + p.h], top[i], top[j], shade(p.color, 1.08));
+        pushTri(out, [p.x, p.y, p.z], bot[j], bot[i], shade(p.color, 0.45));
+      }
     }
 
-    function drawRamp(p) {
+    function addTube(out, p) {
+      const aStart = p.a0 ?? 0;
+      const aEnd = p.a1 ?? Math.PI * 2;
+      const span = aEnd - aStart;
+      const full = Math.abs(span - Math.PI * 2) < 1e-6;
+      const n = Math.max(8, Math.round(32 * Math.abs(span) / (Math.PI * 2)));
+      for (let i = 0; i < n; i++) {
+        const a0 = aStart + (i / n) * span, a1 = aStart + ((i + 1) / n) * span;
+        const o0 = [p.x + Math.cos(a0) * p.r, p.y + Math.sin(a0) * p.r];
+        const o1 = [p.x + Math.cos(a1) * p.r, p.y + Math.sin(a1) * p.r];
+        const i0 = [p.x + Math.cos(a0) * p.r_inner, p.y + Math.sin(a0) * p.r_inner];
+        const i1 = [p.x + Math.cos(a1) * p.r_inner, p.y + Math.sin(a1) * p.r_inner];
+        pushQuad(out, [o0[0], o0[1], p.z], [o1[0], o1[1], p.z], [o1[0], o1[1], p.z + p.h], [o0[0], o0[1], p.z + p.h], shade(p.color, 0.86));
+        pushQuad(out, [i1[0], i1[1], p.z], [i0[0], i0[1], p.z], [i0[0], i0[1], p.z + p.h], [i1[0], i1[1], p.z + p.h], shade(p.color, 0.7));
+        pushQuad(out, [o0[0], o0[1], p.z + p.h], [o1[0], o1[1], p.z + p.h], [i1[0], i1[1], p.z + p.h], [i0[0], i0[1], p.z + p.h], shade(p.color, 1.08));
+        pushQuad(out, [o0[0], o0[1], p.z], [i0[0], i0[1], p.z], [i1[0], i1[1], p.z], [o1[0], o1[1], p.z], shade(p.color, 0.45));
+      }
+      if (!full) {
+        for (const a of [aStart, aEnd]) {
+          const ox = p.x + Math.cos(a) * p.r, oy = p.y + Math.sin(a) * p.r;
+          const ix = p.x + Math.cos(a) * p.r_inner, iy = p.y + Math.sin(a) * p.r_inner;
+          pushQuad(out, [ox, oy, p.z], [ix, iy, p.z], [ix, iy, p.z + p.h], [ox, oy, p.z + p.h], shade(p.color, 0.8));
+        }
+      }
+    }
+
+    function addDisk(out, p) {
+      const aStart = p.a0 ?? 0;
+      const aEnd = p.a1 ?? Math.PI * 2;
+      const span = aEnd - aStart;
+      const n = Math.max(8, Math.round(32 * Math.abs(span) / (Math.PI * 2)));
+      for (let i = 0; i < n; i++) {
+        const a0 = aStart + (i / n) * span, a1 = aStart + ((i + 1) / n) * span;
+        const o0 = [p.x + Math.cos(a0) * p.r, p.y + Math.sin(a0) * p.r];
+        const o1 = [p.x + Math.cos(a1) * p.r, p.y + Math.sin(a1) * p.r];
+        pushTri(out, [p.x, p.y, p.z + p.h], [o0[0], o0[1], p.z + p.h], [o1[0], o1[1], p.z + p.h], shade(p.color, 1.08));
+        pushTri(out, [p.x, p.y, p.z], [o1[0], o1[1], p.z], [o0[0], o0[1], p.z], shade(p.color, 0.45));
+        pushQuad(out, [o0[0], o0[1], p.z], [o1[0], o1[1], p.z], [o1[0], o1[1], p.z + p.h], [o0[0], o0[1], p.z + p.h], shade(p.color, 0.86));
+      }
+    }
+
+    function inCutout(x, y, cutouts) {
+      return (cutouts || []).some((c) => x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.d);
+    }
+
+    function addMesh(out, p) {
+      const verts = p.vertices;
+      for (const face of p.faces) {
+        const a = verts[face[0]], b = verts[face[1]], c = verts[face[2]];
+        const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+        const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        const k = 0.55 + 0.5 * Math.max(0, nz / (Math.hypot(nx, ny, nz) || 1));
+        pushTri(out, a, b, c, shade(p.color, k));
+        if (face.length === 4) {
+          const d = verts[face[3]];
+          pushTri(out, a, c, d, shade(p.color, k));
+        }
+      }
+    }
+
+    function addPocket(out, p) {
+      const sx = Math.cos(p.a0) + Math.cos(p.a1) < 0 ? -1 : 1;
+      const sy = Math.sin(p.a0) + Math.sin(p.a1) < 0 ? -1 : 1;
+      const x0 = sx > 0 ? p.x : p.x - p.r;
+      const y0 = sy > 0 ? p.y : p.y - p.r;
+      const n = 24;
+      const step = p.r / n;
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          const xa = x0 + i * step, ya = y0 + j * step;
+          const xb = xa + step, yb = ya + step;
+          const mx = (xa + xb) / 2, my = (ya + yb) / 2;
+          const corners = [[xa, ya], [xb, ya], [xa, yb], [xb, yb], [mx, my]];
+          if (corners.some(([x, y]) => Math.hypot(x - p.x, y - p.y) < p.r + 0.05)) continue;
+          if (corners.some(([x, y]) => inCutout(x, y, p.cutouts))) continue;
+          addBox(out, { x: xa, y: ya, z: p.z, w: step, d: step, h: p.h, color: p.color });
+        }
+      }
+    }
+
+    function addRamp(out, p) {
       const x0 = p.x, x1 = p.x + p.run, y0 = p.y, y1 = p.y + p.d;
       const z = p.z, hi = p.z + p.rise + p.h, lo = p.z + p.h;
-      const faces = [
-        [[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z], 0.55],
-        [[x0,y0,hi],[x0,y1,hi],[x1,y1,lo],[x1,y0,lo], 1.05],
-        [[x0,y0,z],[x0,y0,hi],[x1,y0,lo],[x1,y0,z], 0.8],
-        [[x1,y0,z],[x1,y0,lo],[x1,y1,lo],[x1,y1,z], 0.9],
-        [[x1,y1,z],[x1,y1,lo],[x0,y1,hi],[x0,y1,z], 0.72],
-        [[x0,y1,z],[x0,y1,hi],[x0,y0,hi],[x0,y0,z], 0.86]
-      ];
-      return faces.map((face) => {
-        const pts = face.slice(0, 4).map((v) => project(...v));
-        const depth = pts.reduce((s, q) => s + q.depth, 0) / 4;
-        return { pts, depth, fill: shade(p.color, face[4]) };
-      });
+      pushQuad(out, [x0,y0,z], [x1,y0,z], [x1,y1,z], [x0,y1,z], shade(p.color, 0.45));
+      pushQuad(out, [x0,y0,hi], [x0,y1,hi], [x1,y1,lo], [x1,y0,lo], shade(p.color, 1.05));
+      pushQuad(out, [x0,y0,z], [x0,y0,hi], [x1,y0,lo], [x1,y0,z], shade(p.color, 0.8));
+      pushQuad(out, [x1,y0,z], [x1,y0,lo], [x1,y1,lo], [x1,y1,z], shade(p.color, 0.9));
+      pushQuad(out, [x1,y1,z], [x1,y1,lo], [x0,y1,hi], [x0,y1,z], shade(p.color, 0.72));
+      pushQuad(out, [x0,y1,z], [x0,y1,hi], [x0,y0,hi], [x0,y0,z], shade(p.color, 0.86));
     }
 
-    function drawGable(p) {
+    function addGable(out, p) {
       const x0 = p.x, x1 = p.x + p.w, y0 = p.y, y1 = p.y + p.d;
       const z = p.z, ridge = p.z + p.h;
-      const faces = p.axis === "y"
-        ? [
-            { pts: [[x0,y0,z],[x0 + p.w / 2,y0,ridge],[x0 + p.w / 2,y1,ridge],[x0,y1,z]], k: 0.86 },
-            { pts: [[x1,y0,z],[x1,y1,z],[x0 + p.w / 2,y1,ridge],[x0 + p.w / 2,y0,ridge]], k: 1.02 },
-            { pts: [[x0,y0,z],[x1,y0,z],[x0 + p.w / 2,y0,ridge]], k: 0.8 },
-            { pts: [[x0,y1,z],[x0 + p.w / 2,y1,ridge],[x1,y1,z]], k: 0.72 }
-          ]
-        : [
-            { pts: [[x0,y0,z],[x1,y0,z],[x1,y0 + p.d / 2,ridge],[x0,y0 + p.d / 2,ridge]], k: 1.05 },
-            { pts: [[x0,y1,z],[x0,y0 + p.d / 2,ridge],[x1,y0 + p.d / 2,ridge],[x1,y1,z]], k: 0.78 },
-            { pts: [[x0,y0,z],[x0,y0 + p.d / 2,ridge],[x0,y1,z]], k: 0.86 },
-            { pts: [[x1,y0,z],[x1,y1,z],[x1,y0 + p.d / 2,ridge]], k: 0.9 }
-          ];
-      return faces.map((face) => {
-        const pts = face.pts.map((v) => project(...v));
-        const depth = pts.reduce((s, q) => s + q.depth, 0) / pts.length;
-        return { pts, depth, fill: shade(p.color, face.k) };
-      });
+      if (p.axis === "y") {
+        const mid = p.x + p.w / 2;
+        pushQuad(out, [x0,y0,z], [mid,y0,ridge], [mid,y1,ridge], [x0,y1,z], shade(p.color, 0.86));
+        pushQuad(out, [x1,y0,z], [x1,y1,z], [mid,y1,ridge], [mid,y0,ridge], shade(p.color, 1.02));
+        pushTri(out, [x0,y0,z], [x1,y0,z], [mid,y0,ridge], shade(p.color, 0.8));
+        pushTri(out, [x0,y1,z], [mid,y1,ridge], [x1,y1,z], shade(p.color, 0.72));
+        pushQuad(out, [x0,y0,z], [x0,y1,z], [x1,y1,z], [x1,y0,z], shade(p.color, 0.45));
+      } else {
+        const mid = p.y + p.d / 2;
+        pushQuad(out, [x0,y0,z], [x1,y0,z], [x1,mid,ridge], [x0,mid,ridge], shade(p.color, 1.05));
+        pushQuad(out, [x0,y1,z], [x0,mid,ridge], [x1,mid,ridge], [x1,y1,z], shade(p.color, 0.78));
+        pushTri(out, [x0,y0,z], [x0,mid,ridge], [x0,y1,z], shade(p.color, 0.86));
+        pushTri(out, [x1,y0,z], [x1,y1,z], [x1,mid,ridge], shade(p.color, 0.9));
+        pushQuad(out, [x0,y0,z], [x1,y0,z], [x1,y1,z], [x0,y1,z], shade(p.color, 0.45));
+      }
+    }
+
+    function buildMesh(sceneParts) {
+      const data = [];
+      for (const part of sceneParts) {
+        if (part.kind === "box") addBox(data, part);
+        else if (part.kind === "ramp") addRamp(data, part);
+        else if (part.kind === "gable") addGable(data, part);
+        else if (part.kind === "tube") addTube(data, part);
+        else if (part.kind === "disk") addDisk(data, part);
+        else if (part.kind === "pocket") addPocket(data, part);
+        else if (part.kind === "mesh") addMesh(data, part);
+        else addCyl(data, part);
+      }
+      return new Float32Array(data);
+    }
+
+    function compile(type, source) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      return shader;
+    }
+
+    function makeProgram() {
+      const vs = compile(gl.VERTEX_SHADER, `
+        attribute vec3 aPos;
+        attribute vec3 aColor;
+        uniform mat4 uMVP;
+        varying vec3 vColor;
+        void main() {
+          gl_Position = uMVP * vec4(aPos, 1.0);
+          vColor = aColor;
+        }
+      `);
+      const fs = compile(gl.FRAGMENT_SHADER, `
+        precision mediump float;
+        varying vec3 vColor;
+        void main() { gl_FragColor = vec4(vColor, 1.0); }
+      `);
+      const program = gl.createProgram();
+      gl.attachShader(program, vs);
+      gl.attachShader(program, fs);
+      gl.linkProgram(program);
+      return program;
+    }
+
+    function mul(a, b) {
+      const o = new Float32Array(16);
+      for (let i = 0; i < 4; i++) {
+        for (let j = 0; j < 4; j++) {
+          o[i + j * 4] = a[i] * b[j * 4] + a[i + 4] * b[j * 4 + 1] + a[i + 8] * b[j * 4 + 2] + a[i + 12] * b[j * 4 + 3];
+        }
+      }
+      return o;
+    }
+
+    function perspective(fovy, aspect, near, far) {
+      const f = 1 / Math.tan(fovy / 2);
+      const out = new Float32Array(16);
+      out[0] = f / aspect;
+      out[5] = f;
+      out[10] = (far + near) / (near - far);
+      out[11] = -1;
+      out[14] = (2 * far * near) / (near - far);
+      return out;
+    }
+
+    function lookAt(eye, target, up) {
+      let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+      let zl = Math.hypot(zx, zy, zz); zx /= zl; zy /= zl; zz /= zl;
+      let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
+      let xl = Math.hypot(xx, xy, xz); xx /= xl; xy /= xl; xz /= xl;
+      const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+      const out = new Float32Array(16);
+      out[0] = xx; out[1] = yx; out[2] = zx;
+      out[4] = xy; out[5] = yy; out[6] = zy;
+      out[8] = xz; out[9] = yz; out[10] = zz;
+      out[12] = -(xx * eye[0] + xy * eye[1] + xz * eye[2]);
+      out[13] = -(yx * eye[0] + yy * eye[1] + yz * eye[2]);
+      out[14] = -(zx * eye[0] + zy * eye[1] + zz * eye[2]);
+      out[15] = 1;
+      return out;
+    }
+
+    if (!gl) {
+      document.getElementById("hud").textContent = "This browser needs WebGL to show the model.";
+    }
+    const program = gl ? makeProgram() : null;
+    const vbo = gl ? gl.createBuffer() : null;
+
+    function upload(mesh) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW);
+      buffers = { count: mesh.length / 6 };
     }
 
     function draw() {
-      ctx.fillStyle = "#141618";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      const faces = [];
-      for (const part of parts) {
-        if (part.kind === "box") faces.push(...drawBox(part));
-        else if (part.kind === "ramp") faces.push(...drawRamp(part));
-        else if (part.kind === "gable") faces.push(...drawGable(part));
-        else faces.push(...drawCyl(part));
+      if (!gl || !program || !buffers) {
+        requestAnimationFrame(draw);
+        return;
       }
-      faces.sort((a, b) => b.depth - a.depth);
-      for (const face of faces) {
-        ctx.beginPath();
-        ctx.moveTo(face.pts[0].x, face.pts[0].y);
-        for (let i = 1; i < face.pts.length; i++) ctx.lineTo(face.pts[i].x, face.pts[i].y);
-        ctx.closePath();
-        ctx.fillStyle = face.fill;
-        ctx.fill();
-      }
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(0.078, 0.086, 0.094, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST);
+      gl.useProgram(program);
+      const cx = 75, cy = 40, cz = 28;
+      const eye = [
+        cx + dist * Math.cos(pitch) * Math.sin(yaw),
+        cy - dist * Math.cos(pitch) * Math.cos(yaw),
+        cz + dist * Math.sin(pitch)
+      ];
+      const mvp = mul(
+        perspective(0.72, canvas.width / canvas.height, 2, 800),
+        lookAt(eye, [cx, cy, cz], [0, 0, 1])
+      );
+      gl.uniformMatrix4fv(gl.getUniformLocation(program, "uMVP"), false, mvp);
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      const pos = gl.getAttribLocation(program, "aPos");
+      const col = gl.getAttribLocation(program, "aColor");
+      gl.enableVertexAttribArray(pos);
+      gl.enableVertexAttribArray(col);
+      gl.vertexAttribPointer(pos, 3, gl.FLOAT, false, 24, 0);
+      gl.vertexAttribPointer(col, 3, gl.FLOAT, false, 24, 12);
+      gl.drawArrays(gl.TRIANGLES, 0, buffers.count);
       requestAnimationFrame(draw);
     }
 
@@ -165,6 +339,8 @@
       if (next !== rev) {
         rev = next;
         parts = (await fetch("/scene.json").then((r) => r.json())).parts;
+        if (gl) upload(buildMesh(parts));
+        plan.src = "/plan.svg?rev=" + encodeURIComponent(next);
       }
     }
     setInterval(refresh, 400);

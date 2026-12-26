@@ -1,23 +1,31 @@
 # Concept art
 
 Live views sit in [current/](current/). Scripts sit in [pipeline/](pipeline/).
-Older views sit in [archive/](archive/).
+Older views sit in a local `archive/` folder. Git ignores that folder.
 
 ## Current views
 
 | File | View |
 | --- | --- |
-| [current/plan.png](current/plan.png) | Top-down plan, 8 px = 1 mm |
-| [current/front.png](current/front.png) | Front elevation |
-| [current/photo-front-right.png](current/photo-front-right.png) | Sketch photograph, front-right |
-| [current/photo-front-left.png](current/photo-front-left.png) | Sketch photograph, front-left |
-| [current/photo-front.png](current/photo-front.png) | Sketch photograph, front |
-| [current/sketch-front-right.png](current/sketch-front-right.png) | Artist restyle, front-right |
-| [current/sketch-front-left.png](current/sketch-front-left.png) | Artist restyle, front-left |
-| [current/sketch-front.png](current/sketch-front.png) | Artist restyle, front |
+| [current/drawings/plan.png](current/drawings/plan.png) | Top-down plan, 8 px = 1 mm |
+| [current/drawings/front.png](current/drawings/front.png) | Front elevation |
+| [current/photos/photo-front-right.png](current/photos/photo-front-right.png) | Sketch photograph, front-right |
+| [current/photos/photo-front-left.png](current/photos/photo-front-left.png) | Sketch photograph, front-left |
+| [current/photos/photo-front.png](current/photos/photo-front.png) | Sketch photograph, front |
+| [current/sketches/sketch-front-right.png](current/sketches/sketch-front-right.png) | Artist restyle, front-right |
+| [current/sketches/sketch-front-left.png](current/sketches/sketch-front-left.png) | Artist restyle, front-left |
+| [current/sketches/sketch-front.png](current/sketches/sketch-front.png) | Artist restyle, front |
+| [current/style/style-front-right.png](current/style/style-front-right.png) | Previous front-right sketch, used as the style reference |
+| [current/style/style-front-left.png](current/style/style-front-left.png) | Previous front-left sketch, used as the style reference |
+| [current/style/style-front.png](current/style/style-front.png) | Previous front sketch, used as the style reference |
+| [current/prompts/artist-front-right.md](current/prompts/artist-front-right.md) | Artist prompt, front-right |
+| [current/prompts/artist-front-left.md](current/prompts/artist-front-left.md) | Artist prompt, front-left |
+| [current/prompts/artist-front.md](current/prompts/artist-front.md) | Artist prompt, front |
 
 `cad/model.py` is the only 3D source. Photographs and the live viewer both
-read that model.
+read that model. `layout.toml` is the only placement source. The live server
+rewrites `current/drawings/plan.svg` and `current/drawings/front.svg` from
+that file.
 
 ## Rebuild
 
@@ -25,11 +33,19 @@ read that model.
 python3 docs/concepts/pipeline/run_pipeline.py
 ```
 
+This rebuilds the plan, the color-coded photographs, and the artist prompts.
+It copies the current sketches to `style/style-*.png` first, so the next
+restyle can keep the same finish. The plan and front drawings also rebuild on
+their own while the live server is running.
+
+The artist restyles each photograph from the matching prompt and style
+reference. See [artist.md](artist.md).
+
 ## Live view
 
 ```bash
 python3 docs/concepts/pipeline/serve.py
 ```
 
-Open `http://127.0.0.1:8765`. The page reloads the model when `layout.toml`
-changes.
+Open `http://127.0.0.1:8765`. The page reloads the model and the plan when
+`layout.toml` changes.

@@ -6,3 +6,4 @@ __pycache__/
 *.gcode
 *.3mf
 .DS_Store
+projects/system-diorama/docs/concepts/archive/

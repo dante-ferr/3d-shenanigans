@@ -6,8 +6,9 @@ workspace, and a full-color display set into a building wall.
 
 ## Intent
 
-- Use a clean baroque language with subtle cyber elements and dark tones.
+- Use a clean baroque language with subtle cyber elements.
   Keep detail within a 0.4 mm nozzle. See [docs/theme.md](docs/theme.md).
+  The artist chooses colors.
 - Keep workspace stops generic. Buildings come from a shared kit. You move
   work between workspaces freely.
 - Hide the drive in the plinth. Keep motion quiet.
@@ -53,7 +54,9 @@ Theme: [docs/theme.md](docs/theme.md).
 Concept views: [docs/concepts](docs/concepts/README.md).
 Display notes: [docs/display.md](docs/display.md).
 
-`cad/model.py` is the only 3D source. Rebuild photographs with
-`python3 docs/concepts/pipeline/run_pipeline.py`. Open the live model with
-`python3 docs/concepts/pipeline/serve.py`.
+`cad/model.py` is the only 3D source. Rebuild photographs and artist prompts
+with `python3 docs/concepts/pipeline/run_pipeline.py`. That pipeline keeps the
+previous sketches as style references. Open the live model with
+`python3 docs/concepts/pipeline/serve.py`. That server keeps the plan drawing
+matched to `layout.toml`.
 

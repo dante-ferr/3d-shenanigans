@@ -1,9 +1,10 @@
 # System diorama
 
 Read [README.md](README.md) before changing this project. Keep locked decisions
-and proposals separate. Live concept images live in `docs/concepts/current/`.
+and proposals separate. Live concept images live in `docs/concepts/current/`, sorted into
+`drawings/`, `photos/`, `sketches/`, `style/`, and `prompts/`.
 Scripts live in `docs/concepts/pipeline/`. Old views live in
-`docs/concepts/archive/`.
+`docs/concepts/archive/`, which Git ignores.
 
 The object is a sculpture first. Hide the motor, belt, board, and cables in the
 plinth. The visible live parts are the display, the vintage car, and the
@@ -12,11 +13,14 @@ lighting.
 Follow [layout.toml](layout.toml) for placement and sizes.
 Follow [docs/rules.md](docs/rules.md) and [docs/theme.md](docs/theme.md).
 `cad/model.py` is the only 3D source.
-Keep surfaces printable on a 0.4 mm nozzle: clean baroque masses, subtle
-cyber grooves, dark tones, no filigree.
+Keep surfaces printable on a 0.4 mm nozzle. The sketch 3D model shows large
+masses only. Its colors are identification labels. The artist chooses the
+finished colors and fine detail. Restyle each view from the previous sketch
+so the finish stays the same.
 
 Rebuild concept views with `python3 docs/concepts/pipeline/run_pipeline.py`.
 Serve the live model with `python3 docs/concepts/pipeline/serve.py`.
+That server also keeps `docs/concepts/current/drawings/plan.svg` current.
 The artist restyles a sketch photograph. Do not invent a new layout in the
 sketch.
 

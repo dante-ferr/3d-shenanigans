@@ -22,16 +22,22 @@ Status: proposals unless marked locked. Placement lives in
 - Ten generic workspace stops on a rounded rectangular cycle
 - Two city exits that join the cycle: left, and front-right
 - Small vintage car, about 12 × 6 mm, follows the focused workspace
-- 2 mm sidewalk gap between the road and every building
+- The plan marks the road point where the car stops for each workspace
+- 2 mm sidewalks run around every road
+- Sidewalks stop at the road edge. They do not cross a road
+- Roads sit lower than the sidewalks and the surfaces that carry buildings
 - Lamps stand on sidewalks, never on buildings
 - Only two arches: stop 8 to stop 9, and stop 3 to the tower
-- Each arch connects the two buildings it joins. The road passes under it
+- Each arch is one straight lintel connecting the two buildings it joins.
+  The road and both sidewalks pass under it. The lintel does not stand on the
+  sidewalks
 - The tower is square and slightly thicker than its arch
 - Stop 9 sits at the inner bottom-left of the court
-- Stop 10 is short and sits in front of the display, with a clear gap
+- Stop 10 keeps a 2 mm gap from the display building, so a roof can sit on stop 10
 - The left column, including the display, stop 10, parking, and the other
   left masses, sits on a raised terrace
 - The left city road and its sidewalks ramp from that terrace down to the cycle
+- The ramp is the road and sidewalk surfaces themselves
 - The climb begins at the line of stop 10's right side. The cycle stays clear
 - One parking row sits west of stop 10
 - Stops 8, 7, and 6 stay short so the front view stays open
@@ -40,12 +46,16 @@ Status: proposals unless marked locked. Placement lives in
 - Stop 7 is shallower than stops 6 and 8. Its front edge sits back from theirs.
   Its back edge still meets the sidewalk
 - Stops 2 and 3 are the tall back buildings
+- Stop 1 is a horizontal rectangle
+- Stop 4 is a 1:2 rectangle, deeper than it is wide
 - Stop 7 is wider than stops 6 and 8
 - Stops 2 and 5 are larger than the neighboring stops
-- Buildings use simple roofs, doors, cornices, and windows. They stay
-  printable masses, not bare boxes
+- The sketch 3D model shows only the position and size of the large masses
 - A scenery house sits left of stop 8
-- Two scenery houses sit near the back inner road, above stop 9
+- A horizontal scenery mass touches the left wall of stop 2
+- Two scenery masses sit near the back inner road, above stop 9. They touch
+  each other and have different shapes
+- Secondary buildings carry short plan labels
 - The court center is a monument whose four classical columns carry one
   ornamented canopy
 - Stop 8 and its arch sit far enough right that the arch left edge clears
@@ -64,5 +74,10 @@ Status: proposals unless marked locked. Placement lives in
 
 - `layout.toml` is the placement source
 - `cad/model.py` is the only 3D source
-- The pipeline photographs three angles, then the artist restyles those photos
+- The pipeline photographs three color-coded angles, then the artist restyles
+  those photos
+- Each restyle uses the previous sketch of that view as the style reference
+- The artist chooses colors, roofs, windows, doors, and other fine detail
+- The photograph colors are labels for the artist, not the finished palette
 - Live view: `python3 docs/concepts/pipeline/serve.py`
+- The live server keeps `plan.svg` and `front.svg` matched to `layout.toml`

@@ -11,7 +11,7 @@ MARGIN = 56
 CONCEPTS = Path(__file__).resolve().parents[1]
 ROOT = CONCEPTS.parents[1]
 LAYOUT = ROOT / "layout.toml"
-OUT = CONCEPTS / "current"
+OUT = CONCEPTS / "current" / "drawings"
 
 
 def load_layout() -> dict:
@@ -147,7 +147,45 @@ def plan_svg(layout: dict) -> str:
             1,
         ),
     ]
+    sidewalk = layout["meta"]["sidewalk_mm"]
+    parts += [
+        rounded_rect_path(
+            road["left"] - sidewalk,
+            road["front"] - sidewalk,
+            road["right"] + sidewalk,
+            road["back"] + sidewalk,
+            road["radius"] + sidewalk,
+            depth,
+        )
+        + ' fill="#6d6558" stroke="#8a8175" stroke-width="1"/>',
+        rounded_rect_path(road["left"], road["front"], road["right"], road["back"], road["radius"], depth)
+        + ' fill="#3a414c" stroke="#c9a227" stroke-width="1.4"/>',
+        rounded_rect_path(inner_l, inner_f, inner_r, inner_b, max(road["radius"] - road["width"], 4), depth)
+        + ' fill="#6d6558" stroke="#8a8175" stroke-width="1"/>',
+        rounded_rect_path(
+            inner_l + sidewalk,
+            inner_f + sidewalk,
+            inner_r - sidewalk,
+            inner_b - sidewalk,
+            max(road["radius"] - road["width"] - sidewalk, 2),
+            depth,
+        )
+        + ' fill="#2c3138" stroke="#c9a227" stroke-width="1"/>',
+    ]
     for exit_ in layout["exit"]:
+        # Sidewalks stop at the cycle sidewalk. They do not cross the road.
+        if exit_["name"] == "left":
+            walk_end = min(exit_["x"] + exit_["w"], road["left"] - sidewalk)
+            walk_w = max(walk_end - exit_["x"], 0)
+            if walk_w > 0:
+                parts.append(rect(exit_["x"], exit_["y"] - sidewalk, walk_w, sidewalk, depth, "#6d6558", "#8a8175", 1))
+                parts.append(rect(exit_["x"], exit_["y"] + exit_["d"], walk_w, sidewalk, depth, "#6d6558", "#8a8175", 1))
+        else:
+            walk_end = min(exit_["y"] + exit_["d"], road["front"] - sidewalk)
+            walk_d = max(walk_end - exit_["y"], 0)
+            if walk_d > 0:
+                parts.append(rect(exit_["x"] - sidewalk, exit_["y"], sidewalk, walk_d, depth, "#6d6558", "#8a8175", 1))
+                parts.append(rect(exit_["x"] + exit_["w"], exit_["y"], sidewalk, walk_d, depth, "#6d6558", "#8a8175", 1))
         parts.append(rect(exit_["x"], exit_["y"], exit_["w"], exit_["d"], depth, "#3a414c", "#c9a227", 1))
         if exit_["name"] == "left":
             ramp_x = (
@@ -168,19 +206,6 @@ def plan_svg(layout: dict) -> str:
                 )
             )
     parts += [
-        rounded_rect_path(road["left"], road["front"], road["right"], road["back"], road["radius"], depth)
-        + ' fill="#3a414c" stroke="#c9a227" stroke-width="1.4"/>',
-        rounded_rect_path(inner_l, inner_f, inner_r, inner_b, max(road["radius"] - road["width"], 4), depth)
-        + ' fill="#2c3138" stroke="#c9a227" stroke-width="1"/>',
-        rounded_rect_path(
-            road["left"] - layout["meta"]["sidewalk_mm"],
-            road["front"] - layout["meta"]["sidewalk_mm"],
-            road["right"] + layout["meta"]["sidewalk_mm"],
-            road["back"] + layout["meta"]["sidewalk_mm"],
-            road["radius"] + layout["meta"]["sidewalk_mm"],
-            depth,
-        )
-        + ' fill="none" stroke="#6d6558" stroke-width="1" stroke-dasharray="3 2"/>',
         *[
             mark
             for lot in layout.get("parking", [])
@@ -230,22 +255,26 @@ def plan_svg(layout: dict) -> str:
     for filler in layout["filler"]:
         fill = "#b7c4b8" if filler.get("kind") == "tower" else "#c5b89a"
         parts.append(rect(filler["x"], filler["y"], filler["w"], filler["d"], depth, fill, "#5c5346", 1))
-        if filler.get("kind") == "tower":
-            parts.append(
-                label(
-                    filler["x"] + filler["w"] / 2,
-                    filler["y"] + filler["d"] / 2 - 0.6,
-                    depth,
-                    "tower",
-                    7,
-                    fill="#243028",
-                )
+        parts.append(
+            label(
+                filler["x"] + filler["w"] / 2,
+                filler["y"] + filler["d"] / 2 - 0.6,
+                depth,
+                filler.get("label", filler["name"]),
+                7,
+                fill="#243028",
             )
+        )
     for stop in layout["stop"]:
         parts.append(rect(stop["x"], stop["y"], stop["w"], stop["d"], depth, "#e2d3b0", "#3a2f22", 1.2))
         parts.append(
             label(stop["x"] + stop["w"] / 2, stop["y"] + stop["d"] / 2 - 1.2, depth, str(stop["id"]), 10, fill="#3a2f22")
         )
+        parts.append(
+            f'<circle cx="{sx(stop["cx"]):.1f}" cy="{sy(stop["cy"], depth):.1f}" '
+            f'r="{0.9 * SCALE:.1f}" fill="none" stroke="#f0d27a" stroke-width="1.4"/>'
+        )
+        parts.append(label(stop["cx"], stop["cy"] - 1.5, depth, str(stop["id"]), 7, fill="#f0d27a"))
     for arch in layout["arch"]:
         parts.append(rect(arch["x"], arch["y"], arch["w"], arch["d"], depth, "#c9a227", "#6d5610", 1.2))
         parts.append(
@@ -274,8 +303,8 @@ def plan_svg(layout: dict) -> str:
         dim_h(0, plinth["w"], -4.5, depth, "150 mm"),
         dim_v(-4.5, 0, depth, depth, "80 mm"),
         f'<text x="{w / 2:.1f}" y="{h - 16}" font-size="13" text-anchor="middle" '
-        f'fill="#222" font-family="sans-serif">Plan r9, 8 px = 1 mm. Front is at the bottom. '
-        f'Top-left is the back-left corner.</text>',
+        f'fill="#222" font-family="sans-serif">Plan r10, 8 px = 1 mm. Front is at the bottom. '
+        f'Top-left is the back-left corner. Rings mark car stops.</text>',
         "</svg>",
     ]
     return "\n".join(parts)
@@ -339,11 +368,33 @@ def front_svg(layout: dict) -> str:
     return "\n".join(parts)
 
 
-def main() -> None:
-    layout = load_layout()
+def write_drawings(layout: dict | None = None) -> tuple[Path, Path]:
+    layout = layout or load_layout()
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "plan.svg").write_text(plan_svg(layout))
-    (OUT / "front.svg").write_text(front_svg(layout))
+    plan = OUT / "plan.svg"
+    front = OUT / "front.svg"
+    plan.write_text(plan_svg(layout))
+    front.write_text(front_svg(layout))
+    return plan, front
+
+
+def drawings_stale() -> bool:
+    sources = (LAYOUT, Path(__file__).resolve())
+    newest = max(path.stat().st_mtime_ns for path in sources)
+    for name in ("plan.svg", "front.svg"):
+        path = OUT / name
+        if not path.exists() or path.stat().st_mtime_ns < newest:
+            return True
+    return False
+
+
+def ensure_drawings() -> None:
+    if drawings_stale():
+        write_drawings()
+
+
+def main() -> None:
+    write_drawings()
 
 
 if __name__ == "__main__":

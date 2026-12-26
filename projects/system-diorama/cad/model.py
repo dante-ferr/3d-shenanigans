@@ -1,28 +1,36 @@
 #!/usr/bin/env python3
-"""Single 3D source for the diorama. Reads layout.toml."""
+"""Single 3D source for the diorama. Reads layout.toml.
+
+The sketch is a massing model: position and size of the large parts only.
+Colors are identification labels for the artist, not the sculpture palette.
+"""
 
 from __future__ import annotations
 
 import json
+import math
 import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LAYOUT = ROOT / "layout.toml"
 
-STONE = (0.34, 0.31, 0.28)
-STONE_DARK = (0.24, 0.22, 0.20)
-STONE_LIGHT = (0.42, 0.38, 0.33)
-PLINTH = (0.11, 0.12, 0.14)
-ROAD = (0.16, 0.17, 0.19)
-COURT = (0.13, 0.14, 0.16)
-GOLD = (0.62, 0.48, 0.22)
-SCREEN = (0.08, 0.22, 0.38)
-LAMP = (0.78, 0.62, 0.28)
-CAR = (0.72, 0.68, 0.60)
-PARK = (0.14, 0.15, 0.17)
-MARK = (0.82, 0.80, 0.74)
-TOWER = (0.30, 0.34, 0.33)
+# Identification colors. The artist chooses the finished palette.
+PLINTH = (0.16, 0.16, 0.18)
+WALK = (0.78, 0.70, 0.52)
+ROAD = (0.22, 0.24, 0.28)
+COURT = (0.42, 0.52, 0.40)
+PARK = (0.46, 0.32, 0.58)
+DISPLAY = (0.72, 0.58, 0.38)
+SCREEN = (0.18, 0.42, 0.78)
+STOP = (0.82, 0.74, 0.56)
+FILLER = (0.62, 0.70, 0.58)
+TOWER = (0.28, 0.58, 0.62)
+ARCH = (0.86, 0.68, 0.22)
+MONUMENT = (0.82, 0.38, 0.46)
+CAR = (0.90, 0.88, 0.82)
+LAMP = (0.92, 0.78, 0.22)
+MASS = STOP
 
 
 def load_layout() -> dict:
@@ -38,16 +46,46 @@ def cyl(x, y, z, r, h, color) -> dict:
     return {"kind": "cyl", "x": x, "y": y, "z": z, "r": r, "h": h, "color": color}
 
 
-def gable(x, y, z, w, d, h, color, axis: str = "x") -> dict:
+def tube(x, y, z, r_outer, r_inner, h, color, a0=0.0, a1=None) -> dict:
     return {
-        "kind": "gable",
+        "kind": "tube",
         "x": x,
         "y": y,
         "z": z,
-        "w": w,
-        "d": d,
+        "r": r_outer,
+        "r_inner": r_inner,
         "h": h,
-        "axis": axis,
+        "a0": a0,
+        "a1": 2 * math.pi if a1 is None else a1,
+        "color": color,
+    }
+
+
+def disk(x, y, z, r, h, color, a0, a1) -> dict:
+    return {
+        "kind": "disk",
+        "x": x,
+        "y": y,
+        "z": z,
+        "r": r,
+        "h": h,
+        "a0": a0,
+        "a1": a1,
+        "color": color,
+    }
+
+
+def pocket(x, y, z, r, h, color, a0, a1, cutouts=None) -> dict:
+    return {
+        "kind": "pocket",
+        "x": x,
+        "y": y,
+        "z": z,
+        "r": r,
+        "h": h,
+        "a0": a0,
+        "a1": a1,
+        "cutouts": cutouts or [],
         "color": color,
     }
 
@@ -66,114 +104,344 @@ def ramp(x, y, z, run, d, rise, h, color) -> dict:
     }
 
 
-def ground_z(layout: dict, x: float) -> float:
+def mesh(vertices: list[list[float]], faces: list[list[int]], color) -> dict:
+    return {"kind": "mesh", "vertices": vertices, "faces": faces, "color": color}
+
+
+def _clean_poly(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    cleaned: list[tuple[float, float]] = []
+    for point in points:
+        if not cleaned or math.hypot(point[0] - cleaned[-1][0], point[1] - cleaned[-1][1]) > 1e-6:
+            cleaned.append(point)
+    if len(cleaned) > 1 and math.hypot(cleaned[0][0] - cleaned[-1][0], cleaned[0][1] - cleaned[-1][1]) <= 1e-6:
+        cleaned.pop()
+    return cleaned
+
+
+def _poly_area(points: list[tuple[float, float]]) -> float:
+    area = 0.0
+    for i, (x1, y1) in enumerate(points):
+        x2, y2 = points[(i + 1) % len(points)]
+        area += x1 * y2 - x2 * y1
+    return 0.5 * area
+
+
+def _clip_halfplane(
+    points: list[tuple[float, float]],
+    inside,
+) -> list[tuple[float, float]]:
+    if not points:
+        return []
+    out: list[tuple[float, float]] = []
+    prev = points[-1]
+    prev_in = inside(prev)
+    for cur in points:
+        cur_in = inside(cur)
+        if cur_in:
+            if not prev_in:
+                out.append(_intersect(prev, cur, inside))
+            out.append(cur)
+        elif prev_in:
+            out.append(_intersect(prev, cur, inside))
+        prev, prev_in = cur, cur_in
+    return _clean_poly(out)
+
+
+def _intersect(a, b, inside) -> tuple[float, float]:
+    ax, ay = a
+    bx, by = b
+    for _ in range(24):
+        mx, my = (ax + bx) / 2, (ay + by) / 2
+        if inside((mx, my)) == inside(a):
+            ax, ay = mx, my
+        else:
+            bx, by = mx, my
+    return ((ax + bx) / 2, (ay + by) / 2)
+
+
+def _subtract_rect(
+    points: list[tuple[float, float]],
+    cut: dict,
+) -> list[list[tuple[float, float]]]:
+    x0, y0 = cut["x"], cut["y"]
+    x1, y1 = cut["x"] + cut["w"], cut["y"] + cut["d"]
+    remaining = _clean_poly(points)
+    kept: list[list[tuple[float, float]]] = []
+    tests = (
+        lambda p: p[0] <= x0 + 1e-9,
+        lambda p: p[0] >= x1 - 1e-9,
+        lambda p: p[1] <= y0 + 1e-9,
+        lambda p: p[1] >= y1 - 1e-9,
+    )
+    for test in tests:
+        if len(remaining) < 3:
+            break
+        outside = _clip_halfplane(remaining, test)
+        if len(outside) >= 3 and abs(_poly_area(outside)) > 1e-6:
+            kept.append(outside)
+        remaining = _clip_halfplane(remaining, lambda p, test=test: not test(p))
+    return kept
+
+
+def _subtract_rects(
+    points: list[tuple[float, float]],
+    cutouts: list[dict],
+) -> list[list[tuple[float, float]]]:
+    pieces = [_clean_poly(points)]
+    for cut in cutouts:
+        next_pieces: list[list[tuple[float, float]]] = []
+        for piece in pieces:
+            next_pieces.extend(_subtract_rect(piece, cut))
+        pieces = next_pieces
+    return [piece for piece in pieces if len(piece) >= 3 and abs(_poly_area(piece)) > 1e-6]
+
+
+def _extrude_convex(points: list[tuple[float, float]], z: float, h: float, color) -> dict | None:
+    pts = _clean_poly(points)
+    if len(pts) < 3 or abs(_poly_area(pts)) <= 1e-6:
+        return None
+    if _poly_area(pts) < 0:
+        pts = list(reversed(pts))
+    verts: list[list[float]] = []
+    faces: list[list[int]] = []
+    n = len(pts)
+    for x, y in pts:
+        verts.append([x, y, z])
+    for x, y in pts:
+        verts.append([x, y, z + h])
+    for i in range(1, n - 1):
+        faces.append([n, n + i, n + i + 1])
+        faces.append([0, i + 1, i])
+    for i in range(n):
+        j = (i + 1) % n
+        faces.append([i, j, n + j, n + i])
+    return mesh(verts, faces, color)
+
+
+def add_extruded(
+    parts: list[dict],
+    polygons: list[list[tuple[float, float]]],
+    z: float,
+    h: float,
+    color,
+    cutouts: list[dict] | None = None,
+) -> None:
+    for polygon in polygons:
+        pieces = _subtract_rects(polygon, cutouts or [])
+        for piece in pieces:
+            solid = _extrude_convex(piece, z, h, color)
+            if solid:
+                parts.append(solid)
+
+
+def arc_points(cx: float, cy: float, r: float, a0: float, a1: float, n: int = 16) -> list[tuple[float, float]]:
+    return [
+        (cx + r * math.cos(a0 + (a1 - a0) * i / n), cy + r * math.sin(a0 + (a1 - a0) * i / n))
+        for i in range(n + 1)
+    ]
+
+
+def ring_quads(cx: float, cy: float, r_outer: float, r_inner: float, a0: float, a1: float, n: int = 16):
+    outer = arc_points(cx, cy, r_outer, a0, a1, n)
+    inner = arc_points(cx, cy, r_inner, a0, a1, n)
+    return [
+        [outer[i], outer[i + 1], inner[i + 1], inner[i]]
+        for i in range(n)
+    ]
+
+
+def pocket_tris(cx: float, cy: float, r: float, a0: float, a1: float, n: int = 16):
+    sx = -1 if math.cos(a0) + math.cos(a1) < 0 else 1
+    sy = -1 if math.sin(a0) + math.sin(a1) < 0 else 1
+    corner = (cx + sx * r, cy + sy * r)
+    arc = arc_points(cx, cy, r, a0, a1, n)
+    return [[corner, arc[i], arc[i + 1]] for i in range(n)]
+
+
+def rounded_rect_tris(left: float, front: float, right: float, back: float, rad: float, n: int = 12):
+    rad = max(rad, 0.2)
+    cx0, cy0 = left + rad, front + rad
+    cx1, cy1 = right - rad, front + rad
+    cx2, cy2 = right - rad, back - rad
+    cx3, cy3 = left + rad, back - rad
+    outline = []
+    outline += arc_points(cx0, cy0, rad, math.pi, 1.5 * math.pi, n)
+    outline += arc_points(cx1, cy1, rad, 1.5 * math.pi, 2 * math.pi, n)[1:]
+    outline += arc_points(cx2, cy2, rad, 0.0, 0.5 * math.pi, n)[1:]
+    outline += arc_points(cx3, cy3, rad, 0.5 * math.pi, math.pi, n)[1:]
+    outline = _clean_poly(outline)
+    cx = (left + right) / 2
+    cy = (front + back) / 2
+    return [[(cx, cy), outline[i], outline[(i + 1) % len(outline)]] for i in range(len(outline))]
+
+
+def walk_z(layout: dict, x: float) -> float:
     z0 = layout["plinth"]["h"]
     terrace = layout["left_terrace"]
+    curb = layout["meta"]["curb_mm"]
     end = terrace["x"] + terrace["w"]
     if x <= end:
-        return z0 + terrace["rise"]
-    return z0
+        return z0 + terrace["rise"] + curb
+    return z0 + curb
 
 
-def add_building(parts: list[dict], item: dict, z0: float, color: tuple[float, float, float]) -> None:
-    x, y, w, d, h = item["x"], item["y"], item["w"], item["d"], item["h"]
-    civic = item.get("name") == "display"
-    tower = item.get("kind") == "tower"
-    parts.append(box(x - 0.25, y - 0.25, z0, w + 0.5, d + 0.5, 0.7, STONE_DARK))
-    wall_h = max(h - 1.4, 1.0)
-    parts.append(box(x, y, z0 + 0.7, w, d, wall_h, color))
-    parts.append(box(x - 0.4, y - 0.4, z0 + 0.7 + wall_h - 0.5, w + 0.8, d + 0.8, 0.55, STONE_LIGHT))
-    roof_z = z0 + 0.7 + wall_h
-    roof_h = min(3.4, max(1.8, min(w, d) * 0.28))
-    axis = "y" if d >= w else "x"
-    if civic:
-        parts.append(box(x - 0.25, y - 0.25, roof_z, w + 0.5, d + 0.5, 0.8, STONE_DARK))
-        parts.append(gable(x + 1.2, y + 1.2, roof_z + 0.8, w - 2.4, d - 2.4, 2.4, STONE, "x"))
-        parts.append(box(x + 0.5, y - 0.2, z0 + 0.7, 1.1, 0.28, wall_h - 0.3, STONE_LIGHT))
-        parts.append(box(x + w - 1.6, y - 0.2, z0 + 0.7, 1.1, 0.28, wall_h - 0.3, STONE_LIGHT))
-    elif tower:
-        parts.append(box(x - 0.2, y - 0.2, roof_z, w + 0.4, d + 0.4, 0.7, STONE_DARK))
-        parts.append(gable(x - 0.15, y - 0.15, roof_z + 0.7, w + 0.3, d + 0.3, 2.6, STONE_DARK, "y"))
-    else:
-        parts.append(gable(x - 0.35, y - 0.35, roof_z, w + 0.7, d + 0.7, roof_h, STONE_DARK, axis))
-        if w >= 8 and d >= 6:
-            chim_x = x + w * 0.72
-            chim_y = y + d * 0.58
-            parts.append(box(chim_x, chim_y, roof_z + roof_h * 0.35, 1.15, 1.15, roof_h * 0.85 + 0.8, STONE_LIGHT))
-    if not civic:
-        door_w = min(1.6, max(1.1, w * 0.16))
-        parts.append(box(x + (w - door_w) / 2, y - 0.14, z0 + 0.7, door_w, 0.2, min(2.6, wall_h * 0.45), STONE_DARK))
-        parts.append(box(x + (w - door_w) / 2 - 0.15, y - 0.18, z0 + 0.7 + min(2.6, wall_h * 0.45), door_w + 0.3, 0.22, 0.35, STONE_LIGHT))
-    if h >= 9 and w >= 6 and not civic:
-        ww, wh = 1.15, 1.55
-        zx = z0 + 3.5
-        left = x + max(0.7, w * 0.16)
-        right = x + w - max(0.7, w * 0.16) - ww
-        parts.append(box(left, y - 0.16, zx, ww, 0.22, wh, SCREEN))
-        if w >= 10:
-            parts.append(box(right, y - 0.16, zx, ww, 0.22, wh, SCREEN))
-        if h >= 18:
-            parts.append(box(left, y - 0.16, zx + 4.1, ww, 0.22, wh, SCREEN))
-            if w >= 10:
-                parts.append(box(right, y - 0.16, zx + 4.1, ww, 0.22, wh, SCREEN))
-        if h >= 28:
-            parts.append(box(left, y - 0.16, zx + 8.2, ww, 0.22, wh, SCREEN))
-            if w >= 10:
-                parts.append(box(right, y - 0.16, zx + 8.2, ww, 0.22, wh, SCREEN))
-    if h >= 16 and not civic:
-        parts.append(box(x + 0.35, y - 0.18, z0 + 0.7, 0.65, 0.22, wall_h - 0.4, STONE_LIGHT))
-        parts.append(box(x + w - 1.0, y - 0.18, z0 + 0.7, 0.65, 0.22, wall_h - 0.4, STONE_LIGHT))
-    if h >= 18 and not civic:
-        parts.append(box(x - 0.15, y - 0.15, z0 + 0.7 + wall_h * 0.48, w + 0.3, d + 0.3, 0.35, STONE_LIGHT))
+def road_z(layout: dict, x: float) -> float:
+    z0 = layout["plinth"]["h"]
+    terrace = layout["left_terrace"]
+    road_h = layout["meta"]["road_mm"]
+    end = terrace["x"] + terrace["w"]
+    ramp_start = end - terrace["ramp_run"]
+    if x <= ramp_start:
+        return z0 + terrace["rise"] + road_h
+    if x >= end:
+        return z0 + road_h
+    t = (x - ramp_start) / terrace["ramp_run"]
+    high = z0 + terrace["rise"] + road_h
+    low = z0 + road_h
+    return high + (low - high) * t
 
 
-def add_column(parts: list[dict], x: float, y: float, z0: float, r: float, h: float) -> None:
-    parts.append(cyl(x, y, z0, r + 0.55, 1.1, STONE_LIGHT))
-    parts.append(cyl(x, y, z0 + 1.1, r, h - 2.6, STONE))
-    parts.append(box(x - r - 0.7, y - r - 0.7, z0 + h - 1.5, 2 * r + 1.4, 2 * r + 1.4, 1.1, STONE_LIGHT))
-    parts.append(cyl(x - r - 0.15, y, z0 + h - 1.7, 0.55, 0.7, GOLD))
-    parts.append(cyl(x + r + 0.15, y, z0 + h - 1.7, 0.55, 0.7, GOLD))
+def add_building(parts: list[dict], item: dict, z0: float) -> None:
+    parts.append(box(item["x"], item["y"], z0, item["w"], item["d"], item["h"], MASS))
 
 
-def add_arch(parts: list[dict], arch: dict, road_w: float, z0: float) -> None:
-    x, y, w, d, h = arch["x"], arch["y"], arch["w"], arch["d"], arch["h"]
-    clear_h = arch["clear_h"]
-    if d >= w:
-        pier = max((d - road_w) / 2, 0.8)
-        parts.append(box(x, y, z0, w, pier, h, GOLD))
-        parts.append(box(x, y + d - pier, z0, w, pier, h, GOLD))
-        parts.append(box(x - 0.3, y, z0 + clear_h, w + 0.6, d, h - clear_h, GOLD))
-    else:
-        pier = max((w - road_w) / 2, 0.8)
-        parts.append(box(x, y, z0, pier, d, h, GOLD))
-        parts.append(box(x + w - pier, y, z0, pier, d, h, GOLD))
-        parts.append(box(x, y - 0.3, z0 + clear_h, w, d + 0.6, h - clear_h, GOLD))
+def add_arch(parts: list[dict], arch: dict, z0: float) -> None:
+    # A single lintel from building to building. The sidewalks stay clear.
+    parts.append(
+        box(
+            arch["x"],
+            arch["y"],
+            z0 + arch["clear_h"],
+            arch["w"],
+            arch["d"],
+            arch["h"] - arch["clear_h"],
+            ARCH,
+        )
+    )
 
 
-def add_parking(parts: list[dict], lot: dict, z0: float) -> None:
-    parts.append(box(lot["x"], lot["y"], z0, lot["w"], lot["d"], 0.35, PARK))
-    stalls = int(lot.get("stalls", 4))
-    aisle = lot.get("aisle", "south")
-    inset = 0.55
-    if lot["w"] >= lot["d"]:
-        for i in range(1, stalls):
-            xx = lot["x"] + lot["w"] * i / stalls
-            parts.append(box(xx - 0.12, lot["y"] + inset, z0 + 0.35, 0.24, lot["d"] - 2 * inset, 0.1, MARK))
-        yy = lot["y"] + lot["d"] - inset - 0.12 if aisle == "south" else lot["y"] + inset
-        parts.append(box(lot["x"] + inset, yy, z0 + 0.35, lot["w"] - 2 * inset, 0.24, 0.1, MARK))
-    else:
-        for i in range(1, stalls):
-            yy = lot["y"] + lot["d"] * i / stalls
-            parts.append(box(lot["x"] + inset, yy - 0.12, z0 + 0.35, lot["w"] - 2 * inset, 0.24, 0.1, MARK))
-        xx = lot["x"] + lot["w"] - inset - 0.12 if aisle == "west" else lot["x"] + inset
-        parts.append(box(xx, lot["y"] + inset, z0 + 0.35, 0.24, lot["d"] - 2 * inset, 0.1, MARK))
+def corner_arcs(road: dict) -> tuple[tuple[float, float, float, float], ...]:
+    rad = road["radius"]
+    return (
+        (road["left"] + rad, road["front"] + rad, math.pi, 1.5 * math.pi),
+        (road["right"] - rad, road["front"] + rad, 1.5 * math.pi, 2 * math.pi),
+        (road["right"] - rad, road["back"] - rad, 0.0, 0.5 * math.pi),
+        (road["left"] + rad, road["back"] - rad, 0.5 * math.pi, math.pi),
+    )
+
+
+def add_road_cycle(parts: list[dict], road: dict, z: float, h: float, color) -> None:
+    rad = road["radius"]
+    parts.append(box(road["left"] + rad, road["front"], z, road["right"] - road["left"] - 2 * rad, road["width"], h, color))
+    parts.append(box(road["left"] + rad, road["back"] - road["width"], z, road["right"] - road["left"] - 2 * rad, road["width"], h, color))
+    parts.append(box(road["left"], road["front"] + rad, z, road["width"], road["back"] - road["front"] - 2 * rad, h, color))
+    parts.append(box(road["right"] - road["width"], road["front"] + rad, z, road["width"], road["back"] - road["front"] - 2 * rad, h, color))
+    inner_rad = max(rad - road["width"], 0.4)
+    for cx, cy, a0, a1 in corner_arcs(road):
+        add_extruded(parts, ring_quads(cx, cy, rad, inner_rad, a0, a1), z, h, color)
+
+
+def add_walk_box(
+    parts: list[dict],
+    x: float,
+    y: float,
+    z: float,
+    w: float,
+    d: float,
+    h: float,
+    color,
+    cutouts: list[dict] | None = None,
+) -> None:
+    if w <= 1e-6 or d <= 1e-6:
+        return
+    polygon = [(x, y), (x + w, y), (x + w, y + d), (x, y + d)]
+    add_extruded(parts, [polygon], z, h, color, cutouts)
+
+
+def add_outer_sidewalk(
+    parts: list[dict],
+    road: dict,
+    sidewalk: float,
+    z: float,
+    h: float,
+    color,
+    cutouts: list[dict] | None = None,
+) -> None:
+    rad = road["radius"]
+    add_walk_box(parts, road["left"] + rad, road["front"] - sidewalk, z, road["right"] - road["left"] - 2 * rad, sidewalk, h, color, cutouts)
+    add_walk_box(parts, road["left"] + rad, road["back"], z, road["right"] - road["left"] - 2 * rad, sidewalk, h, color, cutouts)
+    add_walk_box(parts, road["left"] - sidewalk, road["front"] + rad, z, sidewalk, road["back"] - road["front"] - 2 * rad, h, color, cutouts)
+    add_walk_box(parts, road["right"], road["front"] + rad, z, sidewalk, road["back"] - road["front"] - 2 * rad, h, color, cutouts)
+    for cx, cy, a0, a1 in corner_arcs(road):
+        add_extruded(parts, ring_quads(cx, cy, rad + sidewalk, rad, a0, a1), z, h, color, cutouts)
+
+
+def add_inner_sidewalk(
+    parts: list[dict],
+    road: dict,
+    sidewalk: float,
+    z: float,
+    h: float,
+    color,
+    cutouts: list[dict] | None = None,
+) -> None:
+    inner_l = road["left"] + road["width"]
+    inner_r = road["right"] - road["width"]
+    inner_f = road["front"] + road["width"]
+    inner_b = road["back"] - road["width"]
+    inner_rad = max(road["radius"] - road["width"], sidewalk + 0.4)
+    add_walk_box(parts, road["left"] + road["radius"], inner_f, z, road["right"] - road["left"] - 2 * road["radius"], sidewalk, h, color, cutouts)
+    add_walk_box(parts, road["left"] + road["radius"], inner_b - sidewalk, z, road["right"] - road["left"] - 2 * road["radius"], sidewalk, h, color, cutouts)
+    add_walk_box(parts, inner_l, road["front"] + road["radius"], z, sidewalk, road["back"] - road["front"] - 2 * road["radius"], h, color, cutouts)
+    add_walk_box(parts, inner_r - sidewalk, road["front"] + road["radius"], z, sidewalk, road["back"] - road["front"] - 2 * road["radius"], h, color, cutouts)
+    for cx, cy, a0, a1 in corner_arcs(road):
+        add_extruded(parts, ring_quads(cx, cy, inner_rad, max(inner_rad - sidewalk, 0.4), a0, a1), z, h, color, cutouts)
+
+
+def add_corner_pockets(
+    parts: list[dict],
+    road: dict,
+    sidewalk: float,
+    z: float,
+    h: float,
+    color,
+    cutouts: list[dict],
+) -> None:
+    outer = road["radius"] + sidewalk
+    for cx, cy, a0, a1 in corner_arcs(road):
+        add_extruded(parts, pocket_tris(cx, cy, outer, a0, a1), z, h, color, cutouts)
+
+
+def add_court(parts: list[dict], road: dict, sidewalk: float, z: float, h: float, color) -> None:
+    inner_l = road["left"] + road["width"]
+    inner_r = road["right"] - road["width"]
+    inner_f = road["front"] + road["width"]
+    inner_b = road["back"] - road["width"]
+    court_rad = max(road["radius"] - road["width"] - sidewalk, 0.4)
+    add_extruded(
+        parts,
+        rounded_rect_tris(
+            inner_l + sidewalk,
+            inner_f + sidewalk,
+            inner_r - sidewalk,
+            inner_b - sidewalk,
+            court_rad,
+        ),
+        z,
+        h,
+        color,
+    )
+
+
+def add_lamp(parts: list[dict], lamp: dict, z: float) -> None:
+    parts.append(cyl(lamp["x"], lamp["y"], z, 0.35, 3.2, LAMP))
+    parts.append(box(lamp["x"] - 0.45, lamp["y"] - 0.45, z + 3.2, 0.9, 0.9, 0.7, LAMP))
 
 
 def build_parts(layout: dict) -> list[dict]:
     plinth = layout["plinth"]
     road = layout["road"]
     display = layout["display"]
-    terrace = layout["terrace"]
     monument = layout["monument"]
     car = layout["car"]
     z0 = plinth["h"]
@@ -181,118 +449,164 @@ def build_parts(layout: dict) -> list[dict]:
     rise = terrace["rise"]
     terrace_end = terrace["x"] + terrace["w"]
     ramp_run = terrace["ramp_run"]
-    rad = road["radius"]
+    ramp_start = terrace_end - ramp_run
+    sidewalk = layout["meta"]["sidewalk_mm"]
+    curb = layout["meta"]["curb_mm"]
+    road_h = layout["meta"]["road_mm"]
+    walk = z0 + curb
+    road_top = z0 + road_h
+    terrace_walk = z0 + rise + curb
+    left_exit = next(exit_ for exit_ in layout["exit"] if exit_["name"] == "left")
+    right_exit = next(exit_ for exit_ in layout["exit"] if exit_["name"] == "front-right")
+    exit_cuts = [
+        {
+            "x": left_exit["x"],
+            "y": left_exit["y"],
+            "w": left_exit["w"],
+            "d": left_exit["d"],
+        },
+        {
+            "x": right_exit["x"],
+            "y": right_exit["y"],
+            "w": right_exit["w"],
+            "d": right_exit["d"],
+        },
+    ]
+    inner_l = road["left"] + road["width"]
+    inner_r = road["right"] - road["width"]
+    inner_f = road["front"] + road["width"]
+    inner_b = road["back"] - road["width"]
     parts: list[dict] = [
         box(plinth["x"], plinth["y"], 0, plinth["w"], plinth["d"], plinth["h"], PLINTH),
-        box(terrace["x"], terrace["y"], z0, terrace["w"] - ramp_run, terrace["d"], rise, STONE_DARK),
-        box(road["left"] + rad, road["front"], z0, road["right"] - road["left"] - 2 * rad, road["width"], 0.55, ROAD),
-        box(road["left"] + rad, road["back"] - road["width"], z0, road["right"] - road["left"] - 2 * rad, road["width"], 0.55, ROAD),
-        box(road["left"], road["front"] + rad, z0, road["width"], road["back"] - road["front"] - 2 * rad, 0.55, ROAD),
-        box(road["right"] - road["width"], road["front"] + rad, z0, road["width"], road["back"] - road["front"] - 2 * rad, 0.55, ROAD),
-        cyl(road["left"] + rad, road["front"] + rad, z0, rad, 0.55, ROAD),
-        cyl(road["right"] - rad, road["front"] + rad, z0, rad, 0.55, ROAD),
-        cyl(road["left"] + rad, road["back"] - rad, z0, rad, 0.55, ROAD),
-        cyl(road["right"] - rad, road["back"] - rad, z0, rad, 0.55, ROAD),
-        box(
-            road["left"] + road["width"],
-            road["front"] + road["width"],
-            z0,
-            road["right"] - road["left"] - 2 * road["width"],
-            road["back"] - road["front"] - 2 * road["width"],
-            0.4,
-            COURT,
-        ),
-        box(
-            layout["terrace"]["x"],
-            layout["terrace"]["y"],
-            z0 + rise,
-            layout["terrace"]["w"],
-            layout["terrace"]["d"],
-            0.7,
-            STONE_DARK,
-        ),
+        box(0, 0, z0, ramp_start, left_exit["y"] - sidewalk, rise + curb, WALK),
+        box(0, left_exit["y"] + left_exit["d"] + sidewalk, z0, ramp_start, plinth["d"] - (left_exit["y"] + left_exit["d"] + sidewalk), rise + curb, WALK),
+        box(ramp_start, 0, z0, ramp_run, left_exit["y"] - sidewalk, rise + curb, WALK),
+        box(ramp_start, left_exit["y"] + left_exit["d"] + sidewalk, z0, ramp_run, plinth["d"] - (left_exit["y"] + left_exit["d"] + sidewalk), rise + curb, WALK),
+        box(terrace_end, 0, z0, right_exit["x"] - sidewalk - terrace_end, road["front"] - sidewalk, curb, WALK),
+        box(right_exit["x"] + right_exit["w"] + sidewalk, 0, z0, plinth["w"] - (right_exit["x"] + right_exit["w"] + sidewalk), road["front"] - sidewalk, curb, WALK),
+        box(terrace_end, road["back"] + sidewalk, z0, plinth["w"] - terrace_end, plinth["d"] - (road["back"] + sidewalk), curb, WALK),
+        box(road["right"] + sidewalk, road["front"] - sidewalk, z0, plinth["w"] - (road["right"] + sidewalk), road["back"] - road["front"] + 2 * sidewalk, curb, WALK),
+        box(layout["terrace"]["x"], layout["terrace"]["y"], terrace_walk, layout["terrace"]["w"], layout["terrace"]["d"], 0.4, WALK),
     ]
-    sidewalk = layout["meta"]["sidewalk_mm"]
-    left_exit = next(exit_ for exit_ in layout["exit"] if exit_["name"] == "left")
-    road_south = left_exit["y"] - sidewalk
-    road_north = left_exit["y"] + left_exit["d"] + sidewalk
-    ramp_start = terrace_end - ramp_run
-    parts.append(box(ramp_start, terrace["y"], z0, ramp_run, road_south - terrace["y"], rise, STONE_DARK))
-    parts.append(
-        box(ramp_start, road_north, z0, ramp_run, terrace["y"] + terrace["d"] - road_north, rise, STONE_DARK)
+    add_court(parts, road, sidewalk, z0, curb, COURT)
+    add_corner_pockets(
+        parts,
+        road,
+        sidewalk,
+        z0,
+        curb,
+        WALK,
+        exit_cuts,
     )
-    parts.append(ramp(ramp_start, road_south, z0, ramp_run, road_north - road_south, rise, rise, STONE_DARK))
-    for exit_ in layout["exit"]:
-        if exit_["name"] == "left":
-            parts.append(box(exit_["x"], exit_["y"], z0 + rise, ramp_start - exit_["x"], exit_["d"], 0.55, ROAD))
-            parts.append(ramp(ramp_start, exit_["y"], z0, ramp_run, exit_["d"], rise, 0.55, ROAD))
-            if exit_["x"] + exit_["w"] > terrace_end:
-                parts.append(
-                    box(terrace_end, exit_["y"], z0, exit_["x"] + exit_["w"] - terrace_end, exit_["d"], 0.55, ROAD)
-                )
-            for side_y in (exit_["y"] - sidewalk, exit_["y"] + exit_["d"]):
-                parts.append(box(exit_["x"], side_y, z0 + rise, ramp_start - exit_["x"], sidewalk, 0.4, STONE))
-                parts.append(ramp(ramp_start, side_y, z0, ramp_run, sidewalk, rise, 0.4, STONE))
-                if exit_["x"] + exit_["w"] > terrace_end:
-                    parts.append(
-                        box(
-                            terrace_end,
-                            side_y,
-                            z0,
-                            exit_["x"] + exit_["w"] - terrace_end,
-                            sidewalk,
-                            0.4,
-                            STONE,
-                        )
-                    )
-        else:
-            parts.append(box(exit_["x"], exit_["y"], z0, exit_["w"], exit_["d"], 0.55, ROAD))
+    add_outer_sidewalk(
+        parts,
+        road,
+        sidewalk,
+        z0,
+        curb,
+        WALK,
+        exit_cuts,
+    )
+    add_inner_sidewalk(parts, road, sidewalk, z0, curb, WALK, exit_cuts)
+    add_road_cycle(parts, road, z0, road_h, ROAD)
+
+    parts.append(box(left_exit["x"], left_exit["y"], z0 + rise, ramp_start - left_exit["x"], left_exit["d"], road_h, ROAD))
+    parts.append(ramp(ramp_start, left_exit["y"], z0, ramp_run, left_exit["d"], rise, road_h, ROAD))
+    if left_exit["x"] + left_exit["w"] > terrace_end:
+        parts.append(box(terrace_end, left_exit["y"], z0, left_exit["x"] + left_exit["w"] - terrace_end, left_exit["d"], road_h, ROAD))
+    # Exit sidewalks stop at the cycle sidewalk so they never sit on the road.
+    left_walk_end = min(left_exit["x"] + left_exit["w"], road["left"] - sidewalk)
+    left_ramp_end = min(ramp_start, left_walk_end)
+    for side_y in (left_exit["y"] - sidewalk, left_exit["y"] + left_exit["d"]):
+        if left_ramp_end > left_exit["x"]:
+            add_walk_box(
+                parts,
+                left_exit["x"],
+                side_y,
+                z0 + rise,
+                left_ramp_end - left_exit["x"],
+                sidewalk,
+                curb,
+                WALK,
+                exit_cuts,
+            )
+        if left_walk_end > ramp_start:
+            parts.append(ramp(ramp_start, side_y, z0, min(ramp_run, left_walk_end - ramp_start), sidewalk, rise, curb, WALK))
+
+    parts.append(box(right_exit["x"], right_exit["y"], z0, right_exit["w"], right_exit["d"], road_h, ROAD))
+    right_walk_end = min(right_exit["y"] + right_exit["d"], road["front"] - sidewalk)
+    right_walk_d = max(right_walk_end - right_exit["y"], 0)
+    add_walk_box(parts, right_exit["x"] - sidewalk, right_exit["y"], z0, sidewalk, right_walk_d, curb, WALK, exit_cuts)
+    add_walk_box(parts, right_exit["x"] + right_exit["w"], right_exit["y"], z0, sidewalk, right_walk_d, curb, WALK, exit_cuts)
+
     for lot in layout.get("parking", []):
-        add_parking(parts, lot, ground_z(layout, lot["x"] + lot["w"] / 2))
+        add_parking = box(lot["x"], lot["y"], walk_z(layout, lot["x"] + lot["w"] / 2), lot["w"], lot["d"], 0.2, PARK)
+        parts.append(add_parking)
+
     mx = monument["cx"] - monument["platform_w"] / 2
     my = monument["cy"] - monument["platform_d"] / 2
-    parts.append(box(mx, my, z0, monument["platform_w"], monument["platform_d"], 1.2, STONE_DARK))
-    parts.append(box(mx + 1.2, my + 1.2, z0 + 1.2, monument["platform_w"] - 2.4, monument["platform_d"] - 2.4, 0.6, STONE))
+    court_z = walk
+    parts.append(box(mx, my, court_z, monument["platform_w"], monument["platform_d"], 1.2, MONUMENT))
     for dx in (-monument["span_x"] / 2, monument["span_x"] / 2):
         for dy in (-monument["span_y"] / 2, monument["span_y"] / 2):
-            add_column(parts, monument["cx"] + dx, monument["cy"] + dy, z0 + 1.8, monument["column_r"], monument["column_h"])
-    roof_z = z0 + 1.8 + monument["column_h"]
-    roof_w = monument["span_x"] + 2 * monument["column_r"] + 3.2
-    roof_d = monument["span_y"] + 2 * monument["column_r"] + 3.2
-    roof_x = monument["cx"] - roof_w / 2
-    roof_y = monument["cy"] - roof_d / 2
-    parts.append(box(roof_x, roof_y, roof_z, roof_w, roof_d, 1.1, STONE_LIGHT))
-    parts.append(box(roof_x + 0.5, roof_y + 0.5, roof_z + 1.1, roof_w - 1.0, roof_d - 1.0, 0.8, STONE))
-    parts.append(box(roof_x - 0.4, roof_y - 0.4, roof_z + 1.9, roof_w + 0.8, roof_d + 0.8, 0.7, STONE_LIGHT))
-    parts.append(box(roof_x + 1.6, roof_y + 1.6, roof_z + 2.6, roof_w - 3.2, roof_d - 3.2, monument["roof_h"] - 2.6, STONE))
-    parts.append(cyl(monument["cx"], monument["cy"], roof_z + monument["roof_h"], 1.3, 1.2, GOLD))
-    parts.append(cyl(monument["cx"], monument["cy"], z0 + 1.8, 2.2, 1.4, STONE_LIGHT))
-    display_z = ground_z(layout, display["x"] + display["w"] / 2)
-    add_building(parts, display, display_z, STONE)
+            parts.append(cyl(monument["cx"] + dx, monument["cy"] + dy, court_z + 1.2, monument["column_r"], monument["column_h"], MONUMENT))
+    roof_z = court_z + 1.2 + monument["column_h"]
+    roof_w = monument["span_x"] + 2 * monument["column_r"] + 2.4
+    roof_d = monument["span_y"] + 2 * monument["column_r"] + 2.4
+    parts.append(box(monument["cx"] - roof_w / 2, monument["cy"] - roof_d / 2, roof_z, roof_w, roof_d, monument["roof_h"], MONUMENT))
+
+    display_z = walk_z(layout, display["x"] + display["w"] / 2)
+    parts.append(box(display["x"], display["y"], display_z, display["w"], display["d"], display["h"], DISPLAY))
     parts.append(
         box(
             display["x"] + display["screen_inset_x"],
-            display["y"] - 0.35,
+            display["y"] - 0.2,
             display_z + display["screen_inset_z"],
             display["screen_w"],
-            0.4,
+            0.25,
             display["screen_h"],
             SCREEN,
         )
     )
     for filler in layout["filler"]:
-        color = TOWER if filler.get("kind") == "tower" else STONE
-        add_building(parts, filler, ground_z(layout, filler["x"] + filler["w"] / 2), color)
+        color = TOWER if filler.get("kind") == "tower" else FILLER
+        parts.append(
+            box(
+                filler["x"],
+                filler["y"],
+                walk_z(layout, filler["x"] + filler["w"] / 2),
+                filler["w"],
+                filler["d"],
+                filler["h"],
+                color,
+            )
+        )
     for stop in layout["stop"]:
-        add_building(parts, stop, ground_z(layout, stop["x"] + stop["w"] / 2), STONE_LIGHT)
+        parts.append(
+            box(
+                stop["x"],
+                stop["y"],
+                walk_z(layout, stop["x"] + stop["w"] / 2),
+                stop["w"],
+                stop["d"],
+                stop["h"],
+                STOP,
+            )
+        )
     for arch in layout["arch"]:
-        add_arch(parts, arch, road["width"], z0)
+        add_arch(parts, arch, walk)
     for lamp in layout.get("lamp", []):
-        lamp_z = ground_z(layout, lamp["x"])
-        parts.append(cyl(lamp["x"], lamp["y"], lamp_z, 0.4, 6.6, LAMP))
-        parts.append(cyl(lamp["x"], lamp["y"], lamp_z + 6.6, 0.75, 1.1, GOLD))
+        add_lamp(parts, lamp, walk_z(layout, lamp["x"]))
     parts.append(
-        box(car["cx"] - car["w"] / 2, car["cy"] - car["d"] / 2, z0 + 0.55, car["w"], car["d"], car["h"], CAR)
+        box(
+            car["cx"] - car["w"] / 2,
+            car["cy"] - car["d"] / 2,
+            road_z(layout, car["cx"]),
+            car["w"],
+            car["d"],
+            car["h"],
+            CAR,
+        )
     )
     return parts
 
@@ -311,31 +625,72 @@ def to_scad(parts: list[dict]) -> str:
                 f"color({color}) translate([{part['x']:.3f}, {part['y']:.3f}, {part['z']:.3f}]) "
                 f"cube([{part['w']:.3f}, {part['d']:.3f}, {part['h']:.3f}]);"
             )
-        elif part["kind"] == "gable":
-            x, y, z = part["x"], part["y"], part["z"]
-            w, d, h = part["w"], part["d"], part["h"]
-            if part.get("axis", "x") == "y":
-                mid = x + w / 2
-                lines.append(
-                    "color({color}) polyhedron(points=["
-                    f"[{x:.3f},{y:.3f},{z:.3f}],[{x + w:.3f},{y:.3f},{z:.3f}],"
-                    f"[{x + w:.3f},{y + d:.3f},{z:.3f}],[{x:.3f},{y + d:.3f},{z:.3f}],"
-                    f"[{mid:.3f},{y:.3f},{z + h:.3f}],[{mid:.3f},{y + d:.3f},{z + h:.3f}]"
-                    "], faces=[[0,1,2,3],[0,4,5,3],[1,2,5,4],[0,1,4],[3,5,2]]);".format(
-                        color=color
-                    )
+        elif part["kind"] == "tube":
+            tube_scad = (
+                f"translate([{part['x']:.3f}, {part['y']:.3f}, {part['z']:.3f}]) "
+                f"difference() {{ cylinder(h={part['h']:.3f}, r={part['r']:.3f}); "
+                f"translate([0, 0, -0.05]) cylinder(h={part['h'] + 0.1:.3f}, r={part['r_inner']:.3f}); }}"
+            )
+            a0 = part.get("a0", 0.0)
+            a1 = part.get("a1", 2 * math.pi)
+            if abs((a1 - a0) - 2 * math.pi) > 1e-6:
+                pad = 0.02
+                angles = [a0, a1]
+                step = math.pi / 2
+                mark = math.ceil(a0 / step) * step
+                while mark < a1 - 1e-9:
+                    angles.append(mark)
+                    mark += step
+                xs = [0.0] + [part["r"] * math.cos(a) for a in angles]
+                ys = [0.0] + [part["r"] * math.sin(a) for a in angles]
+                clip_x = part["x"] + min(xs) - pad
+                clip_y = part["y"] + min(ys) - pad
+                clip_w = max(xs) - min(xs) + 2 * pad
+                clip_d = max(ys) - min(ys) + 2 * pad
+                tube_scad = (
+                    f"intersection() {{ {tube_scad} "
+                    f"translate([{clip_x:.3f}, {clip_y:.3f}, {part['z'] - 0.05:.3f}]) "
+                    f"cube([{clip_w:.3f}, {clip_d:.3f}, {part['h'] + 0.1:.3f}]); }}"
                 )
-            else:
-                mid = y + d / 2
-                lines.append(
-                    "color({color}) polyhedron(points=["
-                    f"[{x:.3f},{y:.3f},{z:.3f}],[{x + w:.3f},{y:.3f},{z:.3f}],"
-                    f"[{x + w:.3f},{y + d:.3f},{z:.3f}],[{x:.3f},{y + d:.3f},{z:.3f}],"
-                    f"[{x:.3f},{mid:.3f},{z + h:.3f}],[{x + w:.3f},{mid:.3f},{z + h:.3f}]"
-                    "], faces=[[0,1,2,3],[0,1,5,4],[3,4,5,2],[0,4,3],[1,2,5]]);".format(
-                        color=color
-                    )
-                )
+            lines.append(f"color({color}) {tube_scad}")
+        elif part["kind"] == "disk":
+            disk_scad = (
+                f"translate([{part['x']:.3f}, {part['y']:.3f}, {part['z']:.3f}]) "
+                f"cylinder(h={part['h']:.3f}, r={part['r']:.3f});"
+            )
+            pad = 0.02
+            angles = [part["a0"], part["a1"]]
+            xs = [0.0] + [part["r"] * math.cos(a) for a in angles]
+            ys = [0.0] + [part["r"] * math.sin(a) for a in angles]
+            clip_x = part["x"] + min(xs) - pad
+            clip_y = part["y"] + min(ys) - pad
+            lines.append(
+                f"color({color}) intersection() {{ {disk_scad} "
+                f"translate([{clip_x:.3f}, {clip_y:.3f}, {part['z'] - 0.05:.3f}]) "
+                f"cube([{max(xs) - min(xs) + 2 * pad:.3f}, {max(ys) - min(ys) + 2 * pad:.3f}, {part['h'] + 0.1:.3f}]); }}"
+            )
+        elif part["kind"] == "pocket":
+            sx = -1 if math.cos(part["a0"]) + math.cos(part["a1"]) < 0 else 1
+            sy = -1 if math.sin(part["a0"]) + math.sin(part["a1"]) < 0 else 1
+            x0 = part["x"] if sx > 0 else part["x"] - part["r"]
+            y0 = part["y"] if sy > 0 else part["y"] - part["r"]
+            cut = "".join(
+                f" translate([{c['x']:.3f}, {c['y']:.3f}, {part['z'] - 0.05:.3f}]) "
+                f"cube([{c['w']:.3f}, {c['d']:.3f}, {part['h'] + 0.1:.3f}]);"
+                for c in part.get("cutouts", [])
+            )
+            lines.append(
+                f"color({color}) difference() {{ translate([{x0:.3f}, {y0:.3f}, {part['z']:.3f}]) "
+                f"cube([{part['r']:.3f}, {part['r']:.3f}, {part['h']:.3f}]); "
+                f"translate([{part['x']:.3f}, {part['y']:.3f}, {part['z'] - 0.05:.3f}]) "
+                f"cylinder(h={part['h'] + 0.1:.3f}, r={part['r']:.3f});{cut} }}"
+            )
+        elif part["kind"] == "mesh":
+            pts = ", ".join(
+                f"[{v[0]:.3f},{v[1]:.3f},{v[2]:.3f}]" for v in part["vertices"]
+            )
+            faces = ", ".join("[" + ", ".join(str(i) for i in face) + "]" for face in part["faces"])
+            lines.append(f"color({color}) polyhedron(points=[{pts}], faces=[{faces}]);")
         elif part["kind"] == "ramp":
             x, y, z = part["x"], part["y"], part["z"]
             run, d, rise, h = part["run"], part["d"], part["rise"], part["h"]

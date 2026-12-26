@@ -18,15 +18,20 @@ back-left corner of the object.
 | --- | --- |
 | Plinth | 150 × 80 × 24 mm |
 | Left terrace | x 0–48, rise 6 mm, ramp x 40–48 |
-| Display building | 44 × 28 × 62 mm at x 2–46, y 50–78 |
-| Stop 10 | 14 × 12 × 14 mm at x 34–48, y 27–39 |
-| Gap, display to stop 10 | 11 mm |
+| Curb | sidewalks and building pads 0.7 mm above the road bed |
+| Display building | 44 × 26 × 62 mm at x 2–46, y 52–78 |
+| Stop 10 | 14 × 12 × 14 mm at x 34–48, y 38–50, 2 mm short of the display |
+| Stop 1 | 18 × 10 × 20 mm at x 50–68, y 64–74 |
+| Stop 4 | 8 × 16 × 20 mm at x 134–142, y 46–62 |
 | Stop 8 | 12 × 13 × 15 mm at x 56–68, y 1–14 |
 | Stop 7 | 17 × 9 × 13 mm at x 78–95, y 5–14 |
 | Stop 6 | 12 × 13 × 11 mm at x 108–120, y 1–14 |
 | Stop 5 | 14 × 15 × 18 mm at x 134–148, y 26–41 |
 | Parking row | 28 × 11 mm at x 4–32, y 27–38 |
 | Stop 2 | 16 × 14 × 34 mm at x 84–100, y 64–78 |
+| W2 | 14 × 7 × 14 mm at x 70–84, y 64–71, touching stop 2 |
+| N9 | 11 × 7 × 11 mm at x 59–70, y 46–53 |
+| E9 | 7 × 10 × 10 mm at x 70–77, y 43–53, touching N9 |
 | Stop 3 | 16 × 12 × 32 mm at x 112–128, y 64–76 |
 | Arch 8 to 9 | 6 × 11 mm at x 62–68, y 14–25 |
 | Monument platform | 28 × 18 mm, center x 96, y 39 |

@@ -10,6 +10,8 @@ status = "proposal"
 printer = "Bambu Lab A1 mini"
 nozzle_mm = 0.4
 sidewalk_mm = 2
+curb_mm = 0.7
+road_mm = 0.3
 
 [plinth]
 x = 0
@@ -32,9 +34,9 @@ ramp_run = 8
 [display]
 name = "display"
 x = 2
-y = 50
+y = 52
 w = 44
-d = 28
+d = 26
 h = 62
 screen_w = 30.60
 screen_h = 40.80
@@ -91,10 +93,10 @@ d = 28
 
 [[stop]]
 id = 1
-x = 52
+x = 50
 y = 64
-w = 13
-d = 12
+w = 18
+d = 10
 h = 20
 cx = 58.5
 cy = 58.5
@@ -122,9 +124,9 @@ cy = 58.5
 [[stop]]
 id = 4
 x = 134
-y = 48
-w = 12
-d = 12
+y = 46
+w = 8
+d = 16
 h = 20
 cx = 128.5
 cy = 54.0
@@ -182,15 +184,16 @@ cy = 30.5
 [[stop]]
 id = 10
 x = 34
-y = 27
+y = 38
 w = 14
 d = 12
 h = 14
 cx = 55.5
-cy = 33.0
+cy = 44.0
 
 [[filler]]
 name = "front-left-a"
+label = "A"
 kind = "house"
 x = 3
 y = 3
@@ -200,6 +203,7 @@ h = 9
 
 [[filler]]
 name = "front-left-b"
+label = "B"
 kind = "house"
 x = 12
 y = 4
@@ -210,6 +214,7 @@ h = 8
 # Left of stop 8, clear of the front road sidewalk.
 [[filler]]
 name = "front-west-of-8"
+label = "W8"
 kind = "house"
 x = 36
 y = 2
@@ -217,27 +222,41 @@ w = 10
 d = 9
 h = 11
 
-# Near the back inner road, above stop 9, clear of the monument.
+# Horizontal mass touching the left wall of stop 2.
+[[filler]]
+name = "west-of-2"
+label = "W2"
+kind = "house"
+x = 70
+y = 64
+w = 14
+d = 7
+h = 14
+
+# Near the back inner road, above stop 9. These two masses touch.
 [[filler]]
 name = "court-north-of-9"
+label = "N9"
 kind = "house"
 x = 59
-y = 45
-w = 8
-d = 8
+y = 46
+w = 11
+d = 7
 h = 11
 
 [[filler]]
 name = "court-east-of-north-9"
+label = "E9"
 kind = "house"
-x = 69
-y = 45
-w = 8
-d = 8
+x = 70
+y = 43
+w = 7
+d = 10
 h = 10
 
 [[filler]]
 name = "tower"
+label = "T"
 kind = "tower"
 x = 115
 y = 45
@@ -247,6 +266,7 @@ h = 28
 
 [[filler]]
 name = "back-right"
+label = "BR"
 kind = "house"
 x = 137
 y = 68
@@ -256,6 +276,7 @@ h = 11
 
 [[filler]]
 name = "right-front"
+label = "RF"
 kind = "house"
 x = 137
 y = 8
@@ -265,6 +286,7 @@ h = 9
 
 [[filler]]
 name = "back-mid"
+label = "BM"
 kind = "house"
 x = 102
 y = 70
