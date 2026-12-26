@@ -26,7 +26,8 @@ class HardwareBuilder:
     MOTOR_R = 14.0         # 28BYJ-48 (28 mm diameter)
     MOTOR_H = 19.0
     DRIVE_PULLEY_R = 6.37  # 3D-printed 20T GT2 pulley
-    GUIDE_R = 3.0          # 6 mm OD 3D-printed corner belt guide post
+    GUIDE_R = 2.5          # 5 mm OD 3D-printed corner belt guide post
+    BELT_TARGET_MM = 200.0 # Closed-loop 200-2GT-6 belt (100 teeth)
     BELT_Z0 = 26.5
     BELT_H = 6.0
     BELT_THICK = 1.4
@@ -58,11 +59,17 @@ class HardwareBuilder:
         r_c = r_out - rw / 2.0
         cx_l, cx_r = road["left"] + r_out, road["right"] - r_out
         cy_f, cy_b = road["front"] + r_out, road["back"] - r_out
-        belt_y_b = road["back"] - rw / 2.0
-        belt_y_f = road["front"] + rw / 2.0
-        belt_x_l = road["left"] + rw / 2.0
-        belt_x_r = road["right"] - rw / 2.0
-        guide_orbit = r_c - self.GUIDE_R - self.BELT_THICK / 2.0
+        # Inset the belt slightly inward from the 208.3 mm road centerline so a
+        # standard 200 mm closed-loop GT2 belt fits natively without cutting.
+        straight_len = 2.0 * (cx_r - cx_l) + 2.0 * (cy_b - cy_f)
+        r_belt = (self.BELT_TARGET_MM - straight_len) / (2.0 * math.pi)
+        belt_inset = r_c - r_belt  # ~1.314 mm inward from road centerline
+        belt_y_b = (road["back"] - rw / 2.0) - belt_inset
+        belt_y_f = (road["front"] + rw / 2.0) + belt_inset
+        belt_x_l = (road["left"] + rw / 2.0) + belt_inset
+        belt_x_r = (road["right"] - rw / 2.0) - belt_inset
+        belt_perimeter = straight_len + 2.0 * math.pi * r_belt
+        guide_orbit = r_belt - self.GUIDE_R - self.BELT_THICK / 2.0
         corners = (
             (cx_l, cy_f, math.pi, 1.5 * math.pi),
             (cx_r, cy_f, 1.5 * math.pi, 2.0 * math.pi),
@@ -76,6 +83,9 @@ class HardwareBuilder:
         ]
         return {
             "r_c": r_c,
+            "r_belt": r_belt,
+            "belt_inset": belt_inset,
+            "belt_perimeter": belt_perimeter,
             "cx_l": cx_l,
             "cx_r": cx_r,
             "cy_f": cy_f,
@@ -119,13 +129,13 @@ class HardwareBuilder:
         add(cyl(g["motor_x"], g["motor_y"], motor_z0 + self.MOTOR_H, 2.5, self.BELT_Z0 + self.BELT_H - (motor_z0 + self.MOTOR_H) + 1.0, P.HW_PULLEY), *pulley_info)
         add(cyl(g["motor_x"], g["motor_y"], self.BELT_Z0 - 1.0, self.DRIVE_PULLEY_R, self.BELT_H + 2.0, (0.90, 0.55, 0.20)), *pulley_info)
 
-        # 3D-printed smooth corner belt guides + 200 mm GT2 belt
-        guide_info = ("guides", "3D-Printed Corner Belt Guides (8×)", "Drive", "6 mm OD smooth printed posts (wrapped in PTFE tape or light silicone grease) guiding the belt around R = 11.5 mm curves—R$ 0!")
+        # 3D-printed smooth corner belt guides + 200 mm GT2 belt (inset 1.31 mm from road centerline)
+        guide_info = ("guides", "3D-Printed Corner Belt Guides (8×)", "Drive", "5 mm OD smooth printed posts (wrapped in PTFE tape) inset 1.31 mm inward so the 200 mm GT2 belt fits natively without cutting.")
         for ix, iy in g["guides"]:
             add(cyl(ix, iy, self.BELT_Z0 - 1.0, self.GUIDE_R, self.BELT_H + 2.0, (0.85, 0.85, 0.88)), *guide_info)
-        belt_info = ("belt", "200 mm GT2 Closed-Loop Belt", "Drive", "100-tooth 6 mm wide GT2 belt tracking the road loop (~R$ 19 on Mercado Livre).")
+        belt_info = ("belt", "200 mm GT2 Closed-Loop Belt", "Drive", f"100-tooth 6 mm wide GT2 belt (exact {g['belt_perimeter']:.1f} mm loop, inset {g['belt_inset']:.2f} mm from road centerline).")
         for ccx, ccy, a0, a1 in g["corners"]:
-            add(tube(ccx, ccy, self.BELT_Z0, g["r_c"] + self.BELT_THICK / 2, g["r_c"] - self.BELT_THICK / 2, self.BELT_H, P.HW_BELT, a0, a1), *belt_info)
+            add(tube(ccx, ccy, self.BELT_Z0, g["r_belt"] + self.BELT_THICK / 2, g["r_belt"] - self.BELT_THICK / 2, self.BELT_H, P.HW_BELT, a0, a1), *belt_info)
         add(box(g["cx_l"], g["belt_y_b"] - self.BELT_THICK / 2, self.BELT_Z0, g["cx_r"] - g["cx_l"], self.BELT_THICK, self.BELT_H, P.HW_BELT), *belt_info)
         add(box(g["cx_l"], g["belt_y_f"] - self.BELT_THICK / 2, self.BELT_Z0, g["cx_r"] - g["cx_l"], self.BELT_THICK, self.BELT_H, P.HW_BELT), *belt_info)
         add(box(g["belt_x_l"] - self.BELT_THICK / 2, g["cy_f"], self.BELT_Z0, self.BELT_THICK, g["cy_b"] - g["cy_f"], self.BELT_H, P.HW_BELT), *belt_info)
@@ -250,6 +260,7 @@ class HardwareBuilder:
             for x2, y2 in g["guides"][i + 1 :]
         )
         checks = [
+            ("200 mm GT2 belt fit accuracy (error <= 0.5 mm)", 0.5 - abs(g["belt_perimeter"] - self.BELT_TARGET_MM), 0.0),
             ("Vertical stack (bogie top vs road deck bottom)", road_deck_bottom - bogie_top, 0.5),
             ("28BYJ-48 motor top vs belt bottom", self.BELT_Z0 - (self.FLOOR_H + self.PAD_H + self.MOTOR_H), 1.0),
             ("28BYJ-48 motor vs back plinth wall", (L.plinth["d"] - self.WALL) - (g["motor_y"] + self.MOTOR_R), 2.0),
