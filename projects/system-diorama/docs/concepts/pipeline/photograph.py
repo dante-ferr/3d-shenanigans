@@ -24,12 +24,13 @@ def load_layout() -> dict:
 
 def cameras(layout: dict) -> dict[str, tuple[str, str, str]]:
     plinth = layout["plinth"]
+    apron = layout["apron"]
     cx = plinth["w"] / 2
-    cy = plinth["d"] / 2
+    cy = (apron["y"] + plinth["d"]) / 2
     return {
-        "photo-front-right": ("p", f"{cx:.1f},{cy - 8:.1f},48,58,0,28,420", "1600,1000"),
-        "photo-front-left": ("p", f"{cx:.1f},{cy - 8:.1f},48,58,0,-28,420", "1600,1000"),
-        "photo-front": ("p", f"{cx:.1f},{cy - 10:.1f},46,78,0,0,440", "1600,1000"),
+        "photo-front-right": ("p", f"{cx:.1f},{cy - 8:.1f},48,58,0,28,560", "1600,1000"),
+        "photo-front-left": ("p", f"{cx:.1f},{cy - 8:.1f},48,58,0,-28,560", "1600,1000"),
+        "photo-front": ("p", f"{cx:.1f},{cy:.1f},80,50,0,0,580", "1600,1000"),
     }
 
 

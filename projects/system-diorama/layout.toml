@@ -20,6 +20,25 @@ w = 150
 d = 80
 h = 40
 
+# Lower front apron. As deep as the screen projection. The screen stays
+# on the plinth wall. The apron opens under the screen so the panel can
+# still hang from that wall. Triangular side walls follow the screen.
+# The display touches the apron sidewalk.
+# The road ramps from the exit down to P4's left boundary. The longer
+# run lets the lower section sit at 13 mm. Land from F4 to the front
+# stays at cycle height. Land left of F4 is the lower section.
+# Corners use a 10 mm radius so the 2 mm sidewalk still fits inside
+# each turn. A few houses sit on the unused apron and touch the ramp
+# and road sidewalks. A small marker sits on the right.
+[apron]
+x = 0
+y = -20
+w = 150
+d = 20
+h = 13
+ramp_run = 36
+radius = 10
+
 # Raised left column: load pair, stop 10, parking, and the other left masses.
 # The left city road and its sidewalks climb from the cycle, starting at
 # stop 10's right side. The cycle stays clear.
@@ -32,13 +51,15 @@ rise = 6
 ramp_run = 8
 
 # 2.0 inch panel, landscape, projecting from the front plinth wall.
+# Shifted left, with plinth wall still visible on the left.
 # tilt_deg is the lean back from vertical, so the face tips toward the viewer.
 # The frame is a plain massing border. The artist decides the finished trim.
+# The top of the frame meets the plinth face. The bottom projects over the apron bay.
 [display]
 name = "display"
 face = "plinth-front"
 orientation = "landscape"
-x = 47.5
+x = 22
 screen_w = 40.80
 screen_h = 30.60
 module_w = 51
@@ -67,10 +88,10 @@ lantern_inset_z = 7
 name = "load-east"
 label = "LE"
 x = 30
-y = 54
+y = 55
 w = 16
-d = 24
-h = 16
+d = 20
+h = 12
 
 [road]
 width = 7
@@ -122,6 +143,23 @@ x = 125
 y = 0
 w = 7
 d = 28
+
+# Apron road: ramp left toward the display, then turn to the apron front.
+# The display's right wall touches the sidewalk. The road sits 2 mm east
+# of that wall.
+[[apron_road]]
+name = "cross"
+x = 79
+y = -7
+w = 53
+d = 7
+
+[[apron_road]]
+name = "front"
+x = 79
+y = -20
+w = 7
+d = 13
 
 [[stop]]
 id = 1
@@ -189,7 +227,7 @@ x = 78
 y = 5
 w = 17
 d = 9
-h = 13
+h = 9
 cx = 86.5
 cy = 19.5
 
@@ -271,7 +309,7 @@ name = "west-of-2"
 label = "W2"
 kind = "house"
 x = 70
-y = 64
+y = 66
 w = 14
 d = 7
 h = 14
@@ -297,16 +335,16 @@ w = 7
 d = 10
 h = 10
 
-# Touches the right wall of stop 7. Back edge meets the sidewalk.
+# Lower wing hugging the south-east corner of stop 7.
 [[filler]]
 name = "east-of-7"
 label = "E7"
 kind = "house"
 x = 95
-y = 5
-w = 6
-d = 9
-h = 11
+y = 2
+w = 7
+d = 12
+h = 6
 
 # Between stop 4 and the right cycle road. Touches stop 4.
 [[filler]]
@@ -319,12 +357,12 @@ w = 7
 d = 8
 h = 11
 
-# Annex touching the south face of stop 5.
+# Annex touching the south face of stop 5, shifted east.
 [[filler]]
 name = "south-of-5"
 label = "S5"
 kind = "house"
-x = 134
+x = 140
 y = 16
 w = 8
 d = 10
@@ -424,3 +462,91 @@ w = 28
 d = 11
 stalls = 4
 aisle = "south"
+
+# Lower apron street. A few mixed-size houses sit on the unused shelf.
+# Houses beside the road or ramp touch the sidewalk. They stay off the
+# screen bay. P1 and P2 touch the plinth wall. P1 is the taller west mass.
+[[apron_filler]]
+name = "apron-west-north"
+label = "P1"
+kind = "house"
+x = 3
+y = -11
+w = 10
+d = 11
+h = 16
+
+[[apron_filler]]
+name = "apron-west-north-annex"
+label = "P2"
+kind = "house"
+x = 13
+y = -10
+w = 7
+d = 10
+h = 8
+
+[[apron_filler]]
+name = "apron-west-south"
+label = "P3"
+kind = "house"
+x = 4
+y = -19
+w = 12
+d = 8
+h = 10
+
+# Touches the front-road sidewalk and the cross-road sidewalk.
+[[apron_filler]]
+name = "apron-east-corner"
+label = "P4"
+kind = "house"
+x = 89
+y = -18
+w = 11
+d = 9
+h = 12
+
+[[apron_filler]]
+name = "apron-east-corner-annex"
+label = "P5"
+kind = "house"
+x = 100
+y = -17
+w = 8
+d = 8
+h = 9
+
+# Gap where P6 stood. P7 sits on the front of the lower section.
+[[apron_filler]]
+name = "apron-east-mid-annex"
+label = "P7"
+kind = "house"
+x = 115.6
+y = -20
+w = 7
+d = 8
+h = 8
+
+# Horizontal mass. It starts on the lower section and keeps the previous top.
+[[apron_filler]]
+name = "apron-curve"
+label = "P8"
+kind = "house"
+x = 122.6
+y = -14
+w = 11
+d = 5
+h = 33
+seat = "land"
+
+# Small feature on the right. The land from F4 to the front is cycle height.
+[apron_feature]
+name = "apron-marker"
+label = "F4"
+kind = "marker"
+x = 133.6
+y = -6
+w = 10
+d = 6
+h = 7

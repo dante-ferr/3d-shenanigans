@@ -8,16 +8,17 @@ Status of every item below: proposal, unless a rule is marked locked.
 
 ## What is current
 
-- The plinth is 150 × 80 × 40 mm.
+- The city plinth is 150 × 80 × 40 mm. A lower apron, 150 × 20 × 13 mm, sits in front. The apron ends at the screen front. The apron opens under the screen. Triangular side walls follow the tilted screen. The right sidewalk stays clear and meets the frame. Land from F4 to the front stays at cycle height.
 - The cycle is a rounded rectangle from x 50–132 and y 16–62.
 - Ten workspace stops sit on that cycle. Two exits join it: left, and
   front-right.
-- The display sits landscape, projecting from the front plinth wall, tilted 30°, with a plain frame.
-- The load pair sits at the back-left: LW and LE. LE is 16 mm tall. Stop 10
-  keeps a 4 mm gap from LE.
-- Stop 8 sits at x 59–71. Stop 4 sits at x 141–149, with W4 between it and
-  the road. Secondary houses B1, E7, and S5 sit behind stop 1, right of
-  stop 7, and south of stop 5.
+- The display sits landscape, projecting from the plinth front, shifted left, tilted 30°, with a plain frame. The screen still touches the plinth wall.
+- The front-right road ramps onto the apron toward the display, then turns to the apron front. The ramp reaches the lower section at P4's left boundary. The ramp is the road and sidewalk surfaces. The screen touches the apron sidewalk. Those corners use a 10 mm radius so the 2 mm sidewalk stays even. A few houses sit on the unused apron and touch the ramp and road sidewalks. A house that meets a raised sidewalk sits on a solid base. P1 and P2 touch the plinth wall. P1 is 16 mm tall. P6 is gone; the gap stays. P8 starts on the lower section and keeps its previous top. P7 sits on the front of the lower section.
+- The load pair sits at the back-left: LW and LE. LE is 12 mm tall and
+  centered on LW. Stop 10 keeps a 5 mm gap from LE.
+- Stop 8 sits at x 59–71. Stop 7 is 9 mm tall. Stop 4 sits at x 141–149, with W4 between it and
+  the road. Secondary houses B1, E7, and S5 sit behind stop 1, hugging the
+  south-east of stop 7, and south of stop 5. E7 is 6 mm tall.
 - The monument canopy carries a small clock on its front face.
 - Stop 10's car mark sits at its right, at y 44.
 - Sidewalks are 2 mm wide. They stop at the road edge. They wrap both
@@ -94,7 +95,6 @@ model.
 - Filament and paint colors
 - Slicer settings
 - Whether the LW lantern becomes a small configurable display
-- Lower front apron, left-shifted display, ramped front-right road, apron buildings, and the fourth apron feature
 
 ## Constraints
 

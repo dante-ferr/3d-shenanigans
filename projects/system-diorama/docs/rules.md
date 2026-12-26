@@ -12,7 +12,9 @@ Status: proposals unless marked locked. Placement lives in
 ## Object
 
 - Desk diorama of this machine
-- Footprint 150 × 80 mm
+- Footprint 150 × 100 mm
+- The city stays on the 150 × 80 × 40 mm plinth. A lower 150 × 20 × 13 mm apron sits in front. The apron ends at the screen front
+- The apron opens under the screen so the panel can hang from the plinth wall. Triangular side walls follow the tilted screen and close the left and right of that bay
 - Sculpture first. Hide motor, belt, board, and cables in the plinth
 - Visible live parts: display, load lantern, clock, vintage car, lighting
 - Motion as quiet as the design allows
@@ -21,6 +23,12 @@ Status: proposals unless marked locked. Placement lives in
 
 - Ten generic workspace stops on a rounded rectangular cycle
 - Two city exits that join the cycle: left, and front-right
+- The front-right road continues onto the apron, ramps toward the display, then turns to the apron front
+- The ramp is the road and sidewalk surfaces themselves. It reaches the lower section at P4's left boundary
+- Land from F4 to the front of the diorama stays at cycle height. Land left of F4's left boundary is the lower section
+- The screen's right edge touches the apron sidewalk. The road sits beyond that sidewalk. The right triangular wall stays on the screen and leaves that sidewalk clear
+- Apron road corners use a 10 mm radius so the 2 mm sidewalk fits inside each turn
+- Apron houses beside the road or ramp touch the sidewalk. A house that meets a raised sidewalk sits on a solid base
 - Small vintage car, about 12 × 6 mm, follows the focused workspace
 - The plan marks the road point where the car stops for each workspace
 - Each stop is centered on its road: the building center along the road matches the car-stop mark
@@ -38,6 +46,7 @@ Status: proposals unless marked locked. Placement lives in
 - Stop 9 sits at the inner bottom-left of the court
 - Stop 10 keeps a 2 mm gap from the load pair, so a roof can sit on stop 10
 - The back-left civic mass is two touching parallelepipeds, LW and LE
+- LE is shorter than LW and centered on LW
 - The left column, including the load pair, stop 10, parking, and the other
   left masses, sits on a raised terrace
 - The left city road and its sidewalks ramp from that terrace down to the cycle
@@ -46,6 +55,7 @@ Status: proposals unless marked locked. Placement lives in
 - One parking row sits west of stop 10
 - Stops 8, 7, and 6 stay short so the front view stays open
 - Stop 8 is a little taller than stop 6
+- Stop 7 is shorter than stop 6
 - Stop 5 is shorter than stops 2 and 3, and taller than the front stops
 - Stop 7 is shallower than stops 6 and 8. Its front edge sits back from theirs.
   Its back edge still meets the sidewalk
@@ -57,7 +67,7 @@ Status: proposals unless marked locked. Placement lives in
 - The sketch 3D model shows only the position and size of the large masses
 - A scenery house sits left of stop 8
 - A small scenery house sits behind stop 1 and touches its back wall
-- A scenery house touches the right wall of stop 7
+- A lower scenery wing hugs the south-east corner of stop 7
 - Stop 4 sits farther right, with a scenery house between it and the road
 - A scenery house touches the south face of stop 5
 - A horizontal scenery mass touches the left wall of stop 2
@@ -75,7 +85,8 @@ Status: proposals unless marked locked. Placement lives in
 - Plinth height 40 mm
 - 2.0 inch IPS, ST7789, 240 × 320, full color, 60 Hz
 - Prefer 8-bit parallel for 60 fps
-- Screen sits landscape, projecting from the front plinth wall, tilted 30° back from vertical
+- Screen sits landscape, projecting from the plinth front, shifted left, tilted 30° back from vertical. The screen still touches the plinth wall
+- A few mixed-size houses sit on the unused apron. P1 and P2 touch the plinth wall. P1 is taller than P2 and P3. A small marker sits on the right of the apron
 - A plain frame surrounds the screen. The artist decides the finished trim
 - Load pair at the back-left. The lantern on LW shows memory or smoothed load
 - Clock on the monument canopy faces the long front side

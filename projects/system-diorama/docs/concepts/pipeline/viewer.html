@@ -179,12 +179,14 @@
     function addRamp(out, p) {
       const x0 = p.x, x1 = p.x + p.run, y0 = p.y, y1 = p.y + p.d;
       const z = p.z, hi = p.z + p.rise + p.h, lo = p.z + p.h;
+      const left = p.high === "right" ? lo : hi;
+      const right = p.high === "right" ? hi : lo;
       pushQuad(out, [x0,y0,z], [x1,y0,z], [x1,y1,z], [x0,y1,z], shade(p.color, 0.45));
-      pushQuad(out, [x0,y0,hi], [x0,y1,hi], [x1,y1,lo], [x1,y0,lo], shade(p.color, 1.05));
-      pushQuad(out, [x0,y0,z], [x0,y0,hi], [x1,y0,lo], [x1,y0,z], shade(p.color, 0.8));
-      pushQuad(out, [x1,y0,z], [x1,y0,lo], [x1,y1,lo], [x1,y1,z], shade(p.color, 0.9));
-      pushQuad(out, [x1,y1,z], [x1,y1,lo], [x0,y1,hi], [x0,y1,z], shade(p.color, 0.72));
-      pushQuad(out, [x0,y1,z], [x0,y1,hi], [x0,y0,hi], [x0,y0,z], shade(p.color, 0.86));
+      pushQuad(out, [x0,y0,left], [x0,y1,left], [x1,y1,right], [x1,y0,right], shade(p.color, 1.05));
+      pushQuad(out, [x0,y0,z], [x0,y0,left], [x1,y0,right], [x1,y0,z], shade(p.color, 0.8));
+      pushQuad(out, [x1,y0,z], [x1,y0,right], [x1,y1,right], [x1,y1,z], shade(p.color, 0.9));
+      pushQuad(out, [x1,y1,z], [x1,y1,right], [x0,y1,left], [x0,y1,z], shade(p.color, 0.72));
+      pushQuad(out, [x0,y1,z], [x0,y1,left], [x0,y0,left], [x0,y0,z], shade(p.color, 0.86));
     }
 
     function addGable(out, p) {
@@ -312,7 +314,7 @@
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST);
       gl.useProgram(program);
-      const cx = 75, cy = 32, cz = 40;
+      const cx = 75, cy = 30, cz = 40;
       const eye = [
         cx + dist * Math.cos(pitch) * Math.sin(yaw),
         cy - dist * Math.cos(pitch) * Math.cos(yaw),

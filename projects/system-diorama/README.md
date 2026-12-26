@@ -20,10 +20,11 @@ pair, and a clock on the court monument.
 
 | Item | Decision |
 | --- | --- |
-| Footprint | 150 × 80 mm |
-| Plinth | 150 × 80 × 40 mm |
-| Display | 2.0 inch IPS, 240 × 320, ST7789, landscape, projecting from the front plinth wall, tilted 30° back from vertical, with a plain frame |
-| Load pair | Back-left civic pair: LW 28 × 26 × 30 mm and LE 16 × 24 × 16 mm. LW keeps the lantern until a small display is accepted |
+| Footprint | 150 × 100 mm |
+| Plinth | 150 × 80 × 40 mm city, plus a 150 × 20 × 13 mm lower apron |
+| Display | 2.0 inch IPS, 240 × 320, ST7789, landscape, projecting from the plinth front, shifted left, tilted 30° back from vertical, with a plain frame |
+| Lower apron | 20 mm deep and 13 mm tall, ending at the screen front. The apron opens under the screen. Triangular side walls follow the tilted screen. The screen touches the sidewalk. The road ramps from the exit to P4's left boundary, then turns to the apron front on a 10 mm radius. Land from F4 to the front stays at cycle height. A few houses sit on the unused apron. P1 and P2 touch the plinth wall. P1 is taller than P2. P8 starts on the lower section and keeps its previous top. P7 sits on the front of the lower section. A small marker sits on the right |
+| Load pair | Back-left civic pair: LW 28 × 26 × 30 mm and LE 16 × 20 × 12 mm, centered on LW. LW keeps the lantern until a small display is accepted |
 | Clock | Analog face about 10 mm on the front of the monument canopy |
 | Vehicle | Small vintage car, about 12 mm long, follows the focused workspace |
 
@@ -38,7 +39,6 @@ These are proposals until they are written down as accepted.
 | Hosts | Notebook over USB-C; desktop Gigabyte B550M AORUS ELITE over USB Type-A |
 | Display bus | 8-bit parallel for 60 fps |
 | Small load display | Replace the LW lantern with a small SPI IPS panel. Bare 0.96 inch or 1.3 inch glass can fit LW if the PCB stays inside the mass |
-| Lower front section | Add a lower apron in front of the city, aligned with a left-shifted main display. Ramp the front-right road toward the display, then turn it to the front. Put mixed-size buildings on the apron. Leave a fourth small feature on the right of the apron |
 
 ## Open questions
 

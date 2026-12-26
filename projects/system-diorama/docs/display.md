@@ -7,7 +7,7 @@ Status: accepted, except the bus choice.
 - Full RGB color, with no palette lock
 - At least 60 Hz panel refresh
 - Readable from the desk, on the long front side
-- Fits the front wall of a 150 × 80 × 40 mm plinth
+- Fits the front wall of the 40 mm plinth
 
 ## Panel
 
@@ -20,7 +20,8 @@ Use a **2.0 inch IPS** panel with an **ST7789** controller:
 - Backlight: about 40–80 mA
 - Mount: projecting from the front plinth wall, tilted 30° back from vertical
 - Frame: 2 mm massing border. The artist decides the finished trim.
-- Placement: frame at x 47.5 mm, derived pose in `cad/model.py`
+- Placement: frame at x 22 mm, derived pose in `cad/model.py`
+- Side walls: 2 mm triangular cheeks follow the tilted panel. The right sidewalk still meets the frame
 
 A civic screen on a back-left building made that building much taller than
 the street. The plinth mount keeps the city scale and puts the panel where

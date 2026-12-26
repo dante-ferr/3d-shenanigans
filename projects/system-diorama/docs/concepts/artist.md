@@ -23,6 +23,7 @@ Theme: [../theme.md](../theme.md). Clean baroque, subtle cyber.
 | Cyan | Load lantern |
 | Blue | Blank screen |
 | Dark gray | Screen frame |
+| Rust | Apron marker |
 | Sand | Numbered workspace stops |
 | Pale green | Secondary houses |
 | Teal | Tower |
@@ -38,11 +39,22 @@ Theme: [../theme.md](../theme.md). Clean baroque, subtle cyber.
   size. The cyan face on LW is a lantern. Keep the gap between stop 10 and
   the pair.
 - Blank blue screen projecting from the front plinth wall. Landscape, tilted
-  toward the viewer. A plain frame surrounds the screen. You decide the
-  finished trim.
+  toward the viewer, shifted left. A plain frame surrounds the screen. You
+  decide the finished trim. Triangular side walls follow the tilt. The right
+  sidewalk stays clear and meets the frame.
+- Lower apron in front of the city, as deep as the screen and clearly lower
+  than the city. The apron opens under the screen. The screen touches the
+  apron sidewalk. The front-right road ramps down toward the display, then
+  turns to the apron front. The ramp reaches the lower section at P4's left
+  boundary. The ramp is the road and sidewalk surfaces. Land from F4 to the
+  front stays at cycle height. Sidewalks stay 2 mm wide on the ramp and the
+  curves. A few mixed-size houses sit on the unused apron and touch the ramp
+  and road sidewalks. P1 and P2 touch the plinth wall. P1 is taller than
+  P2 and P3. P8 starts on the lower section. P7 sits on the front
+  of the lower section. A rust marker sits on the right of the apron.
 - Ten sand workspace stops. Keep each footprint and height. Add roofs,
-  windows, and doors.
-- Pale green secondary houses: A, B, B1, W8, W2, N9, E9, E7, W4, S5, BR, RF, and BM.
+  windows, and doors. Stop 7 is shorter than stop 6.
+- Pale green secondary houses: A, B, B1, W8, W2, N9, E9, E7, W4, S5, BR, RF, BM, P1, P2, P3, P4, P5, P7, and P8. E7 is a low wing beside stop 7.
 - Teal tower. It is a square shaft, slightly thicker than its arch.
 - Gold arch from stop 8 to stop 9. Draw one straight lintel from building to
   building. The road and both sidewalks pass under it. Do not add piers on
@@ -82,7 +94,7 @@ over literal metric micro-detail. Keep the city compact and scannable.
 - Moving buildings, the road, the screen, the load pair, or the clock
 - Arch piers or feet on the sidewalks
 - Extra arches, extra towers, or filigree that a 0.4 mm nozzle cannot print
-- Moving the screen off the front plinth wall
+- Moving the screen off the plinth front wall
 - A second parking row or a second car
 - Treating the photograph colors as the finished sculpture palette
 

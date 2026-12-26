@@ -17,27 +17,34 @@ back-left corner of the object.
 | Part | Size |
 | --- | --- |
 | Plinth | 150 × 80 × 40 mm |
+| Apron | 150 × 20 × 13 mm at y −20–0. The bay under the screen is the screen footprint. 2 mm triangular side walls follow the screen. The right sidewalk stays clear. Land from F4 to the front is 40 mm |
+| Apron road | Crosses at y −7–0, then turns to the front at x 79–86. The display touches the sidewalk at x 77. The road ramps from x 125 to x 89, P4's left boundary. Corners use a 10 mm radius |
+| Apron houses | A few mixed-size houses sit on the unused apron. Houses beside the road or ramp touch the sidewalk. A house that meets a raised sidewalk sits on a solid base. P6 is omitted and the gap stays. P7 sits on the front of the lower section |
+| P1 | 10 × 11 × 16 mm at x 3–13, y −11–0. It touches the plinth wall |
+| P2 | 7 × 10 × 8 mm at x 13–20, y −10–0. It touches P1 and the plinth wall |
+| P8 | 11 × 5 × 33 mm at x 122.6–133.6, y −14–−9. It starts on the lower section. The top stays at 46.7 mm |
+| F4 | 10 × 6 × 7 mm at x 133.6–143.6, y −6–0, on the high land |
 | Left terrace | x 0–48, rise 6 mm, ramp x 40–48 |
 | Curb | sidewalks and building pads 0.7 mm above the road bed |
 | Sidewalk | 2 mm around every road, including both exit junctions |
-| Display | Landscape 2.0 inch module, about 51 × 36 mm, projecting from the front plinth wall, tilted 30°, with a 2 mm frame |
+| Display | Landscape 2.0 inch module, about 51 × 36 mm, projecting from the plinth front, frame at x 22, tilted 30°, with a 2 mm frame |
 | Screen active area | 40.80 × 30.60 mm |
 | Load west | 28 × 26 × 30 mm at x 2–30, y 52–78 |
-| Load east | 16 × 24 × 16 mm at x 30–46, y 54–78 |
-| Stop 10 | 14 × 12 × 14 mm at x 34–48, y 38–50, 4 mm short of LE |
+| Load east | 16 × 20 × 12 mm at x 30–46, y 55–75, centered on LW |
+| Stop 10 | 14 × 12 × 14 mm at x 34–48, y 38–50, 5 mm short of LE |
 | Stop 1 | 18 × 10 × 20 mm at x 50–68, y 64–74 |
 | B1 | 10 × 5 × 12 mm at x 58–68, y 74–79, touching the back of stop 1 |
 | Stop 4 | 8 × 16 × 20 mm at x 141–149, y 46–62 |
 | W4 | 7 × 8 × 11 mm at x 134–141, y 50–58, between stop 4 and the road |
 | Stop 8 | 12 × 13 × 15 mm at x 59–71, y 1–14 |
-| E7 | 6 × 9 × 11 mm at x 95–101, y 5–14, touching the right of stop 7 |
-| Stop 7 | 17 × 9 × 13 mm at x 78–95, y 5–14 |
+| E7 | 7 × 12 × 6 mm at x 95–102, y 2–14, hugging the south-east of stop 7 |
+| Stop 7 | 17 × 9 × 9 mm at x 78–95, y 5–14 |
 | Stop 6 | 12 × 13 × 11 mm at x 108–120, y 1–14 |
 | Stop 5 | 14 × 15 × 18 mm at x 134–148, y 26–41 |
-| S5 | 8 × 10 × 11 mm at x 134–142, y 16–26, touching the south of stop 5 |
+| S5 | 8 × 10 × 11 mm at x 140–148, y 16–26, touching the south of stop 5 |
 | Parking row | 28 × 11 mm at x 4–32, y 27–38 |
 | Stop 2 | 16 × 14 × 34 mm at x 84–100, y 64–78 |
-| W2 | 14 × 7 × 14 mm at x 70–84, y 64–71, touching stop 2 |
+| W2 | 14 × 7 × 14 mm at x 70–84, y 66–73, touching stop 2 |
 | N9 | 11 × 7 × 11 mm at x 59–70, y 42–49 |
 | E9 | 7 × 10 × 10 mm at x 70–77, y 43–53, touching N9 |
 | Stop 3 | 16 × 12 × 32 mm at x 112–128, y 64–76 |

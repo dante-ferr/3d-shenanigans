@@ -33,6 +33,7 @@ MONUMENT = (0.82, 0.38, 0.46)
 CLOCK = (0.92, 0.86, 0.62)
 CAR = (0.90, 0.88, 0.82)
 LAMP = (0.92, 0.78, 0.22)
+FEATURE = (0.78, 0.42, 0.28)
 MASS = STOP
 
 
@@ -93,7 +94,7 @@ def pocket(x, y, z, r, h, color, a0, a1, cutouts=None) -> dict:
     }
 
 
-def ramp(x, y, z, run, d, rise, h, color) -> dict:
+def ramp(x, y, z, run, d, rise, h, color, high="left") -> dict:
     return {
         "kind": "ramp",
         "x": x,
@@ -103,6 +104,7 @@ def ramp(x, y, z, run, d, rise, h, color) -> dict:
         "d": d,
         "rise": rise,
         "h": h,
+        "high": high,
         "color": color,
     }
 
@@ -221,6 +223,69 @@ def _extrude_convex(points: list[tuple[float, float]], z: float, h: float, color
     return mesh(verts, faces, color)
 
 
+def _cross(a: tuple[float, float], b: tuple[float, float], c: tuple[float, float]) -> float:
+    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+
+def _point_in_triangle(
+    point: tuple[float, float],
+    a: tuple[float, float],
+    b: tuple[float, float],
+    c: tuple[float, float],
+) -> bool:
+    c1 = _cross(a, b, point)
+    c2 = _cross(b, c, point)
+    c3 = _cross(c, a, point)
+    has_neg = c1 < -1e-9 or c2 < -1e-9 or c3 < -1e-9
+    has_pos = c1 > 1e-9 or c2 > 1e-9 or c3 > 1e-9
+    return not (has_neg and has_pos)
+
+
+def _ear_clip(points: list[tuple[float, float]]) -> tuple[list[tuple[float, float]], list[list[int]]]:
+    pts = _clean_poly(points)
+    if len(pts) < 3:
+        return pts, []
+    if _poly_area(pts) < 0:
+        pts = list(reversed(pts))
+    idx = list(range(len(pts)))
+    faces: list[list[int]] = []
+    guard = 0
+    while len(idx) > 3 and guard < 10000:
+        guard += 1
+        ear_found = False
+        n = len(idx)
+        for i in range(n):
+            i0 = idx[(i - 1) % n]
+            i1 = idx[i]
+            i2 = idx[(i + 1) % n]
+            a, b, c = pts[i0], pts[i1], pts[i2]
+            if _cross(a, b, c) <= 1e-9:
+                continue
+            if any(
+                _point_in_triangle(pts[j], a, b, c)
+                for j in idx
+                if j not in (i0, i1, i2)
+            ):
+                continue
+            faces.append([i0, i1, i2])
+            idx.pop(i)
+            ear_found = True
+            break
+        if not ear_found:
+            break
+    if len(idx) == 3:
+        faces.append(idx)
+    return pts, faces
+
+
+def add_polygon(parts: list[dict], points: list[tuple[float, float]], z: float, h: float, color) -> None:
+    pts, faces = _ear_clip(points)
+    for i, j, k in faces:
+        solid = _extrude_convex([pts[i], pts[j], pts[k]], z, h, color)
+        if solid:
+            parts.append(solid)
+
+
 def add_extruded(
     parts: list[dict],
     polygons: list[list[tuple[float, float]]],
@@ -278,10 +343,12 @@ def rounded_rect_tris(left: float, front: float, right: float, back: float, rad:
     return [[(cx, cy), outline[i], outline[(i + 1) % len(outline)]] for i in range(len(outline))]
 
 
-def walk_z(layout: dict, x: float) -> float:
+def walk_z(layout: dict, x: float, y: float | None = None) -> float:
+    curb = layout["meta"]["curb_mm"]
+    if y is not None and y < 0 and "apron" in layout:
+        return apron_ground_z(layout, x, y) + curb
     z0 = layout["plinth"]["h"]
     terrace = layout["left_terrace"]
-    curb = layout["meta"]["curb_mm"]
     end = terrace["x"] + terrace["w"]
     if x <= end:
         return z0 + terrace["rise"] + curb
@@ -363,6 +430,24 @@ def monument_pose(layout: dict) -> dict:
     }
 
 
+def tri_prism(
+    x: float,
+    w: float,
+    yz: list[tuple[float, float]],
+    color,
+) -> dict:
+    """Triangular prism extruded along X. ``yz`` holds the three side corners."""
+    verts = [[x, y, z] for y, z in yz] + [[x + w, y, z] for y, z in yz]
+    faces = [
+        [0, 2, 1],
+        [3, 4, 5],
+        [0, 1, 4, 3],
+        [1, 2, 5, 4],
+        [2, 0, 3, 5],
+    ]
+    return mesh(verts, faces, color)
+
+
 def panel_mesh(
     x: float,
     y: float,
@@ -399,10 +484,45 @@ def panel_mesh(
     return mesh(verts, faces, color)
 
 
+def in_screen_bay(layout: dict, x: float, y: float) -> bool:
+    if "apron" not in layout or y >= 0:
+        return False
+    pose = display_pose(layout)
+    # The apron ends at the screen front. The bay is the screen footprint.
+    # Triangular side walls follow the screen. The right sidewalk still meets the frame.
+    return pose["x"] <= x < pose["x"] + pose["w"] and pose["y"] <= y <= 0.0
+
+
 def add_plinth(parts: list[dict], layout: dict) -> None:
     plinth = layout["plinth"]
+    apron = layout["apron"]
     pose = display_pose(layout)
     parts.append(box(plinth["x"], plinth["y"], 0, plinth["w"], plinth["d"], plinth["h"], PLINTH))
+    # Leave a bay under the screen so the panel can hang from the plinth wall.
+    # The apron ends at the screen front.
+    left_w = pose["x"] - apron["x"]
+    if left_w > 0:
+        parts.append(box(apron["x"], apron["y"], 0, left_w, apron["d"], apron["h"], PLINTH))
+    right_x = pose["x"] + pose["w"]
+    terrace_x = apron_terrace_x(layout)
+    low_w = terrace_x - right_x
+    if low_w > 0:
+        parts.append(box(right_x, apron["y"], 0, low_w, apron["d"], apron["h"], PLINTH))
+    terrace_w = apron["x"] + apron["w"] - terrace_x
+    if terrace_w > 0:
+        parts.append(box(terrace_x, apron["y"], 0, terrace_w, apron["d"], plinth["h"], PLINTH))
+    bay_front = pose["y"]
+    if apron["y"] < bay_front - 1e-9:
+        parts.append(box(pose["x"], apron["y"], 0, pose["w"], bay_front - apron["y"], apron["h"], PLINTH))
+    # Triangular cheeks follow the tilted screen. The right sidewalk stays clear.
+    cheek = 2.0
+    screen_yz = [
+        (pose["y"], pose["z"]),
+        (0.0, pose["z"] + pose["rise"]),
+        (0.0, pose["z"]),
+    ]
+    parts.append(tri_prism(pose["x"] - cheek, cheek, screen_yz, PLINTH))
+    parts.append(tri_prism(pose["x"] + pose["w"] - cheek, cheek, screen_yz, PLINTH))
     parts.append(
         panel_mesh(
             pose["x"],
@@ -590,14 +710,100 @@ def in_rounded_rect(x: float, y: float, left: float, front: float, right: float,
     return (x - cx) ** 2 + (y - cy) ** 2 <= rad ** 2 + 1e-9
 
 
+def point_in_poly(x: float, y: float, points: list[tuple[float, float]]) -> bool:
+    inside = False
+    for i, (x1, y1) in enumerate(points):
+        x2, y2 = points[(i + 1) % len(points)]
+        if (y1 > y) != (y2 > y):
+            at_x = x1 + (y - y1) * (x2 - x1) / (y2 - y1)
+            if x < at_x:
+                inside = not inside
+    return inside
+
+
+def dist_to_poly(x: float, y: float, points: list[tuple[float, float]]) -> float:
+    if point_in_poly(x, y, points):
+        return 0.0
+    best = float("inf")
+    for i, (x1, y1) in enumerate(points):
+        x2, y2 = points[(i + 1) % len(points)]
+        dx, dy = x2 - x1, y2 - y1
+        length2 = dx * dx + dy * dy
+        t = 0.0 if length2 <= 1e-12 else max(0.0, min(1.0, ((x - x1) * dx + (y - y1) * dy) / length2))
+        best = min(best, math.hypot(x - (x1 + t * dx), y - (y1 + t * dy)))
+    return best
+
+
+def apron_radius(layout: dict) -> float:
+    return float(layout["apron"].get("radius", layout["road"]["radius"]))
+
+
+def apron_front_west(layout: dict) -> float:
+    """West edge of the apron front road. The display touches the sidewalk."""
+    pose = display_pose(layout)
+    return pose["x"] + pose["w"] + layout["meta"]["sidewalk_mm"]
+
+
+def apron_curve_start_y(layout: dict) -> float:
+    cross = next(road for road in layout["apron_road"] if road["name"] == "cross")
+    radius = apron_radius(layout)
+    half = layout["road"]["width"] / 2
+    return cross["y"] + cross["d"] / 2 + (radius - half)
+
+
+def apron_road_outline(layout: dict, grow: float = 0.0) -> list[tuple[float, float]]:
+    """Apron road outline. Corners use the apron radius, optionally grown for a sidewalk."""
+    cross = next(road for road in layout["apron_road"] if road["name"] == "cross")
+    front = next(road for road in layout["apron_road"] if road["name"] == "front")
+    exit_ = next(exit_ for exit_ in layout["exit"] if exit_["name"] == "front-right")
+    width = layout["road"]["width"]
+    radius = apron_radius(layout)
+    half = width / 2
+    outer = radius + grow
+    inner = max(radius - width - grow, 0.8)
+    stem_cx = exit_["x"] + exit_["w"] / 2
+    bar_cy = cross["y"] + cross["d"] / 2
+    front_west = apron_front_west(layout)
+    front_cx = front_west + front["w"] / 2
+    right_c = (stem_cx - (radius - half), bar_cy + (radius - half))
+    left_c = (front_cx + (radius - half), bar_cy - (radius - half))
+    front_south = max(front["y"] - grow, layout["apron"]["y"])
+    stem_north = apron_curve_start_y(layout)
+    west = front_west - grow
+    east_front = front_west + front["w"] + grow
+    south_bar = cross["y"] - grow
+    north_bar = cross["y"] + cross["d"] + grow
+    east_stem = exit_["x"] + exit_["w"] + grow
+    west_stem = exit_["x"] - grow
+    outline: list[tuple[float, float]] = [(west, front_south), (east_front, front_south)]
+    outline += arc_points(left_c[0], left_c[1], inner, math.pi, 0.5 * math.pi, 16)[1:]
+    outline.append((right_c[0], south_bar))
+    outline += arc_points(right_c[0], right_c[1], outer, 1.5 * math.pi, 2 * math.pi, 16)[1:]
+    outline.append((east_stem, stem_north))
+    outline.append((west_stem, stem_north))
+    outline += arc_points(right_c[0], right_c[1], inner, 0.0, -0.5 * math.pi, 16)[1:]
+    outline.append((left_c[0], north_bar))
+    outline += arc_points(left_c[0], left_c[1], outer, 0.5 * math.pi, math.pi, 16)[1:]
+    outline.append((west, front_south))
+    return _clean_poly(outline)
+
+
+def on_apron_road(layout: dict, x: float, y: float) -> bool:
+    if "apron_road" not in layout:
+        return False
+    return point_in_poly(x, y, apron_road_outline(layout))
+
+
 def on_road(layout: dict, x: float, y: float) -> bool:
     road = layout["road"]
     if in_rounded_rect(x, y, road["left"], road["front"], road["right"], road["back"], road["radius"]):
         return True
+    curve_y = apron_curve_start_y(layout) if "apron_road" in layout else None
     for exit_ in layout["exit"]:
-        if exit_["x"] <= x <= exit_["x"] + exit_["w"] and exit_["y"] <= y <= exit_["y"] + exit_["d"]:
+        y0 = curve_y if exit_["name"] == "front-right" and curve_y is not None else exit_["y"]
+        if exit_["x"] <= x <= exit_["x"] + exit_["w"] and y0 <= y <= exit_["y"] + exit_["d"]:
             return True
-    return False
+    return on_apron_road(layout, x, y)
 
 
 def dist_to_rect(x: float, y: float, left: float, front: float, right: float, back: float) -> float:
@@ -625,11 +831,15 @@ def dist_to_cycle_road(x: float, y: float, road: dict) -> float:
 def dist_to_road(layout: dict, x: float, y: float) -> float:
     road = layout["road"]
     dist = dist_to_cycle_road(x, y, road)
+    curve_y = apron_curve_start_y(layout) if "apron_road" in layout else None
     for exit_ in layout["exit"]:
+        y0 = curve_y if exit_["name"] == "front-right" and curve_y is not None else exit_["y"]
         dist = min(
             dist,
-            dist_to_rect(x, y, exit_["x"], exit_["y"], exit_["x"] + exit_["w"], exit_["y"] + exit_["d"]),
+            dist_to_rect(x, y, exit_["x"], y0, exit_["x"] + exit_["w"], exit_["y"] + exit_["d"]),
         )
+    if "apron_road" in layout:
+        dist = min(dist, dist_to_poly(x, y, apron_road_outline(layout)))
     return dist
 
 
@@ -708,6 +918,404 @@ def fill_junction_sidewalks(
                         color,
                     )
                 )
+
+
+def fill_apron_sidewalks(
+    parts: list[dict],
+    layout: dict,
+    z: float,
+    h: float,
+    color,
+    y0: float | None = None,
+    y1: float | None = None,
+) -> None:
+    sidewalk = layout["meta"]["sidewalk_mm"]
+    apron = layout["apron"]
+    step = 0.25
+    x0 = apron["x"]
+    y0 = apron["y"] if y0 is None else y0
+    x1 = apron["x"] + apron["w"]
+    y1 = apron["y"] + apron["d"] if y1 is None else y1
+    cols = int(round((x1 - x0) / step))
+    rows = int(round((y1 - y0) / step))
+    needed = [[False] * cols for _ in range(rows)]
+    for row in range(rows):
+        for col in range(cols):
+            x = x0 + (col + 0.5) * step
+            y = y0 + (row + 0.5) * step
+            if in_screen_bay(layout, x, y):
+                continue
+            if on_road(layout, x, y):
+                continue
+            if dist_to_road(layout, x, y) <= sidewalk + 1e-6:
+                needed[row][col] = True
+    used = [[False] * cols for _ in range(rows)]
+    for row in range(rows):
+        for col in range(cols):
+            if not needed[row][col] or used[row][col]:
+                continue
+            width = 1
+            while col + width < cols and needed[row][col + width] and not used[row][col + width]:
+                width += 1
+            height = 1
+            grow = True
+            while grow and row + height < rows:
+                for dx in range(width):
+                    if not needed[row + height][col + dx] or used[row + height][col + dx]:
+                        grow = False
+                        break
+                if grow:
+                    height += 1
+            for dy in range(height):
+                for dx in range(width):
+                    used[row + dy][col + dx] = True
+            parts.append(
+                box(
+                    x0 + col * step,
+                    y0 + row * step,
+                    z,
+                    width * step,
+                    height * step,
+                    h,
+                    color,
+                )
+            )
+
+
+def apron_ramp_high_x(layout: dict) -> float:
+    exit_ = next(exit_ for exit_ in layout["exit"] if exit_["name"] == "front-right")
+    return float(exit_["x"])
+
+
+def apron_ramp_low_x(layout: dict) -> float:
+    """The ramp reaches the lower section at P4's left boundary."""
+    p4 = next(item for item in layout["apron_filler"] if item.get("label") == "P4")
+    return float(p4["x"])
+
+
+def apron_terrace_x(layout: dict) -> float:
+    """High land starts at F4's left boundary and runs to the front."""
+    return float(layout["apron_feature"]["x"])
+
+
+def apron_land_z(layout: dict, x: float, y: float) -> float:
+    """Apron land height. Right of F4 the land matches the cycle."""
+    if y >= 0 or x >= apron_terrace_x(layout) - 1e-9:
+        return layout["plinth"]["h"]
+    return layout["apron"]["h"]
+
+
+def apron_road_z(layout: dict, x: float, y: float) -> float:
+    """Road bed height. The apron road ramps down toward the display."""
+    if y >= 0:
+        return layout["plinth"]["h"]
+    high = apron_ramp_high_x(layout)
+    low = apron_ramp_low_x(layout)
+    if x >= high:
+        return layout["plinth"]["h"]
+    if x <= low:
+        return layout["apron"]["h"]
+    t = (high - x) / (high - low)
+    return layout["plinth"]["h"] + t * (layout["apron"]["h"] - layout["plinth"]["h"])
+
+
+def apron_ground_z(layout: dict, x: float, y: float) -> float:
+    """Apron walking surface. The ramp is the road and its sidewalks."""
+    if y >= 0:
+        return layout["plinth"]["h"]
+    sidewalk = layout["meta"]["sidewalk_mm"]
+    if on_road(layout, x, y) or dist_to_road(layout, x, y) <= sidewalk + 1e-6:
+        return max(apron_land_z(layout, x, y), apron_road_z(layout, x, y))
+    return apron_land_z(layout, x, y)
+
+
+def apron_item_z(layout: dict, item: dict) -> float:
+    """Seat a mass on the highest apron surface under its footprint."""
+    if item.get("seat") == "land":
+        return apron_item_land_z(layout, item)
+    best = layout["apron"]["h"]
+    for i in range(5):
+        for j in range(5):
+            x = item["x"] + item["w"] * i / 4
+            y = item["y"] + item["d"] * j / 4
+            best = max(best, apron_ground_z(layout, x, y))
+    return best
+
+
+def apron_item_land_z(layout: dict, item: dict) -> float:
+    """Lowest land under a mass. A raised sidewalk still gets a solid base."""
+    best = layout["plinth"]["h"]
+    for i in range(5):
+        for j in range(5):
+            x = item["x"] + item["w"] * i / 4
+            y = item["y"] + item["d"] * j / 4
+            best = min(best, apron_land_z(layout, x, y))
+    return best
+
+
+def _clip_poly_y(
+    points: list[tuple[float, float]],
+    y_min: float | None = None,
+    y_max: float | None = None,
+) -> list[tuple[float, float]]:
+    clipped = _clean_poly(points)
+    if y_min is not None:
+        clipped = _clip_halfplane(clipped, lambda p, y_min=y_min: p[1] >= y_min - 1e-9)
+    if y_max is not None:
+        clipped = _clip_halfplane(clipped, lambda p, y_max=y_max: p[1] <= y_max + 1e-9)
+    return clipped
+
+
+def _clip_poly_x(
+    points: list[tuple[float, float]],
+    x_min: float | None = None,
+    x_max: float | None = None,
+) -> list[tuple[float, float]]:
+    clipped = _clean_poly(points)
+    if x_min is not None:
+        clipped = _clip_halfplane(clipped, lambda p, x_min=x_min: p[0] >= x_min - 1e-9)
+    if x_max is not None:
+        clipped = _clip_halfplane(clipped, lambda p, x_max=x_max: p[0] <= x_max + 1e-9)
+    return clipped
+
+
+def add_sloped_polygon(
+    parts: list[dict],
+    points: list[tuple[float, float]],
+    z_fn,
+    h: float,
+    color,
+) -> None:
+    pts, faces = _ear_clip(points)
+    for i, j, k in faces:
+        tri = [pts[i], pts[j], pts[k]]
+        if _poly_area(tri) < 0:
+            tri = list(reversed(tri))
+        z0 = [z_fn(x, y) for x, y in tri]
+        verts = [[x, y, z] for (x, y), z in zip(tri, z0)]
+        verts += [[x, y, z + h] for (x, y), z in zip(tri, z0)]
+        parts.append(
+            mesh(
+                verts,
+                [
+                    [3, 4, 5],
+                    [0, 2, 1],
+                    [0, 1, 4, 3],
+                    [1, 2, 5, 4],
+                    [2, 0, 3, 5],
+                ],
+                color,
+            )
+        )
+
+
+def add_cell_prism(
+    parts: list[dict],
+    x: float,
+    y: float,
+    w: float,
+    d: float,
+    z00: float,
+    z10: float,
+    z11: float,
+    z01: float,
+    h: float,
+    color,
+) -> None:
+    verts = [
+        [x, y, z00],
+        [x + w, y, z10],
+        [x + w, y + d, z11],
+        [x, y + d, z01],
+        [x, y, z00 + h],
+        [x + w, y, z10 + h],
+        [x + w, y + d, z11 + h],
+        [x, y + d, z01 + h],
+    ]
+    parts.append(
+        mesh(
+            verts,
+            [
+                [4, 5, 6, 7],
+                [0, 3, 2, 1],
+                [0, 1, 5, 4],
+                [1, 2, 6, 5],
+                [2, 3, 7, 6],
+                [3, 0, 4, 7],
+            ],
+            color,
+        )
+    )
+
+
+def add_ramp_grid(
+    parts: list[dict],
+    layout: dict,
+    inside,
+    z_fn,
+    h: float,
+    color,
+    step: float = 0.4,
+) -> None:
+    apron = layout["apron"]
+    low = apron_ramp_low_x(layout)
+    high = apron_ramp_high_x(layout)
+    x = low
+    while x < high - 1e-9:
+        w = min(step, high - x)
+        y = apron["y"]
+        while y < -1e-9:
+            d = min(step, -y)
+            cx = x + w / 2
+            cy = y + d / 2
+            if inside(cx, cy):
+                add_cell_prism(
+                    parts,
+                    x,
+                    y,
+                    w,
+                    d,
+                    z_fn(x, y),
+                    z_fn(x + w, y),
+                    z_fn(x + w, y + d),
+                    z_fn(x, y + d),
+                    h,
+                    color,
+                )
+            y += step
+        x += step
+
+
+def add_apron_road_mesh(parts: list[dict], layout: dict) -> None:
+    outline = apron_road_outline(layout)
+    road_h = layout["meta"]["road_mm"]
+    low = apron_ramp_low_x(layout)
+    high = apron_ramp_high_x(layout)
+    apron_road = _clip_poly_y(outline, y_max=0.0)
+    add_polygon(parts, _clip_poly_x(apron_road, x_max=low), layout["apron"]["h"], road_h, ROAD)
+    add_ramp_grid(
+        parts,
+        layout,
+        lambda x, y: point_in_poly(x, y, apron_road),
+        lambda x, y: apron_road_z(layout, x, y),
+        road_h,
+        ROAD,
+    )
+    add_polygon(parts, _clip_poly_x(apron_road, x_min=high), layout["plinth"]["h"], road_h, ROAD)
+    plinth_road = _clip_poly_y(outline, y_min=0.0)
+    add_polygon(parts, plinth_road, layout["plinth"]["h"], road_h, ROAD)
+
+
+def add_apron_ramp_body(parts: list[dict], layout: dict) -> None:
+    sidewalk = layout["meta"]["sidewalk_mm"]
+    outline = _clip_poly_y(
+        apron_road_outline(layout, sidewalk),
+        y_min=layout["apron"]["y"],
+        y_max=0.0,
+    )
+    high = apron_ramp_high_x(layout)
+    apron = layout["apron"]
+    low = apron_ramp_low_x(layout)
+    step = 0.4
+    x = low
+    while x < high - 1e-9:
+        w = min(step, high - x)
+        y = apron["y"]
+        while y < -1e-9:
+            d = min(step, -y)
+            cx = x + w / 2
+            cy = y + d / 2
+            if point_in_poly(cx, cy, outline):
+                z00 = apron_road_z(layout, x, y)
+                z10 = apron_road_z(layout, x + w, y)
+                z11 = apron_road_z(layout, x + w, y + d)
+                z01 = apron_road_z(layout, x, y + d)
+                base = apron_land_z(layout, cx, cy)
+                if max(z00, z10, z11, z01) > base + 1e-6:
+                    parts.append(
+                        mesh(
+                            [
+                                [x, y, base],
+                                [x + w, y, base],
+                                [x + w, y + d, base],
+                                [x, y + d, base],
+                                [x, y, z00],
+                                [x + w, y, z10],
+                                [x + w, y + d, z11],
+                                [x, y + d, z01],
+                            ],
+                            [
+                                [4, 5, 6, 7],
+                                [0, 3, 2, 1],
+                                [0, 1, 5, 4],
+                                [1, 2, 6, 5],
+                                [2, 3, 7, 6],
+                                [3, 0, 4, 7],
+                            ],
+                            PLINTH,
+                        )
+                    )
+            y += step
+        x += step
+    high_piece = _clip_poly_x(_clip_poly_x(outline, x_min=high), x_max=apron_terrace_x(layout))
+    if len(high_piece) >= 3 and layout["plinth"]["h"] > layout["apron"]["h"] + 1e-6:
+        add_polygon(parts, high_piece, layout["apron"]["h"], layout["plinth"]["h"] - layout["apron"]["h"], PLINTH)
+
+
+def add_apron_sidewalk_ring(parts: list[dict], layout: dict) -> None:
+    sidewalk = layout["meta"]["sidewalk_mm"]
+    curb = layout["meta"]["curb_mm"]
+    inner = apron_road_outline(layout)
+    outer = apron_road_outline(layout, sidewalk)
+    if len(inner) != len(outer) or len(inner) < 3:
+        fill_apron_sidewalks(parts, layout, layout["apron"]["h"], curb, WALK)
+        fill_apron_sidewalks(
+            parts,
+            layout,
+            layout["plinth"]["h"],
+            curb,
+            WALK,
+            y0=0.0,
+            y1=apron_curve_start_y(layout) + sidewalk,
+        )
+        return
+    n = len(inner)
+    low = apron_ramp_low_x(layout)
+    high = apron_ramp_high_x(layout)
+    for i in range(n):
+        quad = [outer[i], outer[(i + 1) % n], inner[(i + 1) % n], inner[i]]
+        apron_piece = _clip_poly_y(quad, y_min=layout["apron"]["y"], y_max=0.0)
+        if len(apron_piece) >= 3:
+            cx = sum(p[0] for p in apron_piece) / len(apron_piece)
+            cy = sum(p[1] for p in apron_piece) / len(apron_piece)
+            if not in_screen_bay(layout, cx, cy):
+                add_polygon(parts, _clip_poly_x(apron_piece, x_max=low), layout["apron"]["h"], curb, WALK)
+                add_ramp_grid(
+                    parts,
+                    layout,
+                    lambda x, y, piece=apron_piece: point_in_poly(x, y, piece),
+                    lambda x, y: apron_road_z(layout, x, y),
+                    curb,
+                    WALK,
+                )
+                add_polygon(parts, _clip_poly_x(apron_piece, x_min=high), layout["plinth"]["h"], curb, WALK)
+        plinth_piece = _clip_poly_y(quad, y_min=0.0)
+        if len(plinth_piece) >= 3:
+            add_polygon(parts, plinth_piece, layout["plinth"]["h"], curb, WALK)
+
+
+def add_apron_roads(parts: list[dict], layout: dict) -> None:
+    apron = layout["apron"]
+    add_apron_ramp_body(parts, layout)
+    add_apron_road_mesh(parts, layout)
+    add_apron_sidewalk_ring(parts, layout)
+    curb = layout["meta"]["curb_mm"]
+    for item in list(layout.get("apron_filler", [])) + ([layout["apron_feature"]] if "apron_feature" in layout else []):
+        z = apron_item_z(layout, item)
+        land = apron_item_land_z(layout, item)
+        if z > land + 1e-6:
+            parts.append(box(item["x"], item["y"], land, item["w"], item["d"], z - land, PLINTH))
+        parts.append(box(item["x"], item["y"], z, item["w"], item["d"], curb, WALK))
 
 
 def build_parts(layout: dict) -> list[dict]:
@@ -809,12 +1417,14 @@ def build_parts(layout: dict) -> list[dict]:
         if left_walk_end > ramp_start:
             parts.append(ramp(ramp_start, side_y, z0, min(ramp_run, left_walk_end - ramp_start), sidewalk, rise, curb, WALK))
 
-    parts.append(box(right_exit["x"], right_exit["y"], z0, right_exit["w"], right_exit["d"], road_h, ROAD))
+    curve_y = apron_curve_start_y(layout)
+    parts.append(box(right_exit["x"], curve_y, z0, right_exit["w"], right_exit["y"] + right_exit["d"] - curve_y, road_h, ROAD))
     right_walk_end = min(right_exit["y"] + right_exit["d"], road["front"] - sidewalk)
-    right_walk_d = max(right_walk_end - right_exit["y"], 0)
-    add_walk_box(parts, right_exit["x"] - sidewalk, right_exit["y"], z0, sidewalk, right_walk_d, curb, WALK, exit_cuts)
-    add_walk_box(parts, right_exit["x"] + right_exit["w"], right_exit["y"], z0, sidewalk, right_walk_d, curb, WALK, exit_cuts)
+    right_walk_d = max(right_walk_end - curve_y, 0)
+    add_walk_box(parts, right_exit["x"] - sidewalk, curve_y, z0, sidewalk, right_walk_d, curb, WALK, exit_cuts)
+    add_walk_box(parts, right_exit["x"] + right_exit["w"], curve_y, z0, sidewalk, right_walk_d, curb, WALK, exit_cuts)
     fill_junction_sidewalks(parts, layout, z0, curb, WALK)
+    add_apron_roads(parts, layout)
 
     for lot in layout.get("parking", []):
         add_parking = box(lot["x"], lot["y"], walk_z(layout, lot["x"] + lot["w"] / 2), lot["w"], lot["d"], 0.2, PARK)
@@ -852,11 +1462,36 @@ def build_parts(layout: dict) -> list[dict]:
             box(
                 filler["x"],
                 filler["y"],
-                walk_z(layout, filler["x"] + filler["w"] / 2),
+                walk_z(layout, filler["x"] + filler["w"] / 2, filler["y"] + filler["d"] / 2),
                 filler["w"],
                 filler["d"],
                 filler["h"],
                 color,
+            )
+        )
+    for filler in layout.get("apron_filler", []):
+        parts.append(
+            box(
+                filler["x"],
+                filler["y"],
+                apron_item_z(layout, filler) + layout["meta"]["curb_mm"],
+                filler["w"],
+                filler["d"],
+                filler["h"],
+                FILLER,
+            )
+        )
+    feature = layout.get("apron_feature")
+    if feature:
+        parts.append(
+            box(
+                feature["x"],
+                feature["y"],
+                apron_item_z(layout, feature) + layout["meta"]["curb_mm"],
+                feature["w"],
+                feature["d"],
+                feature["h"],
+                FEATURE,
             )
         )
     for stop in layout["stop"]:
@@ -972,12 +1607,15 @@ def to_scad(parts: list[dict]) -> str:
         elif part["kind"] == "ramp":
             x, y, z = part["x"], part["y"], part["z"]
             run, d, rise, h = part["run"], part["d"], part["rise"], part["h"]
+            high = part.get("high", "left")
+            left_top = z + rise + h if high == "left" else z + h
+            right_top = z + h if high == "left" else z + rise + h
             lines.append(
                 "color({color}) polyhedron(points=["
                 f"[{x:.3f},{y:.3f},{z:.3f}],[{x + run:.3f},{y:.3f},{z:.3f}],"
                 f"[{x + run:.3f},{y + d:.3f},{z:.3f}],[{x:.3f},{y + d:.3f},{z:.3f}],"
-                f"[{x:.3f},{y:.3f},{z + rise + h:.3f}],[{x + run:.3f},{y:.3f},{z + h:.3f}],"
-                f"[{x + run:.3f},{y + d:.3f},{z + h:.3f}],[{x:.3f},{y + d:.3f},{z + rise + h:.3f}]"
+                f"[{x:.3f},{y:.3f},{left_top:.3f}],[{x + run:.3f},{y:.3f},{right_top:.3f}],"
+                f"[{x + run:.3f},{y + d:.3f},{right_top:.3f}],[{x:.3f},{y + d:.3f},{left_top:.3f}]"
                 "], faces=[[0,1,2,3],[4,7,6,5],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]]);".format(
                     color=color
                 )

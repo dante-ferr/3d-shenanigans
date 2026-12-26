@@ -131,6 +131,14 @@ def rounded_rect_path(l, b, r, t, rad, depth):
     return f'<path d="{rounded_rect_d(l, b, r, t, rad, depth)}"'
 
 
+def poly_path(points, depth):
+    cmds = [f"M {sx(points[0][0]):.1f} {sy(points[0][1], depth):.1f}"]
+    for x, y in points[1:]:
+        cmds.append(f"L {sx(x):.1f} {sy(y, depth):.1f}")
+    cmds.append("Z")
+    return f'<path d="{" ".join(cmds)}"'
+
+
 def rounded_rect_ring(l, b, r, t, rad, inner_l, inner_b, inner_r, inner_t, inner_rad, depth):
     return (
         f'<path fill-rule="evenodd" d="{rounded_rect_d(l, b, r, t, rad, depth)} '
@@ -140,6 +148,7 @@ def rounded_rect_ring(l, b, r, t, rad, inner_l, inner_b, inner_r, inner_t, inner
 
 def plan_svg(layout: dict) -> str:
     plinth = layout["plinth"]
+    apron = layout["apron"]
     depth = plinth["d"]
     road = layout["road"]
     display = model.display_pose(layout)
@@ -153,12 +162,43 @@ def plan_svg(layout: dict) -> str:
     inner_f = road["front"] + road["width"]
     inner_b = road["back"] - road["width"]
     w = MARGIN * 2 + plinth["w"] * SCALE
-    extra_front = max(12.0, -model.display_pose(layout)["y"] + 8.0)
+    extra_front = max(12.0, -model.display_pose(layout)["y"] + 8.0, -apron["y"] + 8.0)
     h = MARGIN * 2 + (depth + extra_front) * SCALE + 28
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" '
         f'viewBox="0 0 {w} {h}">',
         '<rect width="100%" height="100%" fill="#f4f0e6"/>',
+        rect(apron["x"], apron["y"], display["x"] - apron["x"], apron["d"], depth, "#2c3138", "#111", 2),
+        rect(
+            display["x"] + display["w"],
+            apron["y"],
+            model.apron_terrace_x(layout) - (display["x"] + display["w"]),
+            apron["d"],
+            depth,
+            "#2c3138",
+            "#111",
+            2,
+        ),
+        rect(
+            model.apron_terrace_x(layout),
+            apron["y"],
+            apron["x"] + apron["w"] - model.apron_terrace_x(layout),
+            apron["d"],
+            depth,
+            "#343a42",
+            "#111",
+            2,
+        ),
+        rect(
+            display["x"],
+            apron["y"],
+            display["w"],
+            max(display["y"] - apron["y"], 0),
+            depth,
+            "#2c3138",
+            "#111",
+            2,
+        ),
         rect(plinth["x"], plinth["y"], plinth["w"], plinth["d"], depth, "#2c3138", "#111", 2),
         rect(
             layout["left_terrace"]["x"],
@@ -198,9 +238,9 @@ def plan_svg(layout: dict) -> str:
         ),
         rect(
             right_exit["x"] - sidewalk,
-            right_exit["y"],
+            model.apron_curve_start_y(layout),
             right_exit["w"] + 2 * sidewalk,
-            right_exit["d"],
+            right_exit["y"] + right_exit["d"] - model.apron_curve_start_y(layout),
             depth,
             "#6d6558",
             "none",
@@ -212,7 +252,22 @@ def plan_svg(layout: dict) -> str:
         + ' fill="#6d6558" stroke="#8a8175" stroke-width="1"/>',
     ]
     for exit_ in layout["exit"]:
-        parts.append(rect(exit_["x"], exit_["y"], exit_["w"], exit_["d"], depth, "#3a414c", "#c9a227", 1))
+        if exit_["name"] == "front-right":
+            curve_y = model.apron_curve_start_y(layout)
+            parts.append(
+                rect(
+                    exit_["x"],
+                    curve_y,
+                    exit_["w"],
+                    exit_["y"] + exit_["d"] - curve_y,
+                    depth,
+                    "#3a414c",
+                    "#c9a227",
+                    1,
+                )
+            )
+        else:
+            parts.append(rect(exit_["x"], exit_["y"], exit_["w"], exit_["d"], depth, "#3a414c", "#c9a227", 1))
         if exit_["name"] == "left":
             ramp_x = (
                 layout["left_terrace"]["x"]
@@ -257,7 +312,22 @@ def plan_svg(layout: dict) -> str:
         + ' fill="#3a414c" stroke="#c9a227" stroke-width="1.4"/>',
     ]
     for exit_ in layout["exit"]:
-        parts.append(rect(exit_["x"], exit_["y"], exit_["w"], exit_["d"], depth, "#3a414c", "#c9a227", 1))
+        if exit_["name"] == "front-right":
+            curve_y = model.apron_curve_start_y(layout)
+            parts.append(
+                rect(
+                    exit_["x"],
+                    curve_y,
+                    exit_["w"],
+                    exit_["y"] + exit_["d"] - curve_y,
+                    depth,
+                    "#3a414c",
+                    "#c9a227",
+                    1,
+                )
+            )
+        else:
+            parts.append(rect(exit_["x"], exit_["y"], exit_["w"], exit_["d"], depth, "#3a414c", "#c9a227", 1))
         if exit_["name"] == "left":
             ramp_x = (
                 layout["left_terrace"]["x"]
@@ -329,6 +399,11 @@ def plan_svg(layout: dict) -> str:
             for load in loads
             if "lantern_w" in load
         ],
+        poly_path(model.apron_road_outline(layout, sidewalk), depth)
+        + ' fill="#6d6558" stroke="none" stroke-width="0"/>',
+        poly_path(model.apron_road_outline(layout), depth)
+        + ' fill="#3a414c" stroke="#c9a227" stroke-width="1"/>',
+        rect(display["x"] - 2.0, display["y"], 2.0, display["depth"], depth, "#2c3138", "#111", 1.2),
         rect(display["x"], display["y"], display["w"], display["depth"], depth, "#3a3834", "#c8c2b4", 1.2),
         rect(
             display["screen_x"],
@@ -342,7 +417,7 @@ def plan_svg(layout: dict) -> str:
         ),
         rect(clock["clock_x"], clock["clock_y"], clock["clock_w"], clock["clock_d"], depth, "#ead9a0", "#6d5610", 1),
     ]
-    for filler in layout["filler"]:
+    for filler in list(layout["filler"]) + list(layout.get("apron_filler", [])):
         fill = "#b7c4b8" if filler.get("kind") == "tower" else "#c5b89a"
         parts.append(rect(filler["x"], filler["y"], filler["w"], filler["d"], depth, fill, "#5c5346", 1))
         parts.append(
@@ -353,6 +428,19 @@ def plan_svg(layout: dict) -> str:
                 filler.get("label", filler["name"]),
                 7,
                 fill="#243028",
+            )
+        )
+    feature = layout.get("apron_feature")
+    if feature:
+        parts.append(rect(feature["x"], feature["y"], feature["w"], feature["d"], depth, "#c46a48", "#6d5610", 1.2))
+        parts.append(
+            label(
+                feature["x"] + feature["w"] / 2,
+                feature["y"] + feature["d"] / 2 - 0.6,
+                depth,
+                feature.get("label", "F4"),
+                7,
+                fill="#f4e6dc",
             )
         )
     for stop in layout["stop"]:
@@ -406,9 +494,9 @@ def plan_svg(layout: dict) -> str:
         label(monument["cx"], monument["cy"] - 0.6, depth, "clock", 8, fill="#d7dde4"),
         label(car["cx"], car["cy"] - 0.4, depth, "car", 9, fill="#222"),
         dim_h(0, plinth["w"], display["y"] - 4.0, depth, "150 mm"),
-        dim_v(-4.5, 0, depth, depth, "80 mm"),
+        dim_v(-4.5, apron["y"], depth, depth, f"{plinth['d'] - apron['y']:.0f} mm"),
         f'<text x="{w / 2:.1f}" y="{h - 16}" font-size="13" text-anchor="middle" '
-        f'fill="#222" font-family="sans-serif">Plan r12, 8 px = 1 mm. Front is at the bottom. '
+        f'fill="#222" font-family="sans-serif">Plan r16, 8 px = 1 mm. Front is at the bottom. '
         f'Top-left is the back-left corner. Rings mark car stops.</text>',
         "</svg>",
     ]
@@ -419,6 +507,7 @@ def front_svg(layout: dict) -> str:
     scale = 8
     margin = 56
     plinth = layout["plinth"]
+    apron = layout["apron"]
     display = model.display_pose(layout)
     loads = layout["load"]
     rise = layout["left_terrace"]["rise"]
@@ -443,6 +532,15 @@ def front_svg(layout: dict) -> str:
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">',
         '<rect width="100%" height="100%" fill="#f4f0e6"/>',
         frect(0, 0, plinth["w"], plinth["h"], "#2c3138", "#111"),
+        frect(0, 0, model.apron_terrace_x(layout), apron["h"], "#2c3138", "#111"),
+        frect(
+            model.apron_terrace_x(layout),
+            0,
+            apron["w"] - model.apron_terrace_x(layout),
+            plinth["h"],
+            "#343a42",
+            "#111",
+        ),
         frect(0, plinth["h"], terrace_end, rise, "#343a42", "#8a8175"),
         *[
             frect(load["x"], plinth["h"] + rise, load["w"], load["h"], "#d8c7a2", "#3a2f22")
@@ -460,16 +558,21 @@ def front_svg(layout: dict) -> str:
             for load in loads
             if "lantern_w" in load
         ],
-        frect(display["x"], display["z"], display["w"], display["rise"], "#3a3834", "#c8c2b4"),
-        frect(
-            display["screen_x"],
-            display["screen_z"],
-            display["screen_w"],
-            display["screen_rise"],
-            "#1a4f8a",
-            "#7ec8ff",
-        ),
     ]
+    # The screen reaches the front face when the apron ends at the screen.
+    if display["y"] <= apron["y"] + 0.1:
+        parts += [
+            frect(display["x"] - 2.0, display["z"], 2.0, display["rise"], "#2c3138", "#111"),
+            frect(display["x"], display["z"], display["w"], display["rise"], "#3a3834", "#c8c2b4"),
+            frect(
+                display["screen_x"],
+                display["screen_z"],
+                display["screen_w"],
+                display["screen_rise"],
+                "#1a4f8a",
+                "#7ec8ff",
+            ),
+        ]
     for stop in layout["stop"]:
         if stop["y"] <= 16:
             z = plinth["h"] + (rise if stop["x"] + stop["w"] / 2 <= terrace_end else 0)
@@ -479,11 +582,24 @@ def front_svg(layout: dict) -> str:
             fill = "#b7c4b8" if filler.get("kind") == "tower" else "#c5b89a"
             z = plinth["h"] + (rise if filler["x"] + filler["w"] / 2 <= terrace_end else 0)
             parts.append(frect(filler["x"], z, filler["w"], filler["h"], fill))
+    for filler in layout.get("apron_filler", []):
+        z = model.apron_item_z(layout, filler) + layout["meta"]["curb_mm"]
+        parts.append(frect(filler["x"], z, filler["w"], filler["h"], "#c5b89a"))
+    feature = layout.get("apron_feature")
+    if feature:
+        z = model.apron_item_z(layout, feature) + layout["meta"]["curb_mm"]
+        parts.append(frect(feature["x"], z, feature["w"], feature["h"], "#c46a48", "#6d5610"))
     parts += [
-        f'<text x="{fx(display["x"] + display["w"] / 2):.1f}" y="{fz(display["z"] + display["rise"] / 2):.1f}" '
-        f'font-size="11" text-anchor="middle" fill="#dcecff" font-family="sans-serif">40.8 x 30.6, 30 deg</text>',
+        *(
+            [
+                f'<text x="{fx(display["x"] + display["w"] / 2):.1f}" y="{fz(display["z"] + display["rise"] / 2):.1f}" '
+                f'font-size="11" text-anchor="middle" fill="#dcecff" font-family="sans-serif">40.8 x 30.6, 30 deg</text>'
+            ]
+            if display["y"] <= apron["y"] + 0.1
+            else []
+        ),
         f'<text x="{w / 2:.1f}" y="{h - 14}" font-size="13" text-anchor="middle" '
-        f'fill="#222" font-family="sans-serif">Front elevation. The framed screen projects from the plinth. '
+        f'fill="#222" font-family="sans-serif">Front elevation. The apron ends at the screen. '
         f'The load pair reads behind the front stops.</text>',
         "</svg>",
     ]

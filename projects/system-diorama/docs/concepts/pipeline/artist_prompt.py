@@ -26,6 +26,7 @@ Identification colors in the photograph. These are labels, not the finished pale
 - cyan: load lantern
 - blue: blank screen
 - dark gray: screen frame
+- rust: apron marker
 - sand: numbered workspace stops
 - pale green: secondary houses
 - teal: tower
@@ -45,15 +46,17 @@ def load_layout() -> dict:
 def element_list(layout: dict) -> str:
     stops = ", ".join(str(stop["id"]) for stop in layout["stop"])
     fillers = ", ".join(
-        f"{item.get('label', item['name'])} ({item['name']})" for item in layout["filler"]
+        f"{item.get('label', item['name'])} ({item['name']})"
+        for item in list(layout["filler"]) + list(layout.get("apron_filler", []))
     )
     lamps = len(layout.get("lamp", []))
     parking = layout["parking"][0]
     return "\n".join(
         [
             "- Load pair at the back-left: LW and LE, two touching masses of different size. LW has a cyan lantern on the long front face. Keep the gap between stop 10 and the pair.",
-            "- Blank blue screen projecting from the front plinth wall, landscape, tilted toward the viewer. A plain frame surrounds the screen. The artist decides the finished trim.",
-            f"- Numbered workspace stops: {stops}. Keep each footprint and height.",
+            "- Blank blue screen projecting from the front plinth wall, landscape, tilted toward the viewer, shifted left. A plain frame surrounds the screen. The artist decides the finished trim. Triangular side walls follow the tilt. The right sidewalk stays clear and meets the frame.",
+            "- Lower apron in front of the city, as deep as the screen and clearly lower than the city. The apron opens under the screen. The screen touches the apron sidewalk. The front-right road ramps down toward the display, then turns to the apron front. The ramp reaches the lower section at P4's left boundary. The ramp is the road and sidewalk surfaces. Land from F4 to the front stays at cycle height. Sidewalks stay 2 mm wide on the ramp and the curves. A few mixed-size houses sit on the unused apron and touch the ramp and road sidewalks. P1 and P2 touch the plinth wall. P1 is taller than P2 and P3. P8 starts on the lower section. P7 sits on the front of the lower section. A rust marker sits on the right of the apron.",
+            f"- Numbered workspace stops: {stops}. Keep each footprint and height. Stop 7 is shorter than stop 6.",
             f"- Secondary masses: {fillers}.",
             "- Tower: the teal square mass. It is slightly thicker than its arch.",
             "- Arch 8-to-9: gold lintel connecting stop 8 and stop 9. The road and both sidewalks pass under it. Draw no piers on the sidewalks.",
