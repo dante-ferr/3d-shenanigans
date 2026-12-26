@@ -104,16 +104,27 @@ def parking_marks(lot, depth):
     return parts
 
 
-def rounded_rect_path(l, b, r, t, rad, depth):
+def rounded_rect_d(l, b, r, t, rad, depth):
     x, y = sx(l), sy(t, depth)
     w, h = (r - l) * SCALE, (t - b) * SCALE
     rr = rad * SCALE
     return (
-        f'<path d="M {x + rr:.1f} {y:.1f} H {x + w - rr:.1f} '
-        f'A {rr:.1f} {rr:.1f} 0 0 1 {x + w:.1f} {y + rr:.1f} '
-        f'V {y + h - rr:.1f} A {rr:.1f} {rr:.1f} 0 0 1 {x + w - rr:.1f} {y + h:.1f} '
-        f'H {x + rr:.1f} A {rr:.1f} {rr:.1f} 0 0 1 {x:.1f} {y + h - rr:.1f} '
-        f'V {y + rr:.1f} A {rr:.1f} {rr:.1f} 0 0 1 {x + rr:.1f} {y:.1f} Z"'
+        f"M {x + rr:.1f} {y:.1f} H {x + w - rr:.1f} "
+        f"A {rr:.1f} {rr:.1f} 0 0 1 {x + w:.1f} {y + rr:.1f} "
+        f"V {y + h - rr:.1f} A {rr:.1f} {rr:.1f} 0 0 1 {x + w - rr:.1f} {y + h:.1f} "
+        f"H {x + rr:.1f} A {rr:.1f} {rr:.1f} 0 0 1 {x:.1f} {y + h - rr:.1f} "
+        f"V {y + rr:.1f} A {rr:.1f} {rr:.1f} 0 0 1 {x + rr:.1f} {y:.1f} Z"
+    )
+
+
+def rounded_rect_path(l, b, r, t, rad, depth):
+    return f'<path d="{rounded_rect_d(l, b, r, t, rad, depth)}"'
+
+
+def rounded_rect_ring(l, b, r, t, rad, inner_l, inner_b, inner_r, inner_t, inner_rad, depth):
+    return (
+        f'<path fill-rule="evenodd" d="{rounded_rect_d(l, b, r, t, rad, depth)} '
+        f'{rounded_rect_d(inner_l, inner_b, inner_r, inner_t, inner_rad, depth)}"'
     )
 
 
@@ -148,6 +159,10 @@ def plan_svg(layout: dict) -> str:
         ),
     ]
     sidewalk = layout["meta"]["sidewalk_mm"]
+    left_exit = next(exit_ for exit_ in layout["exit"] if exit_["name"] == "left")
+    right_exit = next(exit_ for exit_ in layout["exit"] if exit_["name"] == "front-right")
+    # Draw every sidewalk first, then every road. The roads carve the openings,
+    # and the leftover sidewalk wraps each exit junction.
     parts += [
         rounded_rect_path(
             road["left"] - sidewalk,
@@ -158,10 +173,52 @@ def plan_svg(layout: dict) -> str:
             depth,
         )
         + ' fill="#6d6558" stroke="#8a8175" stroke-width="1"/>',
+        rect(
+            left_exit["x"],
+            left_exit["y"] - sidewalk,
+            left_exit["w"],
+            left_exit["d"] + 2 * sidewalk,
+            depth,
+            "#6d6558",
+            "none",
+            0,
+        ),
+        rect(
+            right_exit["x"] - sidewalk,
+            right_exit["y"],
+            right_exit["w"] + 2 * sidewalk,
+            right_exit["d"],
+            depth,
+            "#6d6558",
+            "none",
+            0,
+        ),
         rounded_rect_path(road["left"], road["front"], road["right"], road["back"], road["radius"], depth)
         + ' fill="#3a414c" stroke="#c9a227" stroke-width="1.4"/>',
         rounded_rect_path(inner_l, inner_f, inner_r, inner_b, max(road["radius"] - road["width"], 4), depth)
         + ' fill="#6d6558" stroke="#8a8175" stroke-width="1"/>',
+    ]
+    for exit_ in layout["exit"]:
+        parts.append(rect(exit_["x"], exit_["y"], exit_["w"], exit_["d"], depth, "#3a414c", "#c9a227", 1))
+        if exit_["name"] == "left":
+            ramp_x = (
+                layout["left_terrace"]["x"]
+                + layout["left_terrace"]["w"]
+                - layout["left_terrace"]["ramp_run"]
+            )
+            parts.append(
+                rect(
+                    ramp_x,
+                    exit_["y"],
+                    layout["left_terrace"]["ramp_run"],
+                    exit_["d"],
+                    depth,
+                    "#4a4338",
+                    "#c9a227",
+                    1,
+                )
+            )
+    parts += [
         rounded_rect_path(
             inner_l + sidewalk,
             inner_f + sidewalk,
@@ -171,21 +228,22 @@ def plan_svg(layout: dict) -> str:
             depth,
         )
         + ' fill="#2c3138" stroke="#c9a227" stroke-width="1"/>',
+        rounded_rect_ring(
+            road["left"],
+            road["front"],
+            road["right"],
+            road["back"],
+            road["radius"],
+            inner_l,
+            inner_f,
+            inner_r,
+            inner_b,
+            max(road["radius"] - road["width"], 4),
+            depth,
+        )
+        + ' fill="#3a414c" stroke="#c9a227" stroke-width="1.4"/>',
     ]
     for exit_ in layout["exit"]:
-        # Sidewalks stop at the cycle sidewalk. They do not cross the road.
-        if exit_["name"] == "left":
-            walk_end = min(exit_["x"] + exit_["w"], road["left"] - sidewalk)
-            walk_w = max(walk_end - exit_["x"], 0)
-            if walk_w > 0:
-                parts.append(rect(exit_["x"], exit_["y"] - sidewalk, walk_w, sidewalk, depth, "#6d6558", "#8a8175", 1))
-                parts.append(rect(exit_["x"], exit_["y"] + exit_["d"], walk_w, sidewalk, depth, "#6d6558", "#8a8175", 1))
-        else:
-            walk_end = min(exit_["y"] + exit_["d"], road["front"] - sidewalk)
-            walk_d = max(walk_end - exit_["y"], 0)
-            if walk_d > 0:
-                parts.append(rect(exit_["x"] - sidewalk, exit_["y"], sidewalk, walk_d, depth, "#6d6558", "#8a8175", 1))
-                parts.append(rect(exit_["x"] + exit_["w"], exit_["y"], sidewalk, walk_d, depth, "#6d6558", "#8a8175", 1))
         parts.append(rect(exit_["x"], exit_["y"], exit_["w"], exit_["d"], depth, "#3a414c", "#c9a227", 1))
         if exit_["name"] == "left":
             ramp_x = (

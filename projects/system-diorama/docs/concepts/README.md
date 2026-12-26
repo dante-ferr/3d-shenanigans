@@ -27,6 +27,11 @@ read that model. `layout.toml` is the only placement source. The live server
 rewrites `current/drawings/plan.svg` and `current/drawings/front.svg` from
 that file.
 
+The plan draws sidewalks first, then roads. The roads carve the openings,
+and the leftover sidewalk wraps each exit junction. Current drawings,
+photographs, and prompts match the model. The sketches in `current/sketches/`
+are older than those photographs.
+
 ## Rebuild
 
 ```bash
@@ -48,4 +53,6 @@ python3 docs/concepts/pipeline/serve.py
 ```
 
 Open `http://127.0.0.1:8765`. The page reloads the model and the plan when
-`layout.toml` changes.
+`layout.toml` changes. Stop the server when you finish.
+
+Handoff notes: [../status.md](../status.md).

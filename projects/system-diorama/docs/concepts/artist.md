@@ -48,7 +48,7 @@ Theme: [../theme.md](../theme.md). Clean baroque, subtle cyber.
 - Rose monument: platform, four columns, and one canopy in the court.
 - Off-white vintage car on the back road.
 - Roads stay lower than the sidewalks. Keep the rounded cycle and both city
-  exits.
+  exits. Sidewalks wrap both exit junctions and stop at the road edge.
 
 ## Artist decides
 

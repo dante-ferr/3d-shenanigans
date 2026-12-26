@@ -53,10 +53,11 @@ Rules: [docs/rules.md](docs/rules.md).
 Theme: [docs/theme.md](docs/theme.md).
 Concept views: [docs/concepts](docs/concepts/README.md).
 Display notes: [docs/display.md](docs/display.md).
+Current state and handoff: [docs/status.md](docs/status.md).
 
 `cad/model.py` is the only 3D source. Rebuild photographs and artist prompts
 with `python3 docs/concepts/pipeline/run_pipeline.py`. That pipeline keeps the
 previous sketches as style references. Open the live model with
 `python3 docs/concepts/pipeline/serve.py`. That server keeps the plan drawing
-matched to `layout.toml`.
+matched to `layout.toml`. Stop the server when you finish.
 

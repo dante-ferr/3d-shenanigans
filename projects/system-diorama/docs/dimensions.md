@@ -19,6 +19,7 @@ back-left corner of the object.
 | Plinth | 150 × 80 × 24 mm |
 | Left terrace | x 0–48, rise 6 mm, ramp x 40–48 |
 | Curb | sidewalks and building pads 0.7 mm above the road bed |
+| Sidewalk | 2 mm around every road, including both exit junctions |
 | Display building | 44 × 26 × 62 mm at x 2–46, y 52–78 |
 | Stop 10 | 14 × 12 × 14 mm at x 34–48, y 38–50, 2 mm short of the display |
 | Stop 1 | 18 × 10 × 20 mm at x 50–68, y 64–74 |

@@ -25,6 +25,8 @@ Status: proposals unless marked locked. Placement lives in
 - The plan marks the road point where the car stops for each workspace
 - 2 mm sidewalks run around every road
 - Sidewalks stop at the road edge. They do not cross a road
+- Sidewalks wrap both exit junctions. Do not leave a gap where an exit
+  meets the cycle
 - Roads sit lower than the sidewalks and the surfaces that carry buildings
 - Lamps stand on sidewalks, never on buildings
 - Only two arches: stop 8 to stop 9, and stop 3 to the tower
@@ -81,3 +83,6 @@ Status: proposals unless marked locked. Placement lives in
 - The photograph colors are labels for the artist, not the finished palette
 - Live view: `python3 docs/concepts/pipeline/serve.py`
 - The live server keeps `plan.svg` and `front.svg` matched to `layout.toml`
+- Stop the live server when you finish
+- After a layout or sidewalk change, rebuild the plan and photographs,
+  then check both exit junctions

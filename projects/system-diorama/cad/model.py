@@ -438,6 +438,134 @@ def add_lamp(parts: list[dict], lamp: dict, z: float) -> None:
     parts.append(box(lamp["x"] - 0.45, lamp["y"] - 0.45, z + 3.2, 0.9, 0.9, 0.7, LAMP))
 
 
+def in_rounded_rect(x: float, y: float, left: float, front: float, right: float, back: float, rad: float) -> bool:
+    if x < left or x > right or y < front or y > back:
+        return False
+    cx = left + rad if x < left + rad else right - rad if x > right - rad else x
+    cy = front + rad if y < front + rad else back - rad if y > back - rad else y
+    return (x - cx) ** 2 + (y - cy) ** 2 <= rad ** 2 + 1e-9
+
+
+def on_road(layout: dict, x: float, y: float) -> bool:
+    road = layout["road"]
+    if in_rounded_rect(x, y, road["left"], road["front"], road["right"], road["back"], road["radius"]):
+        return True
+    for exit_ in layout["exit"]:
+        if exit_["x"] <= x <= exit_["x"] + exit_["w"] and exit_["y"] <= y <= exit_["y"] + exit_["d"]:
+            return True
+    return False
+
+
+def dist_to_rect(x: float, y: float, left: float, front: float, right: float, back: float) -> float:
+    dx = 0.0 if left <= x <= right else min(abs(x - left), abs(x - right))
+    dy = 0.0 if front <= y <= back else min(abs(y - front), abs(y - back))
+    if left <= x <= right and front <= y <= back:
+        return 0.0
+    if left <= x <= right:
+        return dy
+    if front <= y <= back:
+        return dx
+    return math.hypot(dx, dy)
+
+
+def dist_to_cycle_road(x: float, y: float, road: dict) -> float:
+    if in_rounded_rect(x, y, road["left"], road["front"], road["right"], road["back"], road["radius"]):
+        return 0.0
+    rad = road["radius"]
+    left, front, right, back = road["left"], road["front"], road["right"], road["back"]
+    cx = min(max(x, left + rad), right - rad)
+    cy = min(max(y, front + rad), back - rad)
+    return max(math.hypot(x - cx, y - cy) - rad, 0.0)
+
+
+def dist_to_road(layout: dict, x: float, y: float) -> float:
+    road = layout["road"]
+    dist = dist_to_cycle_road(x, y, road)
+    for exit_ in layout["exit"]:
+        dist = min(
+            dist,
+            dist_to_rect(x, y, exit_["x"], exit_["y"], exit_["x"] + exit_["w"], exit_["y"] + exit_["d"]),
+        )
+    return dist
+
+
+def fill_junction_sidewalks(
+    parts: list[dict],
+    layout: dict,
+    z: float,
+    h: float,
+    color,
+) -> None:
+    sidewalk = layout["meta"]["sidewalk_mm"]
+    plinth = layout["plinth"]
+    road = layout["road"]
+    terrace_end = layout["left_terrace"]["x"] + layout["left_terrace"]["w"]
+    left_exit = next(exit_ for exit_ in layout["exit"] if exit_["name"] == "left")
+    right_exit = next(exit_ for exit_ in layout["exit"] if exit_["name"] == "front-right")
+    step = 0.25
+    # Keep the fill on the cycle side of the terrace ramp. Derive the boxes
+    # from the exits so a later layout change still covers both junctions.
+    regions = (
+        (
+            terrace_end,
+            left_exit["y"] - sidewalk - 2.0,
+            left_exit["x"] + left_exit["w"] + 2.0,
+            left_exit["y"] + left_exit["d"] + sidewalk + 2.0,
+        ),
+        (
+            right_exit["x"] - sidewalk - 2.0,
+            right_exit["y"],
+            right_exit["x"] + right_exit["w"] + sidewalk + 2.0,
+            road["front"] + road["radius"] + sidewalk,
+        ),
+    )
+    for x0, y0, x1, y1 in regions:
+        cols = int(round((x1 - x0) / step))
+        rows = int(round((y1 - y0) / step))
+        needed = [[False] * cols for _ in range(rows)]
+        for row in range(rows):
+            for col in range(cols):
+                x = x0 + (col + 0.5) * step
+                y = y0 + (row + 0.5) * step
+                if not (0.0 <= x <= plinth["w"] and 0.0 <= y <= plinth["d"]):
+                    continue
+                if on_road(layout, x, y):
+                    continue
+                if dist_to_road(layout, x, y) <= sidewalk + 1e-6:
+                    needed[row][col] = True
+        used = [[False] * cols for _ in range(rows)]
+        for row in range(rows):
+            for col in range(cols):
+                if not needed[row][col] or used[row][col]:
+                    continue
+                width = 1
+                while col + width < cols and needed[row][col + width] and not used[row][col + width]:
+                    width += 1
+                height = 1
+                grow = True
+                while grow and row + height < rows:
+                    for dx in range(width):
+                        if not needed[row + height][col + dx] or used[row + height][col + dx]:
+                            grow = False
+                            break
+                    if grow:
+                        height += 1
+                for dy in range(height):
+                    for dx in range(width):
+                        used[row + dy][col + dx] = True
+                parts.append(
+                    box(
+                        x0 + col * step,
+                        y0 + row * step,
+                        z,
+                        width * step,
+                        height * step,
+                        h,
+                        color,
+                    )
+                )
+
+
 def build_parts(layout: dict) -> list[dict]:
     plinth = layout["plinth"]
     road = layout["road"]
@@ -514,7 +642,8 @@ def build_parts(layout: dict) -> list[dict]:
     parts.append(ramp(ramp_start, left_exit["y"], z0, ramp_run, left_exit["d"], rise, road_h, ROAD))
     if left_exit["x"] + left_exit["w"] > terrace_end:
         parts.append(box(terrace_end, left_exit["y"], z0, left_exit["x"] + left_exit["w"] - terrace_end, left_exit["d"], road_h, ROAD))
-    # Exit sidewalks stop at the cycle sidewalk so they never sit on the road.
+    # Exit sidewalks stop before the cycle road. The junction fill closes the
+    # corner wraps without putting sidewalk on either road.
     left_walk_end = min(left_exit["x"] + left_exit["w"], road["left"] - sidewalk)
     left_ramp_end = min(ramp_start, left_walk_end)
     for side_y in (left_exit["y"] - sidewalk, left_exit["y"] + left_exit["d"]):
@@ -538,6 +667,7 @@ def build_parts(layout: dict) -> list[dict]:
     right_walk_d = max(right_walk_end - right_exit["y"], 0)
     add_walk_box(parts, right_exit["x"] - sidewalk, right_exit["y"], z0, sidewalk, right_walk_d, curb, WALK, exit_cuts)
     add_walk_box(parts, right_exit["x"] + right_exit["w"], right_exit["y"], z0, sidewalk, right_walk_d, curb, WALK, exit_cuts)
+    fill_junction_sidewalks(parts, layout, z0, curb, WALK)
 
     for lot in layout.get("parking", []):
         add_parking = box(lot["x"], lot["y"], walk_z(layout, lot["x"] + lot["w"] / 2), lot["w"], lot["d"], 0.2, PARK)

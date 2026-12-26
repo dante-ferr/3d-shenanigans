@@ -34,7 +34,7 @@ Identification colors in the photograph. These are labels, not the finished pale
 - Lamps: 6 yellow posts on sidewalks, never on buildings.
 - Monument: the rose platform, four columns, and canopy in the court.
 - Car: one small vintage car on the back road.
-- Roads stay lower than the sidewalks. Keep the rounded cycle and both city exits.
+- Roads stay lower than the sidewalks. Keep the rounded cycle and both city exits. Sidewalks wrap both exit junctions and stop at the road edge.
 
 ## Artist decides
 
