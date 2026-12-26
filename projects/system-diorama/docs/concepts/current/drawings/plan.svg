@@ -124,8 +124,8 @@
 <text x="428.0" y="353.6" font-size="10" text-anchor="middle" fill="#3a2f22" font-family="sans-serif">10</text>
 <circle cx="528.0" cy="344.0" r="7.2" fill="none" stroke="#f0d27a" stroke-width="1.4"/>
 <text x="528.0" y="356.0" font-size="7" text-anchor="middle" fill="#f0d27a" font-family="sans-serif">10</text>
-<rect x="636.0" y="496.0" width="48.0" height="88.0" fill="#c9a227" stroke="#6d5610" stroke-width="1.2"/>
-<text x="660.0" y="546.4" font-size="8" text-anchor="middle" fill="#3a2f22" font-family="sans-serif">arch</text>
+<rect x="604.0" y="496.0" width="48.0" height="88.0" fill="#c9a227" stroke="#6d5610" stroke-width="1.2"/>
+<text x="628.0" y="546.4" font-size="8" text-anchor="middle" fill="#3a2f22" font-family="sans-serif">arch</text>
 <rect x="1028.0" y="184.0" width="48.0" height="88.0" fill="#c9a227" stroke="#6d5610" stroke-width="1.2"/>
 <text x="1052.0" y="234.4" font-size="8" text-anchor="middle" fill="#3a2f22" font-family="sans-serif">arch</text>
 <circle cx="476.0" cy="440.0" r="5.6" fill="#e6c15a" stroke="#6d5610" stroke-width="0.8"/>

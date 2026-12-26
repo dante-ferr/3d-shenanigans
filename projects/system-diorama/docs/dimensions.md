@@ -49,7 +49,7 @@ back-left corner of the object.
 | N9 | 11 × 7 × 11 mm at x 59–70, y 42–49 |
 | E9 | 7 × 10 × 10 mm at x 70–77, y 43–53, touching N9 |
 | Stop 3 | 16 × 12 × 32 mm at x 112–128, y 64–76 |
-| Arch 8 to 9 | 6 × 11 mm at x 67–73, y 14–25 |
+| Arch 8 to 9 | 6 × 11 mm at x 63–69, y 14–25 |
 | Monument platform | 28 × 18 mm, center x 96, y 39 |
 | Columns | Four, radius 1.7 mm, height 14 mm, under one canopy |
 | Canopy | Entablature and roof, 4.2 mm above the columns |
