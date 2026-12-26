@@ -27,33 +27,33 @@ back-left corner of the object.
 | Left terrace | x 0–48, rise 6 mm, ramp x 40–48 |
 | Curb | sidewalks and building pads 0.7 mm above the road bed |
 | Sidewalk | 2 mm around every road, including both exit junctions |
-| Display | Landscape 2.0 inch module, about 51 × 36 mm, projecting from the plinth front, frame at x 22, tilted 30°, with a 2 mm frame |
+| Display | Landscape 2.0 inch module, about 51 × 36 mm, projecting from the plinth front, frame at x 22, tilted 30°, with a 2 mm frame border and 4.0 mm frame thickness (2.5 mm glass + backlight) |
 | Screen active area | 40.80 × 30.60 mm |
 | Load west | 28 × 26 × 30 mm at x 2–30, y 52–78 |
 | Load east | 16 × 20 × 12 mm at x 30–46, y 55–75, centered on LW |
 | Stop 10 | 14 × 12 × 14 mm at x 34–48, y 38–50, 5 mm short of LE. Car mark at x 53.5, y 44 |
-| Stop 9 | 12 × 11 × 16 mm at x 59–71, y 25–36. Car mark at x 53.5, y 30.5 |
-| Stop 1 | 18 × 10 × 20 mm at x 50–68, y 64–74 |
-| B1 | 10 × 5 × 12 mm at x 58–68, y 74–79, touching the back of stop 1 |
-| Stop 4 | 8 × 16 × 20 mm at x 141–149, y 46–62 |
-| W4 | 7 × 8 × 11 mm at x 134–141, y 50–58, between stop 4 and the road |
-| Stop 8 | 12 × 13 × 15 mm at x 61–73, y 1–14 |
+| Stop 9 | 12 × 12 × 16 mm at x 65–77, y 25–37. Car mark at x 53.5, y 31 |
+| Stop 1 | 16 × 10 × 20 mm at x 57–73, y 64–74 |
+| B1 | 10 × 5 × 12 mm at x 63–73, y 74–79, touching the back of stop 1 |
+| Stop 4 | 8 × 16 × 20 mm at x 141–149, y 40–56 |
+| W4 | 7 × 8 × 11 mm at x 134–141, y 44–52, between stop 4 and the road |
+| Stop 8 | 12 × 13 × 15 mm at x 64–76, y 1–14 |
 | E7 | 7 × 12 × 6 mm at x 95–102, y 2–14, hugging the south-east of stop 7 |
 | Stop 7 | 17 × 9 × 9 mm at x 78–95, y 5–14 |
 | Stop 6 | 12 × 13 × 11 mm at x 108–120, y 1–14 |
-| Stop 5 | 14 × 15 × 18 mm at x 134–148, y 26–41 |
-| S5 | 8 × 10 × 11 mm at x 140–148, y 16–26, touching the south of stop 5 |
+| Stop 5 | 14 × 14 × 18 mm at x 134–148, y 24–38 |
+| S5 | 8 × 10 × 11 mm at x 140–148, y 14–24, touching the south of stop 5 |
 | Parking row | 28 × 11 mm at x 4–32, y 27–38 |
 | Stop 2 | 16 × 14 × 34 mm at x 84–100, y 64–78 |
-| W2 | 14 × 7 × 14 mm at x 70–84, y 66–73, touching stop 2 |
-| N9 | 11 × 7 × 11 mm at x 59–70, y 42–49 |
+| W2 | 9 × 7 × 14 mm at x 75–84, y 66–73, touching stop 2 |
+| N9 | 11 × 7 × 11 mm at x 59–70, y 40–47 |
 | E9 | 7 × 10 × 10 mm at x 70–77, y 43–53, touching N9 |
-| Stop 3 | 16 × 12 × 32 mm at x 112–128, y 64–76 |
-| Arch 8 to 9 | 6 × 11 mm at x 63–69, y 14–25 |
-| Monument platform | 28 × 18 mm, center x 96, y 39 |
+| Stop 3 | 16 × 12 × 32 mm at x 109–125, y 64–76 |
+| Arch 8 to 9 | 6 × 11 mm at x 67–73, y 14–25 |
+| Monument platform | 28 × 18 mm, center x 94, y 39 |
 | Columns | Four, radius 1.7 mm, height 14 mm, under one canopy |
 | Canopy | Entablature and roof, 4.2 mm above the columns |
 | Clock | 10 × 1.6 × 10 mm on the front of the canopy |
-| Tower | 8 × 8 × 28 mm at x 115–123, y 45–53 |
+| Tower | 8 × 8 × 28 mm at x 109–117, y 45–53 |
 
 The screen faces the long front side from the plinth.

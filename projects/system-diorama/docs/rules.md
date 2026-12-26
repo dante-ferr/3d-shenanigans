@@ -92,7 +92,7 @@ Status: proposals unless marked locked. Placement lives in
 - A plain frame surrounds the screen. The artist decides the finished trim
 - Load pair at the back-left. The lantern on LW shows memory or smoothed load
 - Clock on the monument canopy faces the long front side
-- USB for data. Dedicated 5 V is allowed
+- USB for data. Dedicated external power is allowed
 - Desktop port: USB Type-A on the Gigabyte B550M AORUS ELITE
 - Notebook: USB-C
 - Hardware suggestions stay proposals in [hardware.md](hardware.md) until

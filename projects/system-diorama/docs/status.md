@@ -92,13 +92,12 @@ model.
 ## Open questions
 
 - Building kit details beyond the stop footprints
-- Whether the 2.0 inch module is SPI-only or 8-bit parallel
-- Dedicated 5 V connector type
+- Sourcing a bare 2.0 inch ST7789 panel that exposes 8-bit parallel (22–30 pin FPC)
+- Dedicated 9–12 V connector type (e.g. DC barrel jack vs. second USB-C PD)
+- Board strategy (custom PCB vs. modular carrier/breakouts)
 - Filament and paint colors
 - Slicer settings
-- Whether the LW lantern becomes a small configurable display
 - Hardware proposals in [hardware.md](hardware.md): MCU, bare display glass, one-way magnetic car drive, motor size, and clock face
-- Corner rule for the 12 mm car on the 6.5 mm centerline radius
 - Hollow plinth packing for the motor, belt, board, and cables
 
 ## Constraints
