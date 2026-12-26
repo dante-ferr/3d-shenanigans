@@ -132,19 +132,57 @@ class HardwareBuilder:
         stop1 = next(s for s in L.data["stop"] if s["id"] == 1)
         parts.append(box(stop1["cx"] - 2.0, stop1["cy"] - 1.5, bogie_z0 + 1.0, 4.0, 3.0, 2.0, P.HW_HALL))
 
-        # 3D-printed snap-in mounting tray + off-the-shelf pre-soldered modules
+        # 3D-printed snap-in mounting tray + detailed off-the-shelf pre-soldered modules
         tray_z = self.FLOOR_H
         mod_z = tray_z + self.TRAY_H
-        parts.append(box(self.TRAY_X, self.TRAY_Y, tray_z, self.TRAY_W, self.TRAY_D, self.TRAY_H, (0.42, 0.44, 0.48)))
-        # ESP32-S3 DevKitC-1 (USB-C port at back wall)
-        parts.append(box(self.ESP_X, self.ESP_Y, mod_z, self.ESP_W, self.ESP_D, self.ESP_H, P.HW_PCB))
-        parts.append(box(self.ESP_X + 8.0, self.ESP_Y + self.ESP_D - 4.0, mod_z + 2.0, 9.0, 8.0, 3.5, P.HW_CONN))
-        # TMC2209 StepStick + expansion carrier
-        parts.append(box(self.TMC_X, self.TMC_Y, mod_z, self.TMC_W, self.TMC_D, self.TMC_H, P.HW_IC))
-        # 12V -> 5V buck converter module
-        parts.append(box(self.BUCK_X, self.BUCK_Y, mod_z, self.BUCK_W, self.BUCK_D, self.BUCK_H, (0.15, 0.35, 0.65)))
-        # Back-wall screw-terminal DC barrel jack
-        parts.append(box(38.0, 66.0, mod_z, 10.0, 12.0, 11.0, P.HW_CONN))
+        TRAY = (0.42, 0.44, 0.48)
+        PCB_DARK = (0.10, 0.36, 0.20)
+        PCB_BLUE = (0.12, 0.28, 0.58)
+        SHIELD = (0.76, 0.78, 0.82)
+        GOLD = (0.88, 0.74, 0.24)
+        TERM_GREEN = (0.14, 0.56, 0.28)
+        HEATSINK = (0.20, 0.45, 0.78)
+
+        parts.append(box(self.TRAY_X, self.TRAY_Y, tray_z, self.TRAY_W, self.TRAY_D, self.TRAY_H, TRAY))
+
+        # 1) ESP32-S3 DevKitC-1: PCB + dual pin headers + metallic WROOM-1 shield + dual USB-C ports at back wall
+        parts.append(box(self.ESP_X, self.ESP_Y, mod_z, self.ESP_W, self.ESP_D, 1.6, PCB_DARK))
+        # Left & right black header rails + gold pins
+        parts.append(box(self.ESP_X + 0.8, self.ESP_Y + 3.0, mod_z + 1.6, 2.5, 56.0, 2.5, P.HW_IC))
+        parts.append(box(self.ESP_X + self.ESP_W - 3.3, self.ESP_Y + 3.0, mod_z + 1.6, 2.5, 56.0, 2.5, P.HW_IC))
+        for i in range(18):
+            py_pin = self.ESP_Y + 4.5 + i * 3.0
+            parts.append(box(self.ESP_X + 1.7, py_pin, mod_z + 4.1, 0.6, 0.6, 5.5, GOLD))
+            parts.append(box(self.ESP_X + self.ESP_W - 2.3, py_pin, mod_z + 4.1, 0.6, 0.6, 5.5, GOLD))
+        # WROOM-1 RF shield + antenna
+        parts.append(box(self.ESP_X + 3.7, self.ESP_Y + 2.0, mod_z + 1.6, 18.0, 6.5, 2.0, P.HW_IC))
+        parts.append(box(self.ESP_X + 3.7, self.ESP_Y + 8.5, mod_z + 1.6, 18.0, 18.5, 3.2, SHIELD))
+        # Dual USB-C ports facing the back plinth wall
+        parts.append(box(self.ESP_X + 4.0, self.ESP_Y + self.ESP_D - 5.5, mod_z + 1.6, 7.5, 8.5, 3.2, SHIELD))
+        parts.append(box(self.ESP_X + 14.0, self.ESP_Y + self.ESP_D - 5.5, mod_z + 1.6, 7.5, 8.5, 3.2, SHIELD))
+
+        # 2) TMC2209 StepStick + expansion carrier: dark carrier PCB + screw terminals + blue StepStick + finned heatsink
+        parts.append(box(self.TMC_X, self.TMC_Y, mod_z, self.TMC_W, self.TMC_D, 1.6, P.HW_IC))
+        parts.append(box(self.TMC_X + 2.0, self.TMC_Y + 4.0, mod_z + 1.6, 15.0, 20.0, 2.0, PCB_BLUE))
+        # Finned heatsink on TMC2209
+        parts.append(box(self.TMC_X + 5.0, self.TMC_Y + 9.0, mod_z + 3.6, 9.0, 9.0, 2.0, HEATSINK))
+        for fin in range(4):
+            parts.append(box(self.TMC_X + 5.2 + fin * 2.3, self.TMC_Y + 9.2, mod_z + 5.6, 1.1, 8.6, 6.5, HEATSINK))
+        # Motor & 12V green screw terminal blocks on carrier edge
+        parts.append(box(self.TMC_X + self.TMC_W - 6.5, self.TMC_Y + 3.0, mod_z + 1.6, 6.0, 16.0, 8.0, TERM_GREEN))
+        parts.append(box(self.TMC_X + self.TMC_W - 6.5, self.TMC_Y + 21.0, mod_z + 1.6, 6.0, 7.5, 8.0, TERM_GREEN))
+
+        # 3) 12V -> 5V buck converter module: blue PCB + inductor + 2 caps + IN/OUT screw terminals
+        parts.append(box(self.BUCK_X, self.BUCK_Y, mod_z, self.BUCK_W, self.BUCK_D, 1.6, PCB_BLUE))
+        parts.append(box(self.BUCK_X + 7.5, self.BUCK_Y + 5.0, mod_z + 1.6, 7.0, 7.0, 4.5, P.HW_IC))
+        parts.append(cyl(self.BUCK_X + 4.5, self.BUCK_Y + 4.5, mod_z + 1.6, 2.5, 7.0, SHIELD))
+        parts.append(cyl(self.BUCK_X + 17.5, self.BUCK_Y + 12.5, mod_z + 1.6, 2.5, 7.0, SHIELD))
+        parts.append(box(self.BUCK_X + 0.5, self.BUCK_Y + 9.0, mod_z + 1.6, 5.5, 7.5, 7.5, TERM_GREEN))
+        parts.append(box(self.BUCK_X + self.BUCK_W - 6.0, self.BUCK_Y + 1.0, mod_z + 1.6, 5.5, 7.5, 7.5, TERM_GREEN))
+
+        # 4) Back-wall screw-terminal DC barrel jack
+        parts.append(box(38.0, 68.0, mod_z, 10.0, 10.0, 11.0, P.HW_IC))
+        parts.append(box(38.5, 63.0, mod_z, 9.0, 5.0, 8.5, TERM_GREEN))
 
         # Front 2.0" tilted display
         dpose = L.display_pose
