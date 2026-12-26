@@ -13,7 +13,7 @@ PIPELINE := $(ROOT)docs/concepts/pipeline
 help:
 	@echo "System diorama"
 	@echo
-	@echo "  make serve         Live model and plan at http://127.0.0.1:8765"
+	@echo "  make serve         Unified Next.js studio (3D, plans, simulator, hardware) at http://127.0.0.1:3000"
 	@echo "  make pipeline      Rebuild drawings, photographs, and artist prompts"
 	@echo "  make plan          Rebuild plan.svg and front.svg from layout.toml"
 	@echo "  make photos        Photograph the sketch model"
@@ -24,7 +24,7 @@ help:
 	@echo "Stop the live server when you finish."
 
 serve:
-	$(PYTHON) $(PIPELINE)/serve.py
+	pnpm --dir $(ROOT)web dev
 
 pipeline rebuild:
 	$(PYTHON) $(PIPELINE)/run_pipeline.py

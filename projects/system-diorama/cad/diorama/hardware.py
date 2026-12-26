@@ -1,4 +1,9 @@
-"""Hollow-plinth hardware-fit 3D builder and clearance validator."""
+"""Hollow-plinth hardware-fit 3D builder and clearance validator.
+
+Models off-the-shelf pre-soldered modules (ESP32-S3 DevKitC-1, TMC2209 carrier,
+12 V -> 5 V buck converter, screw-terminal DC barrel jack) seated in a
+3D-printed snap-in mounting tray alongside the 36 mm pancake stepper drive.
+"""
 
 from __future__ import annotations
 
@@ -10,25 +15,33 @@ from .layout import DioramaLayout
 
 
 class HardwareBuilder:
-    """Builds the hollow plinth + internal hardware mockup and validates clearances."""
+    """Builds the hollow plinth + off-the-shelf hardware mockup and validates clearances."""
 
     WALL = 2.0
     FLOOR_H = 2.0
     PAD_H = 2.5
-    MOTOR_R = 18.0       # 36 mm NEMA 14 pancake stepper
+    MOTOR_R = 18.0         # 36 mm NEMA 14 pancake stepper
     MOTOR_H = 20.0
     DRIVE_PULLEY_R = 6.37  # 20T GT2 pitch radius
-    IDLER_R = 3.0        # 6 mm OD MR63ZZ flanged idler bearing
+    IDLER_R = 3.0          # 6 mm OD MR63ZZ flanged idler bearing
     BELT_Z0 = 27.0
     BELT_H = 6.0
     BELT_THICK = 1.4
     BOGIE_H = 3.5
-    PCB_X = 4.0
-    PCB_Y = 6.0
-    PCB_W = 62.0
-    PCB_D = 68.0
-    PCB_H = 1.6
-    DISP096_W = 13.5     # portrait bare 0.96" SPI IPS
+
+    # 3D-printed snap-in tray in the left plinth pocket
+    TRAY_X = 4.0
+    TRAY_Y = 6.0
+    TRAY_W = 60.0
+    TRAY_D = 68.0
+    TRAY_H = 1.6
+
+    # Off-the-shelf pre-soldered modules (mm)
+    ESP_X, ESP_Y, ESP_W, ESP_D, ESP_H = 6.0, 11.0, 25.4, 62.7, 12.0       # ESP32-S3 DevKitC-1
+    TMC_X, TMC_Y, TMC_W, TMC_D, TMC_H = 35.0, 34.0, 25.0, 30.0, 14.0     # TMC2209 StepStick + carrier
+    BUCK_X, BUCK_Y, BUCK_W, BUCK_D, BUCK_H = 35.0, 12.0, 22.0, 17.0, 10.0  # 12V->5V buck module
+
+    DISP096_W = 13.5       # portrait bare 0.96" SPI IPS
     DISP096_H = 24.0
     DISP096_T = 1.6
 
@@ -119,24 +132,26 @@ class HardwareBuilder:
         stop1 = next(s for s in L.data["stop"] if s["id"] == 1)
         parts.append(box(stop1["cx"] - 2.0, stop1["cy"] - 1.5, bogie_z0 + 1.0, 4.0, 3.0, 2.0, P.HW_HALL))
 
-        # Factory-assembled base PCBA + key modules
-        pcb_z0 = self.FLOOR_H + 1.5
-        pcb_top = pcb_z0 + self.PCB_H
-        parts.append(box(self.PCB_X, self.PCB_Y, pcb_z0, self.PCB_W, self.PCB_D, self.PCB_H, P.HW_PCB))
-        parts.append(box(self.PCB_X + 6.0, self.PCB_Y + 22.0, pcb_top, 18.0, 25.5, 3.2, P.HW_IC))
-        parts.append(box(self.PCB_X + 36.0, self.PCB_Y + 38.0, pcb_top, 15.0, 20.0, 5.0, P.HW_IC))
-        parts.append(box(self.PCB_X + 36.0, self.PCB_Y + 18.0, pcb_top, 15.0, 12.0, 5.0, P.HW_IC))
-        parts.append(box(self.PCB_X + 10.0, self.PCB_Y + self.PCB_D - 7.5, pcb_top, 9.0, 9.5, 3.2, P.HW_CONN))
-        parts.append(box(self.PCB_X + 26.0, self.PCB_Y + self.PCB_D - 11.0, pcb_top, 9.0, 13.0, 11.0, P.HW_CONN))
-        parts.append(box(self.PCB_X + 24.0, self.PCB_Y + 1.5, pcb_top, 18.0, 5.5, 2.2, P.HW_CONN))
-        parts.append(box(self.PCB_X + 10.0, self.PCB_Y + 50.0, pcb_top, 10.0, 4.5, 2.2, P.HW_CONN))
+        # 3D-printed snap-in mounting tray + off-the-shelf pre-soldered modules
+        tray_z = self.FLOOR_H
+        mod_z = tray_z + self.TRAY_H
+        parts.append(box(self.TRAY_X, self.TRAY_Y, tray_z, self.TRAY_W, self.TRAY_D, self.TRAY_H, (0.42, 0.44, 0.48)))
+        # ESP32-S3 DevKitC-1 (USB-C port at back wall)
+        parts.append(box(self.ESP_X, self.ESP_Y, mod_z, self.ESP_W, self.ESP_D, self.ESP_H, P.HW_PCB))
+        parts.append(box(self.ESP_X + 8.0, self.ESP_Y + self.ESP_D - 4.0, mod_z + 2.0, 9.0, 8.0, 3.5, P.HW_CONN))
+        # TMC2209 StepStick + expansion carrier
+        parts.append(box(self.TMC_X, self.TMC_Y, mod_z, self.TMC_W, self.TMC_D, self.TMC_H, P.HW_IC))
+        # 12V -> 5V buck converter module
+        parts.append(box(self.BUCK_X, self.BUCK_Y, mod_z, self.BUCK_W, self.BUCK_D, self.BUCK_H, (0.15, 0.35, 0.65)))
+        # Back-wall screw-terminal DC barrel jack
+        parts.append(box(38.0, 66.0, mod_z, 10.0, 12.0, 11.0, P.HW_CONN))
 
         # Front 2.0" tilted display
         dpose = L.display_pose
         parts.append(panel_mesh(dpose["x"], dpose["y"], dpose["z"], dpose["w"], dpose["h"], dpose["tilt"], dpose["thickness"], P.FRAME))
         parts.append(panel_mesh(dpose["screen_x"], dpose["screen_y"], dpose["screen_z"], dpose["screen_w"], dpose["screen_h"], dpose["tilt"], dpose["screen_thickness"], P.SCREEN))
 
-        # LW shell + flush 0.96" SPI IPS display
+        # LW shell + flush portrait 0.96" SPI IPS display
         lw_z0 = ph + terrace["rise"]
         parts.append(box(lw["x"], lw["y"] + lw["d"] - 1.6, lw_z0, lw["w"], 1.6, lw["h"], P.LOAD))
         parts.append(box(lw["x"], lw["y"], lw_z0, 1.6, lw["d"], lw["h"], P.LOAD))
@@ -160,6 +175,7 @@ class HardwareBuilder:
         lw = L.load_west
         bogie_top = self.BELT_Z0 + self.BELT_H + 1.0 + self.BOGIE_H
         road_deck_bottom = L.plinth["h"] - 0.7 - 1.0
+        mod_z = self.FLOOR_H + self.TRAY_H
         min_idler_gap = min(
             math.hypot(x1 - x2, y1 - y2) - 2 * self.IDLER_R
             for i, (x1, y1) in enumerate(g["idlers"])
@@ -169,7 +185,9 @@ class HardwareBuilder:
             ("Vertical stack (bogie top vs road deck bottom)", road_deck_bottom - bogie_top, 0.5),
             ("Motor top vs belt bottom", self.BELT_Z0 - (self.FLOOR_H + self.PAD_H + self.MOTOR_H), 1.0),
             ("Motor vs back plinth wall", (L.plinth["d"] - self.WALL) - (g["motor_y"] + self.MOTOR_R), 2.0),
-            ("Motor vs base PCB right edge", (g["motor_x"] - self.MOTOR_R) - (self.PCB_X + self.PCB_W), 2.0),
+            ("Motor vs mounting tray right edge", (g["motor_x"] - self.MOTOR_R) - (self.TRAY_X + self.TRAY_W), 2.0),
+            ("TMC2209 carrier top vs belt bottom", self.BELT_Z0 - (mod_z + self.TMC_H), 5.0),
+            ("ESP32-S3 DevKitC top vs plinth roof", road_deck_bottom - (mod_z + self.ESP_H), 10.0),
             ("Corner idler bearing-to-bearing gap", min_idler_gap, 0.2),
             ('LW width margin around 0.96" portrait display (13.5 mm)', (lw["w"] - self.DISP096_W) / 2.0, 1.5),
             ('LW height margin around 0.96" portrait display (24.0 mm)', (lw["h"] - self.DISP096_H) / 2.0, 2.0),

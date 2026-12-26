@@ -1,0 +1,22 @@
+PROJECT ?= system-diorama
+DIR := projects/$(PROJECT)
+
+.DEFAULT_GOAL := help
+.PHONY: help dev serve pipeline plan photos prompts hardware-fit scene
+
+help:
+	@echo "3d-shenanigans (PROJECT=$(PROJECT))"
+	@echo
+	@echo "  make dev           Start the unified Next.js studio (http://127.0.0.1:3000)"
+	@echo "  make serve         Alias for make dev"
+	@echo "  make pipeline      Rebuild drawings, photographs, and artist prompts"
+	@echo "  make plan          Rebuild plan.svg and front.svg"
+	@echo "  make photos        Photograph the 3D sketch model"
+	@echo "  make hardware-fit  Check clearances and render hollow-plinth hardware views"
+	@echo "  make scene         Print the current 3D scene as JSON"
+
+dev serve:
+	@$(MAKE) -C $(DIR) serve
+
+pipeline plan photos prompts hardware-fit scene:
+	@$(MAKE) -C $(DIR) $@

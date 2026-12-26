@@ -28,8 +28,9 @@ pair, and a clock on the court monument.
 | Load pair | Back-left civic pair: LW 28 × 26 × 30 mm and LE 16 × 20 × 12 mm, centered on LW. LW carries a portrait bare 0.96 inch SPI IPS display (13.5 × 24 mm, replaces the lantern) |
 | Clock | Analog face about 10 mm on the front of the monument canopy |
 | Vehicle | Small vintage car, about 12 mm long, follows the focused workspace |
-| Power | Two cables: USB for data, dedicated 9–12 V external supply (with 5 V buck and USB back-power protection) |
+| Power | Two cables: USB for data, dedicated 9–12 V external supply (entering from the back wall, with 5 V buck and USB back-power protection) |
 | Lighting | Subtle ambient lighting across the entire diorama; the active workspace stop building brightens to highlight the focused workspace |
+| Electronics | Off-the-shelf pre-soldered modules ("Arduino way", zero soldering: ESP32-S3 DevKitC-1, TMC2209 carrier, 12 V → 5 V buck, screw-terminal DC jack) held neatly in a 3D-printed snap-in tray inside the plinth |
 
 ## Current proposals
 
@@ -38,11 +39,11 @@ These are proposals until they are written down as accepted.
 | Item | Proposal |
 | --- | --- |
 | Road | Rounded rectangle, 82 × 46 mm outer, ten stops, two exits |
-| Lighting | Individually addressable LEDs (one 1-wire chain) mounted directly on the factory-assembled base PCB under each building's hollow light shaft (10 workspace stops + scenery) for subtle ambient glow and active-workspace brightening, plus fiber-optic light pipes for lampposts. Passive car has no headlights |
+| Lighting | Pre-wired individually addressable 5 V LEDs (one 1-wire chain) under each building's hollow light shaft (10 workspace stops + scenery) for subtle ambient glow and active-workspace brightening, plus fiber-optic light pipes for lampposts. Passive car has no headlights |
 | Hosts | Notebook over USB-C; desktop Gigabyte B550M AORUS ELITE over USB Type-A |
 | Display bus | 8-bit parallel for 60 fps, rendered locally on the ESP32-S3 from lightweight USB telemetry |
-| Display module | Bare 2.0 inch glass (22–30 pin FPC) into the plinth, with an on-board backlight driver. A header breakout is too thick for the tilted frame |
-| MCU | ESP32-S3-WROOM-1 or MINI-1 (~26 GPIOs needed with the 0.96 inch LW display). Prototype solderlessly with pre-soldered dev boards/breadboard; final build uses a factory-assembled PCB with plug-in connectors (zero hand soldering) |
+| Display module | Bare 2.0 inch glass (22–30 pin FPC) into a pre-soldered FPC breakout inside the plinth. A header breakout is too thick for the tilted frame |
+| MCU | ESP32-S3 DevKitC-1 (pre-soldered headers, ~26 GPIOs needed with the 0.96 inch LW display) in a 3D-printed plinth tray. Digitally simulated locally via `make serve` ([web/](web/)) |
 | Car drive | Hidden 208 mm GT2 belt around small flanged corner idler bearings (6 mm OD) with tensioner, 20T drive pulley on the back straight, single-point pivoted tangent bogie, two-magnet coupling, and Hall homing off the bogie magnet. The car circulates one way so the nose stays forward |
 | Car motor | 36 mm NEMA 14 pancake (20 mm body), shaft up under the back straight, with TMC2209 over UART (disabled when parked) |
 | Clock mechanism | Painted analog face. Show the time on the main display. A real movement does not fit the 10 mm face |

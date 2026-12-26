@@ -15,16 +15,16 @@ BOM yet.
 
 | Role | Suggestion | Why |
 | --- | --- | --- |
-| MCU | ESP32-S3-WROOM-1 or ESP32-S3-MINI-1 | Native USB data, ~26 GPIOs needed (including the 0.96 inch LW SPI display), LCD_CAM DMA for 8-bit parallel. Prototype solderlessly on a breadboard with pre-soldered headers; final build uses a factory-assembled PCB with plug-in connectors (no hand soldering) |
-| Main display | Bare 2.0 inch ST7789 glass, about 51 × 36 × 2.5 mm, 22–30 pin FPC into the plinth | A breakout with pin headers is too thick for the tilted frame; 12-pin bare panels are SPI-only. Needs an on-board backlight driver |
-| Display bus | 8-bit 8080 parallel, rendered locally on the ESP32-S3 | SPI on 240 × 320 often lands at 20–30 fps; parallel writes a frame in ~10 ms. Native USB (12 Mbps Full Speed) cannot stream raw 60 fps frames, so send lightweight telemetry over USB |
+| MCU | ESP32-S3 DevKitC-1 (pre-soldered pin headers, 25.4 × 62.7 mm) | Native USB-C data at the back wall, ~26 GPIOs needed (including the 0.96 inch LW display), zero soldering, off-the-shelf in Brazil |
+| Main display | Bare 2.0 inch ST7789 glass, about 51 × 36 × 2.5 mm, FPC into a pre-soldered FPC breakout inside the plinth | A breakout with pin headers is too thick for the tilted frame; 12-pin bare panels are SPI-only |
+| Display bus | 8-bit 8080 parallel (or fast SPI if tested at 60 fps), rendered locally on the ESP32-S3 | Native USB (12 Mbps Full Speed) cannot stream raw 60 fps frames, so send lightweight telemetry over USB |
 | Car motor | 36 mm NEMA 14 pancake stepper (20 mm body), shaft up | Fits the 40 mm plinth with isolation mounts, pulley, and bogie. NEMA 8 (24–28 mm body) overflows the vertical stack; NEMA 17 (42 mm) is too wide for a corner/court mount |
-| Motor driver | TMC2209 in StealthChop, wired over UART | Keeps chopper noise down; UART lets firmware set `IHOLD = 0` / disable when parked for zero idle heat, power, and noise |
-| Home | Hall sensor under the road triggered by the bogie's own drive magnet(s) | The car has no encoder; reusing the bogie magnet avoids a third magnet and belt-to-bogie offset |
-| Load display | Bare 0.96 inch SPI IPS panel in LW (accepted), FPC down through LW into the plinth | Replaces the LED lantern for flexible live telemetry; 0.96 inch fits LW's 28 × 26 × 30 mm exterior cleanly (1.3 inch is too tight) |
-| Lights | Individually addressable LEDs (2020 or 1515, ~20–30 total on one 1-wire chain) mounted directly on the factory-assembled base PCB under each building's hollow light shaft + 0.75–1.0 mm fiber-optic light pipes for lamps | Whole diorama glows subtly; active workspace stop brightens smoothly on the same 1-wire pin. PCB-mounted LEDs + light pipes eliminate all hand-soldered LED wiring. Car stays passive (no headlights) |
-| Power | Two cables (accepted): USB for data + dedicated 9–12 V external supply with a 5 V buck and USB back-power protection | Gives TMC2209 safe `VM` headroom above its ~4.5 V UVLO, powers ~25–30 LEDs + display + motor cleanly, and keeps external power out of the host USB port |
-| Assembly & tools | Solderless breadboard + pre-soldered headers/DuPont jumpers for desk testing; factory-assembled PCBA (e.g. JLCPCB) with plug-in connectors (FPC, JST, USB-C, DC barrel) for the final diorama | Zero hand soldering required. Validate circuits and 3D fit with KiCad (schematic + ERC/DRC + `.stl`/`.step` export), Wokwi (browser firmware simulation), and OpenSCAD cutaway views |
+| Motor driver | TMC2209 StepStick + expansion/carrier board (screw terminals + pin headers) | Keeps chopper noise down; `EN` high / UART `IHOLD = 0` when parked gives zero idle heat, power, and noise. Zero soldering |
+| Home | Pre-soldered Hall sensor module under the road triggered by the bogie's own drive magnet(s) | The car has no encoder; reusing the bogie magnet avoids a third magnet and belt-to-bogie offset |
+| Load display | Bare 0.96 inch portrait SPI IPS panel in LW (accepted), FPC down through LW into a pre-soldered breakout | Replaces the LED lantern for flexible live telemetry; portrait 13.5 × 24 mm fits LW's 28 × 26 × 30 mm exterior cleanly |
+| Lights | Pre-wired 5 V addressable LEDs (~20–30 total on one 1-wire chain) under each building's hollow light shaft + 0.75–1.0 mm fiber-optic light pipes for lamps | Whole diorama glows subtly; active workspace stop brightens smoothly on one GPIO. Zero hand-soldered LED wiring. Car stays passive (no headlights) |
+| Power | Two cables entering from the back wall (accepted): USB-C for data + dedicated 9–12 V screw-terminal DC barrel jack with a 12 V → 5 V buck module | Gives TMC2209 safe `VM` headroom above its ~4.5 V UVLO, powers ~25–30 LEDs + displays + motor cleanly |
+| Assembly & tools | 100% off-the-shelf pre-soldered modules + DuPont jumpers held in a 3D-printed snap-in mounting tray (custom PCB discarded). Validate locally in the unified Next.js studio (`make serve`, [web/](../web/)) and `make hardware-fit` | Zero soldering, fast/affordable local sourcing in Brazil, easy part swaps, and neat internal cable management |
 
 A thumb-size board such as the XIAO ESP32-S3 is 21 × 17.8 mm and fits the
 box, but exposes too few pins for 8-bit parallel plus the drive, lights, and
@@ -104,7 +104,7 @@ hold the belt loop, a motor under the court, a small MCU, and a driver.
 | Bare 2.0 inch glass | about 51 × 36 × 2.5 mm | Hangs on the front; FPC exits a short edge and folds into the plinth. `layout.toml` frame is 4.0 mm thick |
 | Bare 0.96 inch glass | about 13.5 × 24 × 1.6 mm (portrait) | Sits flush in LW (`28 × 26 × 30 mm`), FPC routes straight down through LW into the plinth |
 | 36 mm NEMA 14 pancake | about 36 mm diameter, 20 mm body | Fits 40 mm height (~35.5 mm total stack with isolation, 20T pulley, bogie, and road deck) |
-| Base PCB (factory PCBA) | custom flat board in the plinth floor/pockets | Holds ESP32-S3, TMC2209, 5 V buck, backlight drivers, FPC/JST sockets, and building-underlight LEDs with zero hand soldering |
+| 3D-printed module tray | `60 × 68 × 1.6 mm` in the left pocket (`x = 4..64`, `y = 6..74`) | Snap-in cradles for ESP32-S3 DevKitC-1 (`25.4 × 62.7 mm`), TMC2209 carrier (`25 × 30 mm`), 12 V → 5 V buck (`22 × 17 mm`), and back-wall DC jack |
 | Apron | 16 mm tall | Keep electronics in the 40 mm plinth |
 
 The display already uses the front wall from x 22 to x 77. Put the USB
@@ -128,16 +128,18 @@ bogie stays close under the street.
 
 1. **3D fit mockup (`make hardware-fit`):** Render the hollow plinth, 36 mm
    pancake motor, 20T drive pulley, corner idler bearings, 208 mm belt, bogie,
-   base PCB envelope, and both bare displays inside `cad/model.py` to verify
-   clearances before buying parts.
-2. **Browser simulation (Wokwi):** Test ESP32-S3 firmware with virtual ST7789
-   displays, stepper control, and addressable LEDs.
-3. **Desk prototype (solderless):** Wire pre-soldered dev boards on a
-   breadboard with DuPont jumpers and test a 3D-printed corner coupon.
-4. **KiCad + factory PCBA:** Lay out the final board in KiCad, run ERC/DRC,
-   export 3D `.stl`/`.step` into OpenSCAD for final clearance verification,
-   and order factory-assembled boards (e.g. JLCPCB PCBA) so final assembly is
-   plug-and-play.
+   3D-printed module tray (ESP32-S3 DevKitC-1, TMC2209 carrier, buck module,
+   back-wall DC jack), and both bare displays inside `cad/diorama/hardware.py`.
+2. **Unified local studio (`make serve`, [web/](../web/)):**
+   Inspect the 3D diorama, live 2D plans, hollow-plinth cutaway, wiring signals,
+   both live displays, one-way car motion along the real `layout.toml` road,
+   Hall homing, and active-workspace building lighting offline in your browser,
+   and compile [diorama.ino](../firmware/diorama/diorama.ino) locally with
+   `arduino-cli`.
+3. **Desk prototype & corner coupon:** Plug the off-the-shelf modules together
+   with DuPont jumpers and test a 3D-printed corner track with the 12 mm car.
+4. **Final assembly:** Snap the modules into the 3D-printed plinth tray and
+   route USB-C + 12 V DC cables out the back wall—zero soldering.
 
 ## Checks before acceptance
 
