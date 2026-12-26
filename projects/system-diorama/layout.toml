@@ -4,6 +4,8 @@
 # Plan drawings put the front at the bottom, so the back-left corner is the
 # top-left of the plan.
 # Every building keeps a 2 mm sidewalk gap from the road.
+# Each car-stop mark sits on the road centerline. The building center
+# along the road matches that mark. Rebuilds fail if a stop drifts.
 
 [meta]
 status = "proposal"
@@ -29,7 +31,7 @@ h = 40
 # stays at cycle height. Land left of F4 is the lower section.
 # Corners use a 10 mm radius so the 2 mm sidewalk still fits inside
 # each turn. A few houses sit on the unused apron and touch the ramp
-# and road sidewalks. A small marker sits on the right.
+# and road sidewalks. F4 is a generic house on the high land.
 [apron]
 x = 0
 y = -20
@@ -168,7 +170,7 @@ y = 64
 w = 18
 d = 10
 h = 20
-cx = 58.5
+cx = 59.0
 cy = 58.5
 
 [[stop]]
@@ -233,12 +235,12 @@ cy = 19.5
 
 [[stop]]
 id = 8
-x = 59
+x = 61
 y = 1
 w = 12
 d = 13
 h = 15
-cx = 65.0
+cx = 67.0
 cy = 19.5
 
 [[stop]]
@@ -248,7 +250,7 @@ y = 25
 w = 12
 d = 11
 h = 16
-cx = 55.5
+cx = 53.5
 cy = 30.5
 
 [[stop]]
@@ -258,7 +260,7 @@ y = 38
 w = 14
 d = 12
 h = 14
-cx = 55.5
+cx = 53.5
 cy = 44.0
 
 [[filler]]
@@ -412,7 +414,7 @@ h = 10
 name = "8-to-9"
 from = "8"
 to = "9"
-x = 65
+x = 67
 y = 14
 w = 6
 d = 11
@@ -540,11 +542,11 @@ d = 7
 h = 30
 seat = "land"
 
-# Small feature on the right. The land from F4 to the front is cycle height.
-[apron_feature]
-name = "apron-marker"
+# Generic house on the high land. Land from F4 to the front is cycle height.
+[[apron_filler]]
+name = "apron-east-high"
 label = "F4"
-kind = "marker"
+kind = "house"
 x = 133.6
 y = -6
 w = 10

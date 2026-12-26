@@ -16,7 +16,6 @@ Identification colors in the photograph. These are labels, not the finished pale
 - cyan: load lantern
 - blue: blank screen
 - dark gray: screen frame
-- rust: apron marker
 - sand: numbered workspace stops
 - pale green: secondary houses
 - teal: tower
@@ -30,9 +29,9 @@ Identification colors in the photograph. These are labels, not the finished pale
 
 - Load pair at the back-left: LW and LE, two touching masses of different size. LW has a cyan lantern on the long front face. Keep the gap between stop 10 and the pair.
 - Blank blue screen projecting from the front plinth wall, landscape, tilted toward the viewer, shifted left. A plain frame surrounds the screen. The artist decides the finished trim. Triangular side walls follow the tilt. The right sidewalk stays clear and meets the frame.
-- Lower apron in front of the city, as deep as the screen and clearly lower than the city. The apron opens under the screen. The screen touches the apron sidewalk. The front-right road ramps down toward the display, then turns to the apron front. The ramp reaches the lower section at P4's left boundary. The ramp is the road and sidewalk surfaces. Land from F4 to the front stays at cycle height. Sidewalks stay 2 mm wide on the ramp and the curves. A few mixed-size houses sit on the unused apron and touch the ramp and road sidewalks. P1 and P2 touch the plinth wall. P1 is taller than P2 and P3. P8 starts on the lower section. P7 sits on the front of the lower section. A rust marker sits on the right of the apron.
+- Lower apron in front of the city, as deep as the screen and clearly lower than the city. The apron opens under the screen. The screen touches the apron sidewalk. The front-right road ramps down toward the display, then turns to the apron front. The ramp reaches the lower section at P4's left boundary. The ramp is the road and sidewalk surfaces. Land from F4 to the front stays at cycle height. Sidewalks stay 2 mm wide on the ramp and the curves. A few mixed-size houses sit on the unused apron and touch the ramp and road sidewalks. P1 and P2 touch the plinth wall. P1 is taller than P2 and P3. P8 starts on the lower section. P7 sits on the front of the lower section. F4 is a generic house on the high land.
 - Numbered workspace stops: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10. Keep each footprint and height. Stop 7 is shorter than stop 6.
-- Secondary masses: A (front-left-a), B (front-left-b), B1 (behind-1), W8 (front-west-of-8), W2 (west-of-2), N9 (court-north-of-9), E9 (court-east-of-north-9), E7 (east-of-7), W4 (west-of-4), S5 (south-of-5), T (tower), BR (back-right), RF (right-front), BM (back-mid), P1 (apron-west-north), P2 (apron-west-north-annex), P3 (apron-west-south), P4 (apron-east-corner), P5 (apron-east-corner-annex), P7 (apron-east-mid-annex), P8 (apron-curve).
+- Secondary masses: A (front-left-a), B (front-left-b), B1 (behind-1), W8 (front-west-of-8), W2 (west-of-2), N9 (court-north-of-9), E9 (court-east-of-north-9), E7 (east-of-7), W4 (west-of-4), S5 (south-of-5), T (tower), BR (back-right), RF (right-front), BM (back-mid), P1 (apron-west-north), P2 (apron-west-north-annex), P3 (apron-west-south), P4 (apron-east-corner), P5 (apron-east-corner-annex), P7 (apron-east-mid-annex), P8 (apron-curve), F4 (apron-east-high).
 - Tower: the teal square mass. It is slightly thicker than its arch.
 - Arch 8-to-9: gold lintel connecting stop 8 and stop 9. The road and both sidewalks pass under it. Draw no piers on the sidewalks.
 - Arch 3-to-tower: gold lintel connecting stop 3 and the tower. Same rule: sidewalks stay clear.

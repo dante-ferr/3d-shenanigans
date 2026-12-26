@@ -23,7 +23,6 @@ Theme: [../theme.md](../theme.md). Clean baroque, subtle cyber.
 | Cyan | Load lantern |
 | Blue | Blank screen |
 | Dark gray | Screen frame |
-| Rust | Apron marker |
 | Sand | Numbered workspace stops |
 | Pale green | Secondary houses |
 | Teal | Tower |
@@ -51,10 +50,10 @@ Theme: [../theme.md](../theme.md). Clean baroque, subtle cyber.
   curves. A few mixed-size houses sit on the unused apron and touch the ramp
   and road sidewalks. P1 and P2 touch the plinth wall. P1 is taller than
   P2 and P3. P8 starts on the lower section. P7 sits on the front
-  of the lower section. A rust marker sits on the right of the apron.
+  of the lower section. F4 is a generic house on the high land.
 - Ten sand workspace stops. Keep each footprint and height. Add roofs,
   windows, and doors. Stop 7 is shorter than stop 6.
-- Pale green secondary houses: A, B, B1, W8, W2, N9, E9, E7, W4, S5, BR, RF, BM, P1, P2, P3, P4, P5, P7, and P8. E7 is a low wing beside stop 7.
+- Pale green secondary houses: A, B, B1, W8, W2, N9, E9, E7, W4, S5, BR, RF, BM, P1, P2, P3, P4, P5, P7, P8, and F4. E7 is a low wing beside stop 7.
 - Teal tower. It is a square shaft, slightly thicker than its arch.
 - Gold arch from stop 8 to stop 9. Draw one straight lintel from building to
   building. The road and both sidewalks pass under it. Do not add piers on

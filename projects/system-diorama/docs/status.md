@@ -13,14 +13,14 @@ Status of every item below: proposal, unless a rule is marked locked.
 - Ten workspace stops sit on that cycle. Two exits join it: left, and
   front-right.
 - The display sits landscape, projecting from the plinth front, shifted left, tilted 30°, with a plain frame. The screen still touches the plinth wall.
-- The front-right road ramps onto the apron toward the display, then turns to the apron front. The ramp reaches the lower section at P4's left boundary. The ramp is the road and sidewalk surfaces. The screen touches the apron sidewalk. Those corners use a 10 mm radius so the 2 mm sidewalk stays even. A few houses sit on the unused apron and touch the ramp and road sidewalks. Those houses sit on the land. The ramp raises only the road and sidewalks. P1 and P2 touch the plinth wall. P1 is 22 mm tall. P6 is gone; the gap stays. P8 starts on the lower section and keeps its previous top. P7 sits on the front of the lower section.
+- The front-right road ramps onto the apron toward the display, then turns to the apron front. The ramp reaches the lower section at P4's left boundary. The ramp is the road and sidewalk surfaces. The screen touches the apron sidewalk. Those corners use a 10 mm radius so the 2 mm sidewalk stays even. A few houses sit on the unused apron and touch the ramp and road sidewalks. Those houses sit on the land. The ramp raises only the road and sidewalks. P1 and P2 touch the plinth wall. P1 is 22 mm tall. P6 is gone; the gap stays. P8 starts on the lower section and keeps its previous top. P7 sits on the front of the lower section. F4 is a generic house on the high land.
 - The load pair sits at the back-left: LW and LE. LE is 12 mm tall and
   centered on LW. Stop 10 keeps a 5 mm gap from LE.
-- Stop 8 sits at x 59–71. Stop 7 is 9 mm tall. Stop 4 sits at x 141–149, with W4 between it and
+- Stop 8 sits at x 61–73. Stop 7 is 9 mm tall. Stop 4 sits at x 141–149, with W4 between it and
   the road. Secondary houses B1, E7, and S5 sit behind stop 1, hugging the
   south-east of stop 7, and south of stop 5. E7 is 6 mm tall.
 - The monument canopy carries a small clock on its front face.
-- Stop 10's car mark sits at its right, at y 44.
+- Each car-stop mark sits on the centerline of its road. Stop 9 and stop 10 marks sit at x 53.5. Stop 10's mark sits at y 44.
 - Sidewalks are 2 mm wide. They stop at the road edge. They wrap both
   exit junctions. They do not cross a road.
 - The monument is a rose identification color in the sketch model.

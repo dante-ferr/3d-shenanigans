@@ -9,6 +9,7 @@ from pathlib import Path
 
 SCALE = 8  # px per mm
 MARGIN = 56
+LEFT_MARGIN = 100  # room for the vertical 100 mm label
 CONCEPTS = Path(__file__).resolve().parents[1]
 ROOT = CONCEPTS.parents[1]
 LAYOUT = ROOT / "layout.toml"
@@ -20,7 +21,9 @@ import model  # noqa: E402
 
 def load_layout() -> dict:
     with LAYOUT.open("rb") as fh:
-        return tomllib.load(fh)
+        layout = tomllib.load(fh)
+    model.assert_stops_centered(layout)
+    return layout
 
 
 def write_atomic(path: Path, text: str) -> None:
@@ -30,7 +33,7 @@ def write_atomic(path: Path, text: str) -> None:
 
 
 def sx(x: float) -> float:
-    return MARGIN + x * SCALE
+    return LEFT_MARGIN + x * SCALE
 
 
 def sy(y: float, depth: float) -> float:
@@ -161,7 +164,7 @@ def plan_svg(layout: dict) -> str:
     inner_r = road["right"] - road["width"]
     inner_f = road["front"] + road["width"]
     inner_b = road["back"] - road["width"]
-    w = MARGIN * 2 + plinth["w"] * SCALE
+    w = LEFT_MARGIN + MARGIN + plinth["w"] * SCALE
     extra_front = max(12.0, -model.display_pose(layout)["y"] + 8.0, -apron["y"] + 8.0)
     h = MARGIN * 2 + (depth + extra_front) * SCALE + 28
     parts = [
@@ -430,19 +433,6 @@ def plan_svg(layout: dict) -> str:
                 fill="#243028",
             )
         )
-    feature = layout.get("apron_feature")
-    if feature:
-        parts.append(rect(feature["x"], feature["y"], feature["w"], feature["d"], depth, "#c46a48", "#6d5610", 1.2))
-        parts.append(
-            label(
-                feature["x"] + feature["w"] / 2,
-                feature["y"] + feature["d"] / 2 - 0.6,
-                depth,
-                feature.get("label", "F4"),
-                7,
-                fill="#f4e6dc",
-            )
-        )
     for stop in layout["stop"]:
         parts.append(rect(stop["x"], stop["y"], stop["w"], stop["d"], depth, "#e2d3b0", "#3a2f22", 1.2))
         parts.append(
@@ -585,10 +575,6 @@ def front_svg(layout: dict) -> str:
     for filler in layout.get("apron_filler", []):
         z = model.apron_item_z(layout, filler) + layout["meta"]["curb_mm"]
         parts.append(frect(filler["x"], z, filler["w"], filler["h"], "#c5b89a"))
-    feature = layout.get("apron_feature")
-    if feature:
-        z = model.apron_item_z(layout, feature) + layout["meta"]["curb_mm"]
-        parts.append(frect(feature["x"], z, feature["w"], feature["h"], "#c46a48", "#6d5610"))
     parts += [
         *(
             [
@@ -608,6 +594,7 @@ def front_svg(layout: dict) -> str:
 
 def write_drawings(layout: dict | None = None) -> tuple[Path, Path]:
     layout = layout or load_layout()
+    model.assert_stops_centered(layout)
     OUT.mkdir(parents=True, exist_ok=True)
     plan = OUT / "plan.svg"
     front = OUT / "front.svg"

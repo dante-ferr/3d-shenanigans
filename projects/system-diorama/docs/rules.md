@@ -31,7 +31,9 @@ Status: proposals unless marked locked. Placement lives in
 - Apron houses beside the road or ramp touch the sidewalk and sit on the land. The ramp raises only the road and sidewalks
 - Small vintage car, about 12 × 6 mm, follows the focused workspace
 - The plan marks the road point where the car stops for each workspace
+- Each car-stop mark sits on the centerline of its road
 - Each stop is centered on its road: the building center along the road matches the car-stop mark
+- Plan and model rebuilds fail if a stop breaks either centering rule
 - 2 mm sidewalks run around every road
 - Sidewalks stop at the road edge. They do not cross a road
 - Sidewalks wrap both exit junctions. Do not leave a gap where an exit
@@ -86,7 +88,7 @@ Status: proposals unless marked locked. Placement lives in
 - 2.0 inch IPS, ST7789, 240 × 320, full color, 60 Hz
 - Prefer 8-bit parallel for 60 fps
 - Screen sits landscape, projecting from the plinth front, shifted left, tilted 30° back from vertical. The screen still touches the plinth wall
-- A few mixed-size houses sit on the unused apron. P1 and P2 touch the plinth wall. P1 is taller than P2 and P3. A small marker sits on the right of the apron
+- A few mixed-size houses sit on the unused apron. P1 and P2 touch the plinth wall. P1 is taller than P2 and P3. F4 is a generic house on the high land
 - A plain frame surrounds the screen. The artist decides the finished trim
 - Load pair at the back-left. The lantern on LW shows memory or smoothed load
 - Clock on the monument canopy faces the long front side

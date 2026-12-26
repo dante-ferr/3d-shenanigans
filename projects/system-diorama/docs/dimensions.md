@@ -23,7 +23,7 @@ back-left corner of the object.
 | P1 | 10 × 11 × 22 mm at x 3–13, y −11–0. It touches the plinth wall |
 | P2 | 7 × 10 × 8 mm at x 13–20, y −10–0. It touches P1 and the plinth wall |
 | P8 | 11 × 7 × 30 mm at x 122.6–133.6, y −16–−9. It starts on the lower section. The top stays at 46.7 mm |
-| F4 | 10 × 6 × 7 mm at x 133.6–143.6, y −6–0, on the high land |
+| F4 | Generic house, 10 × 6 × 7 mm at x 133.6–143.6, y −6–0, on the high land |
 | Left terrace | x 0–48, rise 6 mm, ramp x 40–48 |
 | Curb | sidewalks and building pads 0.7 mm above the road bed |
 | Sidewalk | 2 mm around every road, including both exit junctions |
@@ -31,12 +31,13 @@ back-left corner of the object.
 | Screen active area | 40.80 × 30.60 mm |
 | Load west | 28 × 26 × 30 mm at x 2–30, y 52–78 |
 | Load east | 16 × 20 × 12 mm at x 30–46, y 55–75, centered on LW |
-| Stop 10 | 14 × 12 × 14 mm at x 34–48, y 38–50, 5 mm short of LE |
+| Stop 10 | 14 × 12 × 14 mm at x 34–48, y 38–50, 5 mm short of LE. Car mark at x 53.5, y 44 |
+| Stop 9 | 12 × 11 × 16 mm at x 59–71, y 25–36. Car mark at x 53.5, y 30.5 |
 | Stop 1 | 18 × 10 × 20 mm at x 50–68, y 64–74 |
 | B1 | 10 × 5 × 12 mm at x 58–68, y 74–79, touching the back of stop 1 |
 | Stop 4 | 8 × 16 × 20 mm at x 141–149, y 46–62 |
 | W4 | 7 × 8 × 11 mm at x 134–141, y 50–58, between stop 4 and the road |
-| Stop 8 | 12 × 13 × 15 mm at x 59–71, y 1–14 |
+| Stop 8 | 12 × 13 × 15 mm at x 61–73, y 1–14 |
 | E7 | 7 × 12 × 6 mm at x 95–102, y 2–14, hugging the south-east of stop 7 |
 | Stop 7 | 17 × 9 × 9 mm at x 78–95, y 5–14 |
 | Stop 6 | 12 × 13 × 11 mm at x 108–120, y 1–14 |
@@ -48,7 +49,7 @@ back-left corner of the object.
 | N9 | 11 × 7 × 11 mm at x 59–70, y 42–49 |
 | E9 | 7 × 10 × 10 mm at x 70–77, y 43–53, touching N9 |
 | Stop 3 | 16 × 12 × 32 mm at x 112–128, y 64–76 |
-| Arch 8 to 9 | 6 × 11 mm at x 65–71, y 14–25 |
+| Arch 8 to 9 | 6 × 11 mm at x 67–73, y 14–25 |
 | Monument platform | 28 × 18 mm, center x 96, y 39 |
 | Columns | Four, radius 1.7 mm, height 14 mm, under one canopy |
 | Canopy | Entablature and roof, 4.2 mm above the columns |

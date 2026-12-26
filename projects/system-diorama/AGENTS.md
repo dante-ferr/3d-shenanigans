@@ -9,7 +9,7 @@ Git ignores.
 
 The object is a sculpture first. Hide the motor, belt, board, and cables in the
 plinth. The visible live parts are the display, the load lantern, the clock,
-the vintage car, the lighting, and the apron marker.
+the vintage car, and the lighting.
 
 Follow [layout.toml](layout.toml) for placement and sizes.
 Follow [docs/rules.md](docs/rules.md) and [docs/theme.md](docs/theme.md).

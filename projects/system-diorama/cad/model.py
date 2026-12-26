@@ -34,13 +34,17 @@ MONUMENT = (0.82, 0.38, 0.46)
 CLOCK = (0.92, 0.86, 0.62)
 CAR = (0.90, 0.88, 0.82)
 LAMP = (0.92, 0.78, 0.22)
-FEATURE = (0.78, 0.42, 0.28)
 MASS = STOP
+
+
+STOP_CENTER_TOL_MM = 0.05
 
 
 def load_layout() -> dict:
     with LAYOUT.open("rb") as fh:
-        return tomllib.load(fh)
+        layout = tomllib.load(fh)
+    assert_stops_centered(layout)
+    return layout
 
 
 def box(x, y, z, w, d, h, color) -> dict:
@@ -807,6 +811,108 @@ def on_road(layout: dict, x: float, y: float) -> bool:
     return on_apron_road(layout, x, y)
 
 
+def cycle_centerline(layout: dict) -> tuple[float, float, float, float, float]:
+    """Inset cycle edges and corner radius of the road centerline."""
+    road = layout["road"]
+    half = road["width"] / 2.0
+    return (
+        road["left"] + half,
+        road["front"] + half,
+        road["right"] - half,
+        road["back"] - half,
+        road["radius"] - half,
+    )
+
+
+def on_cycle_centerline(layout: dict, x: float, y: float, tol: float = STOP_CENTER_TOL_MM) -> bool:
+    left, front, right, back, rad = cycle_centerline(layout)
+    if abs(x - left) <= tol and front + rad - tol <= y <= back - rad + tol:
+        return True
+    if abs(x - right) <= tol and front + rad - tol <= y <= back - rad + tol:
+        return True
+    if abs(y - front) <= tol and left + rad - tol <= x <= right - rad + tol:
+        return True
+    if abs(y - back) <= tol and left + rad - tol <= x <= right - rad + tol:
+        return True
+    corners = (
+        (left + rad, front + rad, math.pi, 1.5 * math.pi),
+        (right - rad, front + rad, 1.5 * math.pi, 2.0 * math.pi),
+        (right - rad, back - rad, 0.0, 0.5 * math.pi),
+        (left + rad, back - rad, 0.5 * math.pi, math.pi),
+    )
+    for cx, cy, a0, a1 in corners:
+        if abs(math.hypot(x - cx, y - cy) - rad) > tol:
+            continue
+        angle = math.atan2(y - cy, x - cx)
+        if angle < 0:
+            angle += 2.0 * math.pi
+        if a0 - 1e-6 <= angle <= a1 + 1e-6:
+            return True
+    return False
+
+
+def on_exit_centerline(layout: dict, x: float, y: float, tol: float = STOP_CENTER_TOL_MM) -> bool:
+    for exit_ in layout.get("exit", []):
+        if exit_["w"] >= exit_["d"]:
+            cy = exit_["y"] + exit_["d"] / 2.0
+            if abs(y - cy) <= tol and exit_["x"] - tol <= x <= exit_["x"] + exit_["w"] + tol:
+                return True
+        else:
+            cx = exit_["x"] + exit_["w"] / 2.0
+            if abs(x - cx) <= tol and exit_["y"] - tol <= y <= exit_["y"] + exit_["d"] + tol:
+                return True
+    return False
+
+
+def stop_along_road_error(layout: dict, stop: dict) -> float:
+    """How far the building center sits from its mark, measured along the road."""
+    cx, cy = float(stop["cx"]), float(stop["cy"])
+    bx = stop["x"] + stop["w"] / 2.0
+    by = stop["y"] + stop["d"] / 2.0
+    left, front, right, back, _rad = cycle_centerline(layout)
+    if abs(cx - left) <= STOP_CENTER_TOL_MM or abs(cx - right) <= STOP_CENTER_TOL_MM:
+        return abs(by - cy)
+    if abs(cy - front) <= STOP_CENTER_TOL_MM or abs(cy - back) <= STOP_CENTER_TOL_MM:
+        return abs(bx - cx)
+    for exit_ in layout.get("exit", []):
+        if exit_["w"] >= exit_["d"] and abs(cy - (exit_["y"] + exit_["d"] / 2.0)) <= STOP_CENTER_TOL_MM:
+            return abs(bx - cx)
+        if exit_["d"] > exit_["w"] and abs(cx - (exit_["x"] + exit_["w"] / 2.0)) <= STOP_CENTER_TOL_MM:
+            return abs(by - cy)
+    return min(abs(bx - cx), abs(by - cy))
+
+
+def on_road_centerline(layout: dict, x: float, y: float, tol: float = STOP_CENTER_TOL_MM) -> bool:
+    """True when the mark sits on a road and on that road's centerline."""
+    if on_cycle_centerline(layout, x, y, tol) or on_exit_centerline(layout, x, y, tol):
+        return True
+    if not on_road(layout, x, y):
+        return False
+    left, front, right, back, _rad = cycle_centerline(layout)
+    return (
+        abs(x - left) <= tol
+        or abs(x - right) <= tol
+        or abs(y - front) <= tol
+        or abs(y - back) <= tol
+    )
+
+
+def assert_stops_centered(layout: dict) -> None:
+    """Fail if a car-stop mark leaves the road centerline or a stop drifts along the road."""
+    errors = []
+    for stop in layout["stop"]:
+        mark = (float(stop["cx"]), float(stop["cy"]))
+        if not on_road_centerline(layout, *mark):
+            errors.append(f"stop {stop['id']} mark {mark} is off the road centerline")
+        along = stop_along_road_error(layout, stop)
+        if along > STOP_CENTER_TOL_MM:
+            errors.append(
+                f"stop {stop['id']} building center is {along:.2f} mm off its car-stop mark along the road"
+            )
+    if errors:
+        raise ValueError("stops must stay centered on their roads: " + "; ".join(errors))
+
+
 def dist_to_rect(x: float, y: float, left: float, front: float, right: float, back: float) -> float:
     dx = 0.0 if left <= x <= right else min(abs(x - left), abs(x - right))
     dy = 0.0 if front <= y <= back else min(abs(y - front), abs(y - back))
@@ -996,7 +1102,8 @@ def apron_ramp_low_x(layout: dict) -> float:
 
 def apron_terrace_x(layout: dict) -> float:
     """High land starts at F4's left boundary and runs to the front."""
-    return float(layout["apron_feature"]["x"])
+    f4 = next(item for item in layout["apron_filler"] if item.get("label") == "F4")
+    return float(f4["x"])
 
 
 def apron_land_z(layout: dict, x: float, y: float) -> float:
@@ -1310,7 +1417,7 @@ def add_apron_roads(parts: list[dict], layout: dict) -> None:
     add_apron_road_mesh(parts, layout)
     add_apron_sidewalk_ring(parts, layout)
     curb = layout["meta"]["curb_mm"]
-    for item in list(layout.get("apron_filler", [])) + ([layout["apron_feature"]] if "apron_feature" in layout else []):
+    for item in layout.get("apron_filler", []):
         z = apron_item_z(layout, item)
         land = apron_item_land_z(layout, item)
         if z > land + 1e-6:
@@ -1545,19 +1652,6 @@ def build_parts(layout: dict) -> list[dict]:
                 FILLER,
             )
         )
-    feature = layout.get("apron_feature")
-    if feature:
-        parts.append(
-            box(
-                feature["x"],
-                feature["y"],
-                apron_item_z(layout, feature) + layout["meta"]["curb_mm"],
-                feature["w"],
-                feature["d"],
-                feature["h"],
-                FEATURE,
-            )
-        )
     for stop in layout["stop"]:
         parts.append(
             box(
@@ -1694,6 +1788,7 @@ def to_scad(parts: list[dict]) -> str:
 
 def scene(layout: dict | None = None) -> dict:
     layout = layout or load_layout()
+    assert_stops_centered(layout)
     return {"units": "mm", "parts": build_parts(layout)}
 
 
