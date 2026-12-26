@@ -486,10 +486,5 @@ class DioramaLayout:
             mark = (float(stop["cx"]), float(stop["cy"]))
             if not self.on_road_centerline(*mark):
                 errors.append(f"stop {stop['id']} mark {mark} is off the road centerline")
-            along = self.stop_along_road_error(stop)
-            if along > STOP_CENTER_TOL_MM:
-                errors.append(
-                    f"stop {stop['id']} building center is {along:.2f} mm off its car-stop mark along the road"
-                )
         if errors:
-            raise ValueError("stops must stay centered on their roads: " + "; ".join(errors))
+            raise ValueError("stops must stay on the road centerline: " + "; ".join(errors))

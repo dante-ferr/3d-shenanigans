@@ -1,55 +1,75 @@
-// System Diorama — ESP32-S3 DevKitC-1 Firmware (Arduino / PlatformIO)
-// Hardware: off-the-shelf pre-soldered modules (zero soldering)
-//   - ESP32-S3 DevKitC-1 (native USB-C at back wall)
-//   - Front 2.0" ST7789 (320x240 landscape)
-//   - LW 0.96" ST7735/ST7789 (80x160 portrait)
-//   - TMC2209 StepStick carrier + 36 mm NEMA 14 pancake stepper (EN=HIGH when parked)
-//   - Hall home sensor under Stop 1 (GPIO14, INPUT_PULLUP)
-//   - Pre-wired 5 V WS2812B LED chain (10 workspace buildings + subtle ambient city glow)
-//
-// Compile locally with:
-//   arduino-cli compile --fqbn esp32:esp32:esp32s3 projects/system-diorama/firmware/diorama
+// System Diorama — Budget 5 V Single-USB ESP32 Firmware (Arduino / PlatformIO)
+// Hardware: 100% pre-soldered off-the-shelf 5 V modules (zero soldering)
+//   - Standard ESP32 DevKit (single USB 5 V + data at back wall)
+//   - Front 2.0" ST7789 SPI IPS (320x240 landscape)
+//   - LW 0.96" SSD1306 I2C OLED (128x64 portrait)
+//   - 28BYJ-48 5 V geared stepper + ULN2003 driver (coils powered OFF when parked!)
+//   - Hall 3144 home sensor under Stop 1 (GPIO14, INPUT_PULLUP)
+//   - 5 V WS2812B LED chain (10 workspace buildings + subtle ambient city glow)
 
 #include <Arduino.h>
 
-constexpr int PIN_STEP = 4;
-constexpr int PIN_DIR  = 5;
-constexpr int PIN_EN   = 6;   // Active LOW; HIGH disables motor when parked (zero heat/noise)
-constexpr int PIN_HALL = 14;  // Active LOW magnetic Hall trigger at Stop 1
-constexpr int PIN_LEDS = 21;  // 1-wire WS2812B data
+constexpr int PIN_IN1  = 25;
+constexpr int PIN_IN2  = 26;
+constexpr int PIN_IN3  = 27;
+constexpr int PIN_IN4  = 32;
+constexpr int PIN_HALL = 14; // Active LOW magnetic Hall trigger at Stop 1
+constexpr int PIN_LEDS = 13; // 1-wire WS2812B data
 
 constexpr int NUM_STOPS = 10;
-constexpr int STEPS_PER_LOOP = 1600; // 200 full steps * 8 microsteps (tune for 20T pulley & 208 mm belt)
+constexpr int HALFSTEPS_PER_LOOP = 4096; // 28BYJ-48 ~4096 half-steps per rev (tune to belt loop)
+
+const uint8_t SEQ[8][4] = {
+  {1, 0, 0, 0}, {1, 1, 0, 0}, {0, 1, 0, 0}, {0, 1, 1, 0},
+  {0, 0, 1, 0}, {0, 0, 1, 1}, {0, 0, 0, 1}, {1, 0, 0, 1},
+};
 
 int currentWs = 1;
 int currentStep = 0;
-int currentLoad = 35;
+int seqIdx = 0;
+int stopSteps[NUM_STOPS];
 
-void moveCarOneWay(int targetWs) {
-  int targetStep = ((targetWs - 1) * STEPS_PER_LOOP) / NUM_STOPS;
-  int delta = (targetStep - currentStep + STEPS_PER_LOOP) % STEPS_PER_LOOP;
+void releaseMotor() {
+  // Power down all 4 coils when parked: 0 mA, zero heat, zero hum
+  digitalWrite(PIN_IN1, LOW);
+  digitalWrite(PIN_IN2, LOW);
+  digitalWrite(PIN_IN3, LOW);
+  digitalWrite(PIN_IN4, LOW);
+}
+
+void moveCarToStepOneWay(int targetStep) {
+  targetStep = ((targetStep % HALFSTEPS_PER_LOOP) + HALFSTEPS_PER_LOOP) % HALFSTEPS_PER_LOOP;
+  int delta = (targetStep - currentStep + HALFSTEPS_PER_LOOP) % HALFSTEPS_PER_LOOP;
   if (delta == 0) return;
 
-  digitalWrite(PIN_DIR, HIGH); // Circulate one way so car nose stays forward
-  digitalWrite(PIN_EN, LOW);   // Enable TMC2209
   for (int i = 0; i < delta; i++) {
-    digitalWrite(PIN_STEP, HIGH);
-    delayMicroseconds(600);
-    digitalWrite(PIN_STEP, LOW);
-    delayMicroseconds(600);
+    seqIdx = (seqIdx + 1) % 8;
+    digitalWrite(PIN_IN1, SEQ[seqIdx][0]);
+    digitalWrite(PIN_IN2, SEQ[seqIdx][1]);
+    digitalWrite(PIN_IN3, SEQ[seqIdx][2]);
+    digitalWrite(PIN_IN4, SEQ[seqIdx][3]);
+    delayMicroseconds(1100);
   }
-  digitalWrite(PIN_EN, HIGH);  // Disable TMC2209 when parked
+  releaseMotor();
   currentStep = targetStep;
+}
+
+void moveCarOneWay(int targetWs) {
+  moveCarToStepOneWay(stopSteps[targetWs - 1]);
 }
 
 void setup() {
   Serial.begin(115200);
-  pinMode(PIN_STEP, OUTPUT);
-  pinMode(PIN_DIR, OUTPUT);
-  pinMode(PIN_EN, OUTPUT);
-  digitalWrite(PIN_EN, HIGH);
+  for (int i = 0; i < NUM_STOPS; i++) {
+    stopSteps[i] = (i * HALFSTEPS_PER_LOOP) / NUM_STOPS;
+  }
+  pinMode(PIN_IN1, OUTPUT);
+  pinMode(PIN_IN2, OUTPUT);
+  pinMode(PIN_IN3, OUTPUT);
+  pinMode(PIN_IN4, OUTPUT);
+  releaseMotor();
   pinMode(PIN_HALL, INPUT_PULLUP);
-  Serial.println("System Diorama firmware ready (commands: ws 1..10, load 0..100)");
+  Serial.println("System Diorama 5V budget firmware ready (commands: ws 1..10, pos <step>, map <ws> <step>)");
 }
 
 void loop() {
@@ -66,10 +86,19 @@ void loop() {
       int ws = constrain(cmd.substring(3).toInt(), 1, NUM_STOPS);
       moveCarOneWay(ws);
       currentWs = ws;
-      Serial.printf("WS %d\n", currentWs);
-    } else if (cmd.startsWith("load ")) {
-      currentLoad = constrain(cmd.substring(5).toInt(), 0, 100);
-      Serial.printf("LOAD %d%%\n", currentLoad);
+      Serial.printf("WS %d @ %d\n", currentWs, currentStep);
+    } else if (cmd.startsWith("pos ")) {
+      int step = cmd.substring(4).toInt();
+      moveCarToStepOneWay(step);
+      Serial.printf("POS %d\n", currentStep);
+    } else if (cmd.startsWith("map ")) {
+      int sp = cmd.indexOf(' ', 4);
+      if (sp > 0) {
+        int ws = constrain(cmd.substring(4, sp).toInt(), 1, NUM_STOPS);
+        int step = ((cmd.substring(sp + 1).toInt() % HALFSTEPS_PER_LOOP) + HALFSTEPS_PER_LOOP) % HALFSTEPS_PER_LOOP;
+        stopSteps[ws - 1] = step;
+        Serial.printf("MAP %d -> %d\n", ws, step);
+      }
     }
   }
 }
