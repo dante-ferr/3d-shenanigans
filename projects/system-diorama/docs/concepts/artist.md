@@ -10,7 +10,9 @@ photograph. The artist defines only the surface details.
 A previous sketch is not a layout reference. If a previous sketch disagrees
 with the photograph, follow the photograph.
 
-Theme: [../theme.md](../theme.md). Ornate modern city, darker simple paint fields.
+Theme: [../theme.md](../theme.md). Charming ornate modern city, muted multi-color
+hand-paintable palette, cute roofs (especially on shorter buildings), never
+brutalist.
 
 Photograph colors are labels for this brief only. After a part is identified,
 discard its photograph color. The tower is a detailed building. The arches
@@ -82,26 +84,45 @@ Do not paint the sculpture in these identification colors.
 
 ## Artist decides
 
-- Finished colors, as large paint fields
-- Roofs that stay inside the photograph height and silhouette
-- Windows, doors, cornices, string courses, and other fine detail
-- Ornate modern trim that a 0.4 mm nozzle can print and a small brush can paint
+- Finished colors from the muted multi-color palette, as large paint fields
+- Cute, varied roofs (pitched gables, hipped roofs, mansards with small dormers,
+  stepped parapets, raised caps) that stay inside the photograph height and
+  silhouette
+- Windows (including arched or framed windows), doors, awnings, cornices,
+  string courses, and other fine detail
+- Charming ornate modern trim that a 0.4 mm nozzle can print and a small brush
+  can paint
 
-Give neighboring buildings different window counts, door positions, wall
-colors, or roof shapes. Thinner buildings may take a shaped roof. Wider
-blocks may stay flatter. Keep that variety on the surface.
+Give neighboring buildings clearly different wall colors, roof shapes, roof
+colors, window counts, and door positions. Shorter buildings and apron houses
+should wear cute pitched, hipped, or mansard roofs; taller stops and the tower
+still get refined mansard caps or dressed cornices rather than bare flat slabs.
+Keep all variety on the surface inside the photograph height and silhouette.
 
 ## Style
 
-Use an ornate modern city language for a compact medium-size city. Keep
-the car, screen, clock, load lantern, and lamps readable at desk distance.
+Use a warm, charming, ornate modern miniature-city language — NOT brutalism.
+Keep the car, screen, clock, load lantern, and lamps readable at desk distance.
 Keep the photograph masses. Do not lock the city to neoclassical temples or
-tiny classical fronts. Prefer a darker palette a person can hand-paint: two
-or three wall colors, one or two roof colors, one lighter trim band, dark
-window recesses, one pavement color, and one road color.
+tiny classical fronts. Paint neighboring buildings in different colors from a
+cohesive muted palette (for the finished model and artist sketches, distinct
+from the 3D sketch's identification labels):
+
+- Walls: muted dusty sage green, muted slate blue, warm muted ochre /
+  cream-mustard, faded brick / dusty rose, warm taupe / plum-gray, and soft
+  limestone greige
+- Roofs: muted weathered terracotta / rust-clay, muted oxidized copper /
+  verdigris green, muted slate blue-gray, and dark warm charcoal-brown
+- Trim: warm cream / soft stone-ivory
+- Windows: dark charcoal recesses with cozy warm amber lit windows
+- Sidewalks/parking: muted warm light gray; roads: dark matte asphalt gray
+- Plinth: deep matte charcoal
 
 ## Forbidden
 
+- Brutalism, raw concrete slabs, austere bunker walls, or monochrome all-gray
+  building repetition
+- Flat bare slab roofs across the whole city
 - Changing a building's height, shape, footprint, or location
 - Omitting a building that appears in the photograph
 - Moving the road, the screen, the load pair, or the clock
@@ -114,8 +135,6 @@ window recesses, one pavement color, and one road color.
 - Copying masses or the finished look from a previous sketch when that sketch
   disagrees with the photograph or with this brief
 - Circuit grooves, gold leaf, or busy weathering
-- Sand, adobe, terracotta, desert beige, slit windows, fortress walls, or a
-  medieval village look
 - Tiny roman temples or classical porticos on small buildings
 - A blank teal tower, yellow identification arches, or a purple parking slab
 - A blank wall where the load lantern belongs

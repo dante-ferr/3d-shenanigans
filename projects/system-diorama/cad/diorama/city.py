@@ -401,16 +401,21 @@ class CityBuilder:
         for load in L.data["load"]:
             load_z = L.walk_z(load["x"] + load["w"] / 2)
             self.parts.append(box(load["x"], load["y"], load_z, load["w"], load["d"], load["h"], P.LOAD))
-            if "lantern_w" in load:
+            if "display_w" in load:
+                dx = load["x"] + load["display_inset_x"]
+                dz = load_z + load["display_inset_z"]
+                self.parts.append(box(dx, load["y"] - 0.2, dz, load["display_w"], 0.25, load["display_h"], P.FRAME))
+                sw = load.get("screen_w", load["display_w"] - 2.0)
+                sh = load.get("screen_h", load["display_h"] - 2.0)
                 self.parts.append(
                     box(
-                        load["x"] + load["lantern_inset_x"],
-                        load["y"] - 0.2,
-                        load_z + load["lantern_inset_z"],
-                        load["lantern_w"],
-                        0.25,
-                        load["lantern_h"],
-                        P.LANTERN,
+                        dx + (load["display_w"] - sw) / 2,
+                        load["y"] - 0.35,
+                        dz + (load["display_h"] - sh) / 2,
+                        sw,
+                        0.2,
+                        sh,
+                        P.SCREEN,
                     )
                 )
         for filler in L.data["filler"]:

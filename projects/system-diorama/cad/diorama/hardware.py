@@ -28,8 +28,8 @@ class HardwareBuilder:
     PCB_W = 62.0
     PCB_D = 68.0
     PCB_H = 1.6
-    DISP096_W = 24.0
-    DISP096_H = 13.5
+    DISP096_W = 13.5     # portrait bare 0.96" SPI IPS
+    DISP096_H = 24.0
     DISP096_T = 1.6
 
     def __init__(self, layout: DioramaLayout) -> None:
@@ -171,8 +171,8 @@ class HardwareBuilder:
             ("Motor vs back plinth wall", (L.plinth["d"] - self.WALL) - (g["motor_y"] + self.MOTOR_R), 2.0),
             ("Motor vs base PCB right edge", (g["motor_x"] - self.MOTOR_R) - (self.PCB_X + self.PCB_W), 2.0),
             ("Corner idler bearing-to-bearing gap", min_idler_gap, 0.2),
-            ('LW width margin around 0.96" display (24 mm)', (lw["w"] - self.DISP096_W) / 2.0, 1.5),
-            ('LW height margin around 0.96" display (13.5 mm)', (lw["h"] - self.DISP096_H) / 2.0, 2.0),
+            ('LW width margin around 0.96" portrait display (13.5 mm)', (lw["w"] - self.DISP096_W) / 2.0, 1.5),
+            ('LW height margin around 0.96" portrait display (24.0 mm)', (lw["h"] - self.DISP096_H) / 2.0, 2.0),
         ]
         report: list[str] = []
         for label, margin, req in checks:

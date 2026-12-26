@@ -25,7 +25,7 @@ pair, and a clock on the court monument.
 | Plinth | 150 × 80 × 40 mm city, plus a 150 × 20 × 16 mm lower apron |
 | Display | 2.0 inch IPS, 240 × 320, ST7789, landscape, projecting from the plinth front, shifted left, tilted 30° back from vertical, with a plain frame |
 | Lower apron | 20 mm deep and 16 mm tall, ending at the screen front. The apron opens under the screen. Triangular side walls follow the tilted screen. The screen touches the sidewalk. The road ramps from the exit to P4's left boundary, then turns to the apron front on a 10 mm radius. Land from F4 to the front stays at cycle height. A few houses sit on the unused apron. P1 and P2 touch the plinth wall. P1 is taller than P2. P8 starts on the lower section and keeps its previous top. P7 sits on the front of the lower section. F4 is a generic house on the high land |
-| Load pair | Back-left civic pair: LW 28 × 26 × 30 mm and LE 16 × 20 × 12 mm, centered on LW. LW carries a bare 0.96 inch SPI IPS display (replaces the lantern) |
+| Load pair | Back-left civic pair: LW 28 × 26 × 30 mm and LE 16 × 20 × 12 mm, centered on LW. LW carries a portrait bare 0.96 inch SPI IPS display (13.5 × 24 mm, replaces the lantern) |
 | Clock | Analog face about 10 mm on the front of the monument canopy |
 | Vehicle | Small vintage car, about 12 mm long, follows the focused workspace |
 | Power | Two cables: USB for data, dedicated 9–12 V external supply (with 5 V buck and USB back-power protection) |

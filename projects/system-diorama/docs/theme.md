@@ -2,34 +2,54 @@
 
 Status: proposal.
 
-The diorama uses an ornate modern city language for a compact medium-size
-city. The finish uses a darker palette and simple textures that a person can
-hand-paint.
+The diorama uses a warm, charming, ornate modern city language — never
+brutalist. The finish uses a cohesive muted multi-color palette and chunky
+surface detail that a person can print on a 0.4 mm nozzle and hand-paint.
 
 ## Form
 
 - Large masses first: buildings, roads, sidewalks, arches, and the monument
 - The sketch 3D model is the authority for position, size, and shape
-- The artist places roofs, windows, doors, and other fine detail on those
-  masses. Detail does not change height, shape, or location
-- Contemporary dressed buildings: dark stone or painted masonry, window
-  rhythm, cornices, and readable roofs
-- Thinner buildings may take a shaped roof. Wider blocks may stay flatter
+- The artist places roofs, windows, doors, awnings, and other fine detail on
+  those masses. Detail does not change height, shape, or location
+- Dressed, welcoming facades: painted plaster and masonry, balanced window
+  rhythms (including arched or framed windows), cornices, string courses, and
+  readable cute roofs
+- Shorter buildings and apron houses should wear cute roofs: pitched gables,
+  hipped roofs, mansards with small dormers, stepped parapets, or raised caps.
+  Taller stops and the tower wear refined mansard caps, shallow hipped crowns,
+  or dressed cornices rather than bare flat brutalist slabs
 - Four columns carrying one simple canopy
 - A small clock on the front of that canopy
+- No brutalist raw concrete slabs, no harsh austere bunker walls
 - No tiny roman temples on small buildings
 - No filigree. Detail must print on a 0.4 mm nozzle and remain paintable by
   hand
 
 ## Color
 
-The artist chooses the finished colors. Prefer a darker palette in large
-paint fields: two or three wall colors, one or two roof colors, one lighter
-trim band, dark window recesses, one pavement color, and one road color.
-The sketch model uses identification colors so the artist can tell the
-ground, sidewalks, parking lot, arches, lamps, buildings, tower, and
-monument apart. Those colors are labels, not the sculpture palette. The
-tower and arches are finished as buildings, not as teal or yellow masses.
+The finished model and artist sketches use a **muted multi-color palette**
+(distinct from the 3D sketch model's bright identification labels). Neighboring
+buildings use different muted wall and roof colors so the city reads warmly
+and playfully in large hand-paintable fields:
+
+- **Walls** (mix across neighbors): muted dusty sage green, muted slate blue,
+  warm muted ochre / cream-mustard, faded brick / dusty rose, warm taupe /
+  plum-gray, and soft limestone greige
+- **Roofs** (cute and varied): muted weathered terracotta / rust-clay, muted
+  oxidized copper / verdigris green, muted slate blue-gray, and dark warm
+  charcoal-brown
+- **Trim**: warm cream / soft stone-ivory for cornices, string courses, and
+  window surrounds
+- **Windows**: dark charcoal recesses with cozy warm amber lit windows
+- **Pavement & roads**: muted warm light gray sidewalks/parking lot, dark
+  matte asphalt roads
+- **Plinth**: deep matte charcoal so the muted colorful city pops cleanly
+
+The sketch 3D model keeps its identification colors so the artist can tell the
+ground, sidewalks, parking lot, arches, lamps, buildings, tower, and monument
+apart. Those colors are labels, not the sculpture palette. The tower and arches
+are finished as buildings, not as teal or yellow masses.
 
 ## Painted road markings
 

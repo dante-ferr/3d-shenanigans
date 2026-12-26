@@ -72,7 +72,7 @@ frame_border = 2.0
 frame_thickness = 4.0
 
 # Back-left civic pair. Two parallelepipeds replace the single chunky hall.
-# The west mass keeps the lantern until a small display is accepted.
+# The west mass carries a portrait bare 0.96 inch SPI IPS load display flush on its front face.
 [[load]]
 name = "load-west"
 label = "LW"
@@ -81,10 +81,12 @@ y = 52
 w = 28
 d = 26
 h = 30
-lantern_w = 6
-lantern_h = 16
-lantern_inset_x = 11
-lantern_inset_z = 7
+display_w = 13.5
+display_h = 24.0
+display_inset_x = 7.25
+display_inset_z = 3.0
+screen_w = 10.8
+screen_h = 21.7
 
 [[load]]
 name = "load-east"

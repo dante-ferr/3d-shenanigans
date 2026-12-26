@@ -192,9 +192,9 @@ class PlanDrawing:
             ),
             *[c.rect(load["x"], load["y"], load["w"], load["d"], "#d8c7a2", "#3a2f22", 1.4) for load in loads],
             *[
-                c.rect(load["x"] + load["lantern_inset_x"], load["y"], load["lantern_w"], 2.2, "#2aa8b0", "#9eefe8", 1)
+                c.rect(load["x"] + load["display_inset_x"], load["y"], load["display_w"], 2.2, "#1a4f8a", "#7ec8ff", 1)
                 for load in loads
-                if "lantern_w" in load
+                if "display_w" in load
             ],
             c.poly_path(L.apron_road_outline(sidewalk)) + ' fill="#6d6558" stroke="none" stroke-width="0"/>',
             c.poly_path(L.apron_road_outline()) + ' fill="#3a414c" stroke="#c9a227" stroke-width="1"/>',
@@ -228,9 +228,9 @@ class PlanDrawing:
         return [
             *[c.label(load["x"] + load["w"] / 2, load["y"] + load["d"] / 2, load.get("label", "LOAD"), 10, fill="#3a2f22") for load in loads],
             *[
-                c.label(load["x"] + load["lantern_inset_x"] + load["lantern_w"] / 2, load["y"] + 1.4, "meter", 8, fill="#d7fffb")
+                c.label(load["x"] + load["display_inset_x"] + load["display_w"] / 2, load["y"] + 1.4, "0.96\"", 8, fill="#dcecff")
                 for load in loads
-                if "lantern_w" in load
+                if "display_w" in load
             ],
             c.label(display["x"] + display["w"] / 2, display["y"] + display["depth"] / 2, "screen", 8, fill="#dcecff"),
             c.label(monument["cx"], monument["cy"] - 0.6, "clock", 8, fill="#d7dde4"),

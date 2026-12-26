@@ -102,7 +102,7 @@ hold the belt loop, a motor under the court, a small MCU, and a driver.
 | Cycle under the road | 82 × 46 mm outer, 15 mm corner radius | 208 mm GT2 belt follows this ring around small flanged corner idler bearings (6 mm OD) + one 20T drive pulley on the back straight |
 | Court under the monument | about 68 × 32 mm | Open cavity; 36 mm pancake motor sits centered near `(91, 52.1)` driving the back straight belt |
 | Bare 2.0 inch glass | about 51 × 36 × 2.5 mm | Hangs on the front; FPC exits a short edge and folds into the plinth. `layout.toml` frame is 4.0 mm thick |
-| Bare 0.96 inch glass | about 24 × 13.5 × 1.6 mm | Sits flush in LW (`28 × 26 × 30 mm`), FPC routes straight down through LW into the plinth |
+| Bare 0.96 inch glass | about 13.5 × 24 × 1.6 mm (portrait) | Sits flush in LW (`28 × 26 × 30 mm`), FPC routes straight down through LW into the plinth |
 | 36 mm NEMA 14 pancake | about 36 mm diameter, 20 mm body | Fits 40 mm height (~35.5 mm total stack with isolation, 20T pulley, bogie, and road deck) |
 | Base PCB (factory PCBA) | custom flat board in the plinth floor/pockets | Holds ESP32-S3, TMC2209, 5 V buck, backlight drivers, FPC/JST sockets, and building-underlight LEDs with zero hand soldering |
 | Apron | 16 mm tall | Keep electronics in the 40 mm plinth |

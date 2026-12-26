@@ -44,9 +44,21 @@ class FrontDrawing:
             c.rect(0, plinth["h"], terrace_end, rise, "#343a42", "#8a8175"),
             *[c.rect(load["x"], plinth["h"] + rise, load["w"], load["h"], "#d8c7a2", "#3a2f22") for load in loads],
             *[
-                c.rect(load["x"] + load["lantern_inset_x"], plinth["h"] + rise + load["lantern_inset_z"], load["lantern_w"], load["lantern_h"], "#2aa8b0", "#9eefe8")
+                c.rect(load["x"] + load["display_inset_x"], plinth["h"] + rise + load["display_inset_z"], load["display_w"], load["display_h"], "#3a3834", "#c8c2b4")
                 for load in loads
-                if "lantern_w" in load
+                if "display_w" in load
+            ],
+            *[
+                c.rect(
+                    load["x"] + load["display_inset_x"] + (load["display_w"] - load["screen_w"]) / 2,
+                    plinth["h"] + rise + load["display_inset_z"] + (load["display_h"] - load["screen_h"]) / 2,
+                    load["screen_w"],
+                    load["screen_h"],
+                    "#1a4f8a",
+                    "#7ec8ff",
+                )
+                for load in loads
+                if "display_w" in load
             ],
         ]
         if display["y"] <= apron["y"] + 0.1:
