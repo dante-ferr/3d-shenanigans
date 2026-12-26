@@ -1,0 +1,41 @@
+# System diorama concept pipeline.
+# Run these targets from this directory, or with:
+#   make -C projects/system-diorama <target>
+
+PYTHON ?= python3
+ROOT := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+PIPELINE := $(ROOT)docs/concepts/pipeline
+
+.DEFAULT_GOAL := help
+
+.PHONY: help serve pipeline rebuild plan photos prompts scene
+
+help:
+	@echo "System diorama"
+	@echo
+	@echo "  make serve      Live model and plan at http://127.0.0.1:8765"
+	@echo "  make pipeline   Rebuild drawings, photographs, and artist prompts"
+	@echo "  make plan       Rebuild plan.svg and front.svg from layout.toml"
+	@echo "  make photos     Photograph the sketch model"
+	@echo "  make prompts    Write artist prompts"
+	@echo "  make scene      Print the current 3D scene as JSON"
+	@echo
+	@echo "Stop the live server when you finish."
+
+serve:
+	$(PYTHON) $(PIPELINE)/serve.py
+
+pipeline rebuild:
+	$(PYTHON) $(PIPELINE)/run_pipeline.py
+
+plan:
+	$(PYTHON) $(PIPELINE)/make_plan.py
+
+photos:
+	$(PYTHON) $(PIPELINE)/photograph.py
+
+prompts:
+	$(PYTHON) $(PIPELINE)/artist_prompt.py
+
+scene:
+	@cd $(ROOT)cad && $(PYTHON) model.py

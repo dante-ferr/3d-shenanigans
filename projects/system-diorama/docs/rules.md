@@ -81,7 +81,7 @@ Status: proposals unless marked locked. Placement lives in
 - Each restyle uses the previous sketch of that view as the style reference
 - The artist chooses colors, roofs, windows, doors, and other fine detail
 - The photograph colors are labels for the artist, not the finished palette
-- Live view: `python3 docs/concepts/pipeline/serve.py`
+- Live view: `make serve` from `projects/system-diorama`
 - The live server keeps `plan.svg` and `front.svg` matched to `layout.toml`
 - Stop the live server when you finish
 - After a layout or sidewalk change, rebuild the plan and photographs,

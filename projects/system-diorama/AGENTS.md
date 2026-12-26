@@ -19,11 +19,11 @@ masses only. Its colors are identification labels. The artist chooses the
 finished colors and fine detail. Restyle each view from the previous sketch
 so the finish stays the same.
 
-Rebuild concept views with `python3 docs/concepts/pipeline/run_pipeline.py`.
-Serve the live model with `python3 docs/concepts/pipeline/serve.py`.
-That server also keeps `docs/concepts/current/drawings/plan.svg` current.
-Stop the server when you finish. The artist restyles a sketch photograph.
-Do not invent a new layout in the sketch.
+From this project folder, rebuild concept views with `make pipeline`.
+Serve the live model with `make serve`. That server also keeps
+`docs/concepts/current/drawings/plan.svg` current. Stop the server when
+you finish. Run `make help` for the other targets. The artist restyles a
+sketch photograph. Do not invent a new layout in the sketch.
 
 Sidewalks wrap both exit junctions and stop at the road edge. After a
 layout or sidewalk change, rebuild the plan and photographs, then check

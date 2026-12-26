@@ -35,13 +35,14 @@ are older than those photographs.
 ## Rebuild
 
 ```bash
-python3 docs/concepts/pipeline/run_pipeline.py
+make pipeline
 ```
 
-This rebuilds the plan, the color-coded photographs, and the artist prompts.
-It copies the current sketches to `style/style-*.png` first, so the next
-restyle can keep the same finish. The plan and front drawings also rebuild on
-their own while the live server is running.
+Run this from `projects/system-diorama`. It rebuilds the plan, the color-coded
+photographs, and the artist prompts. It copies the current sketches to
+`style/style-*.png` first, so the next restyle can keep the same finish. The
+plan and front drawings also rebuild on their own while the live server is
+running.
 
 The artist restyles each photograph from the matching prompt and style
 reference. See [artist.md](artist.md).
@@ -49,10 +50,11 @@ reference. See [artist.md](artist.md).
 ## Live view
 
 ```bash
-python3 docs/concepts/pipeline/serve.py
+make serve
 ```
 
 Open `http://127.0.0.1:8765`. The page reloads the model and the plan when
-`layout.toml` changes. Stop the server when you finish.
+`layout.toml` changes. Stop the server when you finish. Run these commands
+from `projects/system-diorama`.
 
 Handoff notes: [../status.md](../status.md).

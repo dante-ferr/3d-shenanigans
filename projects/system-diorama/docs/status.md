@@ -68,12 +68,13 @@ where the photograph changed.
 Run these from `projects/system-diorama`.
 
 ```bash
-python3 docs/concepts/pipeline/make_plan.py
-python3 docs/concepts/pipeline/run_pipeline.py
-python3 docs/concepts/pipeline/serve.py
+make plan
+make pipeline
+make serve
 ```
 
-`run_pipeline.py` rebuilds the drawings, photographs, and prompts. It
+`make help` lists the other targets: `photos`, `prompts`, and `scene`.
+`make pipeline` rebuilds the drawings, photographs, and prompts. It
 copies the current sketches into `style/` first.
 
 The live server listens on `http://127.0.0.1:8765`. Stop it when you
@@ -96,4 +97,4 @@ model.
 - Keep both exit junctions wrapped with sidewalk
 - Treat sketch colors as identification labels
 - Leave `docs/concepts/archive/` untracked
-- Stop `serve.py` when you finish
+- Stop `make serve` when you finish
