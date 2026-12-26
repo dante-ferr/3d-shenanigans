@@ -14,7 +14,7 @@ Status: proposals unless marked locked. Placement lives in
 - Desk diorama of this machine
 - Footprint 150 × 80 mm
 - Sculpture first. Hide motor, belt, board, and cables in the plinth
-- Visible live parts: display, vintage car, lighting
+- Visible live parts: display, load lantern, clock, vintage car, lighting
 - Motion as quiet as the design allows
 
 ## City
@@ -23,6 +23,7 @@ Status: proposals unless marked locked. Placement lives in
 - Two city exits that join the cycle: left, and front-right
 - Small vintage car, about 12 × 6 mm, follows the focused workspace
 - The plan marks the road point where the car stops for each workspace
+- Each stop is centered on its road: the building center along the road matches the car-stop mark
 - 2 mm sidewalks run around every road
 - Sidewalks stop at the road edge. They do not cross a road
 - Sidewalks wrap both exit junctions. Do not leave a gap where an exit
@@ -35,8 +36,9 @@ Status: proposals unless marked locked. Placement lives in
   sidewalks
 - The tower is square and slightly thicker than its arch
 - Stop 9 sits at the inner bottom-left of the court
-- Stop 10 keeps a 2 mm gap from the display building, so a roof can sit on stop 10
-- The left column, including the display, stop 10, parking, and the other
+- Stop 10 keeps a 2 mm gap from the load pair, so a roof can sit on stop 10
+- The back-left civic mass is two touching parallelepipeds, LW and LE
+- The left column, including the load pair, stop 10, parking, and the other
   left masses, sits on a raised terrace
 - The left city road and its sidewalks ramp from that terrace down to the cycle
 - The ramp is the road and sidewalk surfaces themselves
@@ -54,20 +56,29 @@ Status: proposals unless marked locked. Placement lives in
 - Stops 2 and 5 are larger than the neighboring stops
 - The sketch 3D model shows only the position and size of the large masses
 - A scenery house sits left of stop 8
+- A small scenery house sits behind stop 1 and touches its back wall
+- A scenery house touches the right wall of stop 7
+- Stop 4 sits farther right, with a scenery house between it and the road
+- A scenery house touches the south face of stop 5
 - A horizontal scenery mass touches the left wall of stop 2
 - Two scenery masses sit near the back inner road, above stop 9. They touch
   each other and have different shapes
 - Secondary buildings carry short plan labels
 - The court center is a monument whose four classical columns carry one
   ornamented canopy
+- A small analog clock sits on the front of that canopy
 - Stop 8 and its arch sit far enough right that the arch left edge clears
   stop 9's left edge
 
-## Display and power
+## Display, load, clock, and power
 
+- Plinth height 40 mm
 - 2.0 inch IPS, ST7789, 240 × 320, full color, 60 Hz
 - Prefer 8-bit parallel for 60 fps
-- Display building at the back-left. Screen faces the long front side
+- Screen sits landscape, projecting from the front plinth wall, tilted 30° back from vertical
+- A plain frame surrounds the screen. The artist decides the finished trim
+- Load pair at the back-left. The lantern on LW shows memory or smoothed load
+- Clock on the monument canopy faces the long front side
 - USB for data. Dedicated 5 V is allowed
 - Desktop port: USB Type-A on the Gigabyte B550M AORUS ELITE
 - Notebook: USB-C
@@ -76,6 +87,7 @@ Status: proposals unless marked locked. Placement lives in
 
 - `layout.toml` is the placement source
 - `cad/model.py` is the only 3D source
+- Plan and front drawings read `layout.toml` and the poses in `cad/model.py`
 - The pipeline photographs three color-coded angles, then the artist restyles
   those photos
 - Each restyle uses the previous sketch of that view as the style reference

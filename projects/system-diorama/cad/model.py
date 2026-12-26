@@ -21,13 +21,16 @@ WALK = (0.78, 0.70, 0.52)
 ROAD = (0.22, 0.24, 0.28)
 COURT = (0.42, 0.52, 0.40)
 PARK = (0.46, 0.32, 0.58)
-DISPLAY = (0.72, 0.58, 0.38)
+LOAD = (0.72, 0.58, 0.38)
+LANTERN = (0.22, 0.72, 0.78)
 SCREEN = (0.18, 0.42, 0.78)
+FRAME = (0.30, 0.28, 0.26)
 STOP = (0.82, 0.74, 0.56)
 FILLER = (0.62, 0.70, 0.58)
 TOWER = (0.28, 0.58, 0.62)
 ARCH = (0.86, 0.68, 0.22)
 MONUMENT = (0.82, 0.38, 0.46)
+CLOCK = (0.92, 0.86, 0.62)
 CAR = (0.90, 0.88, 0.82)
 LAMP = (0.92, 0.78, 0.22)
 MASS = STOP
@@ -283,6 +286,147 @@ def walk_z(layout: dict, x: float) -> float:
     if x <= end:
         return z0 + terrace["rise"] + curb
     return z0 + curb
+
+
+def display_pose(layout: dict) -> dict:
+    """Landscape panel projecting from the front plinth wall, tilted back from vertical."""
+    plinth = layout["plinth"]
+    display = layout["display"]
+    tilt = math.radians(display["tilt_deg"])
+    border = display["frame_border"]
+    module_w = display["module_w"]
+    module_h = display["module_h"]
+    frame_w = module_w + 2 * border
+    frame_h = module_h + 2 * border
+    frame_rise = frame_h * math.cos(tilt)
+    frame_depth = frame_h * math.sin(tilt)
+    x = display["x"]
+    z = (plinth["h"] - frame_rise) / 2
+    # Top of the frame meets the plinth face. The bottom projects forward.
+    frame_y = -frame_depth
+    module_y = frame_y + border * math.sin(tilt)
+    module_z = z + border * math.cos(tilt)
+    screen_dx = (module_w - display["screen_w"]) / 2
+    screen_dh = (module_h - display["screen_h"]) / 2
+    outer_y = -display["frame_thickness"] * math.cos(tilt)
+    outer_z = display["frame_thickness"] * math.sin(tilt)
+    return {
+        "x": x,
+        "y": frame_y,
+        "z": z,
+        "w": frame_w,
+        "h": frame_h,
+        "rise": frame_rise,
+        "depth": frame_depth,
+        "tilt": tilt,
+        "thickness": display["frame_thickness"],
+        "border": border,
+        "module_x": x + border,
+        "module_y": module_y,
+        "module_z": module_z,
+        "module_w": module_w,
+        "module_h": module_h,
+        "screen_x": x + border + screen_dx,
+        "screen_y": module_y + screen_dh * math.sin(tilt) + outer_y,
+        "screen_z": module_z + screen_dh * math.cos(tilt) + outer_z,
+        "screen_w": display["screen_w"],
+        "screen_h": display["screen_h"],
+        "screen_rise": display["screen_h"] * math.cos(tilt),
+        "screen_depth": display["screen_h"] * math.sin(tilt),
+        "screen_thickness": display["thickness"],
+    }
+
+
+def monument_pose(layout: dict) -> dict:
+    monument = layout["monument"]
+    court_z = layout["plinth"]["h"] + layout["meta"]["curb_mm"]
+    roof_z = court_z + 1.2 + monument["column_h"]
+    roof_w = monument["span_x"] + 2 * monument["column_r"] + 2.4
+    roof_d = monument["span_y"] + 2 * monument["column_r"] + 2.4
+    clock_w = monument["clock_w"]
+    clock_h = monument["clock_h"]
+    clock_d = monument["clock_d"]
+    return {
+        "court_z": court_z,
+        "roof_z": roof_z,
+        "roof_w": roof_w,
+        "roof_d": roof_d,
+        "roof_x": monument["cx"] - roof_w / 2,
+        "roof_y": monument["cy"] - roof_d / 2,
+        "clock_x": monument["cx"] - clock_w / 2,
+        "clock_y": monument["cy"] - roof_d / 2 - clock_d,
+        "clock_z": roof_z + (monument["roof_h"] - clock_h) / 2,
+        "clock_w": clock_w,
+        "clock_h": clock_h,
+        "clock_d": clock_d,
+        "top": roof_z + monument["roof_h"],
+    }
+
+
+def panel_mesh(
+    x: float,
+    y: float,
+    z: float,
+    w: float,
+    h: float,
+    tilt: float,
+    thickness: float,
+    color,
+) -> dict:
+    """Thin panel. ``h`` runs up the face. ``tilt`` is lean back from vertical."""
+    dy = h * math.sin(tilt)
+    dz = h * math.cos(tilt)
+    ny = -thickness * math.cos(tilt)
+    nz = thickness * math.sin(tilt)
+    verts = [
+        [x, y, z],
+        [x + w, y, z],
+        [x + w, y + dy, z + dz],
+        [x, y + dy, z + dz],
+        [x, y + ny, z + nz],
+        [x + w, y + ny, z + nz],
+        [x + w, y + dy + ny, z + dz + nz],
+        [x, y + dy + ny, z + dz + nz],
+    ]
+    faces = [
+        [0, 1, 2, 3],
+        [4, 7, 6, 5],
+        [0, 4, 5, 1],
+        [1, 5, 6, 2],
+        [2, 6, 7, 3],
+        [3, 7, 4, 0],
+    ]
+    return mesh(verts, faces, color)
+
+
+def add_plinth(parts: list[dict], layout: dict) -> None:
+    plinth = layout["plinth"]
+    pose = display_pose(layout)
+    parts.append(box(plinth["x"], plinth["y"], 0, plinth["w"], plinth["d"], plinth["h"], PLINTH))
+    parts.append(
+        panel_mesh(
+            pose["x"],
+            pose["y"],
+            pose["z"],
+            pose["w"],
+            pose["h"],
+            pose["tilt"],
+            pose["thickness"],
+            FRAME,
+        )
+    )
+    parts.append(
+        panel_mesh(
+            pose["screen_x"],
+            pose["screen_y"],
+            pose["screen_z"],
+            pose["screen_w"],
+            pose["screen_h"],
+            pose["tilt"],
+            pose["screen_thickness"],
+            SCREEN,
+        )
+    )
 
 
 def road_z(layout: dict, x: float) -> float:
@@ -569,7 +713,7 @@ def fill_junction_sidewalks(
 def build_parts(layout: dict) -> list[dict]:
     plinth = layout["plinth"]
     road = layout["road"]
-    display = layout["display"]
+    loads = layout["load"]
     monument = layout["monument"]
     car = layout["car"]
     z0 = plinth["h"]
@@ -604,18 +748,21 @@ def build_parts(layout: dict) -> list[dict]:
     inner_r = road["right"] - road["width"]
     inner_f = road["front"] + road["width"]
     inner_b = road["back"] - road["width"]
-    parts: list[dict] = [
-        box(plinth["x"], plinth["y"], 0, plinth["w"], plinth["d"], plinth["h"], PLINTH),
-        box(0, 0, z0, ramp_start, left_exit["y"] - sidewalk, rise + curb, WALK),
-        box(0, left_exit["y"] + left_exit["d"] + sidewalk, z0, ramp_start, plinth["d"] - (left_exit["y"] + left_exit["d"] + sidewalk), rise + curb, WALK),
-        box(ramp_start, 0, z0, ramp_run, left_exit["y"] - sidewalk, rise + curb, WALK),
-        box(ramp_start, left_exit["y"] + left_exit["d"] + sidewalk, z0, ramp_run, plinth["d"] - (left_exit["y"] + left_exit["d"] + sidewalk), rise + curb, WALK),
-        box(terrace_end, 0, z0, right_exit["x"] - sidewalk - terrace_end, road["front"] - sidewalk, curb, WALK),
-        box(right_exit["x"] + right_exit["w"] + sidewalk, 0, z0, plinth["w"] - (right_exit["x"] + right_exit["w"] + sidewalk), road["front"] - sidewalk, curb, WALK),
-        box(terrace_end, road["back"] + sidewalk, z0, plinth["w"] - terrace_end, plinth["d"] - (road["back"] + sidewalk), curb, WALK),
-        box(road["right"] + sidewalk, road["front"] - sidewalk, z0, plinth["w"] - (road["right"] + sidewalk), road["back"] - road["front"] + 2 * sidewalk, curb, WALK),
-        box(layout["terrace"]["x"], layout["terrace"]["y"], terrace_walk, layout["terrace"]["w"], layout["terrace"]["d"], 0.4, WALK),
-    ]
+    parts: list[dict] = []
+    add_plinth(parts, layout)
+    parts.extend(
+        [
+            box(0, 0, z0, ramp_start, left_exit["y"] - sidewalk, rise + curb, WALK),
+            box(0, left_exit["y"] + left_exit["d"] + sidewalk, z0, ramp_start, plinth["d"] - (left_exit["y"] + left_exit["d"] + sidewalk), rise + curb, WALK),
+            box(ramp_start, 0, z0, ramp_run, left_exit["y"] - sidewalk, rise + curb, WALK),
+            box(ramp_start, left_exit["y"] + left_exit["d"] + sidewalk, z0, ramp_run, plinth["d"] - (left_exit["y"] + left_exit["d"] + sidewalk), rise + curb, WALK),
+            box(terrace_end, 0, z0, right_exit["x"] - sidewalk - terrace_end, road["front"] - sidewalk, curb, WALK),
+            box(right_exit["x"] + right_exit["w"] + sidewalk, 0, z0, plinth["w"] - (right_exit["x"] + right_exit["w"] + sidewalk), road["front"] - sidewalk, curb, WALK),
+            box(terrace_end, road["back"] + sidewalk, z0, plinth["w"] - terrace_end, plinth["d"] - (road["back"] + sidewalk), curb, WALK),
+            box(road["right"] + sidewalk, road["front"] - sidewalk, z0, plinth["w"] - (road["right"] + sidewalk), road["back"] - road["front"] + 2 * sidewalk, curb, WALK),
+            box(layout["terrace"]["x"], layout["terrace"]["y"], terrace_walk, layout["terrace"]["w"], layout["terrace"]["d"], 0.4, WALK),
+        ]
+    )
     add_court(parts, road, sidewalk, z0, curb, COURT)
     add_corner_pockets(
         parts,
@@ -675,29 +822,30 @@ def build_parts(layout: dict) -> list[dict]:
 
     mx = monument["cx"] - monument["platform_w"] / 2
     my = monument["cy"] - monument["platform_d"] / 2
-    court_z = walk
+    pose = monument_pose(layout)
+    court_z = pose["court_z"]
     parts.append(box(mx, my, court_z, monument["platform_w"], monument["platform_d"], 1.2, MONUMENT))
     for dx in (-monument["span_x"] / 2, monument["span_x"] / 2):
         for dy in (-monument["span_y"] / 2, monument["span_y"] / 2):
             parts.append(cyl(monument["cx"] + dx, monument["cy"] + dy, court_z + 1.2, monument["column_r"], monument["column_h"], MONUMENT))
-    roof_z = court_z + 1.2 + monument["column_h"]
-    roof_w = monument["span_x"] + 2 * monument["column_r"] + 2.4
-    roof_d = monument["span_y"] + 2 * monument["column_r"] + 2.4
-    parts.append(box(monument["cx"] - roof_w / 2, monument["cy"] - roof_d / 2, roof_z, roof_w, roof_d, monument["roof_h"], MONUMENT))
+    parts.append(box(pose["roof_x"], pose["roof_y"], pose["roof_z"], pose["roof_w"], pose["roof_d"], monument["roof_h"], MONUMENT))
+    parts.append(box(pose["clock_x"], pose["clock_y"], pose["clock_z"], pose["clock_w"], pose["clock_d"], pose["clock_h"], CLOCK))
 
-    display_z = walk_z(layout, display["x"] + display["w"] / 2)
-    parts.append(box(display["x"], display["y"], display_z, display["w"], display["d"], display["h"], DISPLAY))
-    parts.append(
-        box(
-            display["x"] + display["screen_inset_x"],
-            display["y"] - 0.2,
-            display_z + display["screen_inset_z"],
-            display["screen_w"],
-            0.25,
-            display["screen_h"],
-            SCREEN,
-        )
-    )
+    for load in loads:
+        load_z = walk_z(layout, load["x"] + load["w"] / 2)
+        parts.append(box(load["x"], load["y"], load_z, load["w"], load["d"], load["h"], LOAD))
+        if "lantern_w" in load:
+            parts.append(
+                box(
+                    load["x"] + load["lantern_inset_x"],
+                    load["y"] - 0.2,
+                    load_z + load["lantern_inset_z"],
+                    load["lantern_w"],
+                    0.25,
+                    load["lantern_h"],
+                    LANTERN,
+                )
+            )
     for filler in layout["filler"]:
         color = TOWER if filler.get("kind") == "tower" else FILLER
         parts.append(

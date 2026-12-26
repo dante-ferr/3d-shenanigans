@@ -27,9 +27,9 @@ def cameras(layout: dict) -> dict[str, tuple[str, str, str]]:
     cx = plinth["w"] / 2
     cy = plinth["d"] / 2
     return {
-        "photo-front-right": ("p", f"{cx:.1f},{cy:.1f},40,58,0,28,340", "1600,1000"),
-        "photo-front-left": ("p", f"{cx:.1f},{cy:.1f},40,58,0,-28,340", "1600,1000"),
-        "photo-front": ("p", f"{cx:.1f},{cy:.1f},38,78,0,0,360", "1600,900"),
+        "photo-front-right": ("p", f"{cx:.1f},{cy - 8:.1f},48,58,0,28,420", "1600,1000"),
+        "photo-front-left": ("p", f"{cx:.1f},{cy - 8:.1f},48,58,0,-28,420", "1600,1000"),
+        "photo-front": ("p", f"{cx:.1f},{cy - 10:.1f},46,78,0,0,440", "1600,1000"),
     }
 
 

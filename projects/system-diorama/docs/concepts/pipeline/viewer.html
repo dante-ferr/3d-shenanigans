@@ -31,9 +31,9 @@
       toggle.textContent = showPlan ? "Show 3D" : "Show plan";
     });
     let parts = [];
-    let yaw = 0.7, pitch = 0.55, dist = 260;
+    let yaw = 0.7, pitch = 0.55, dist = 300;
     let dragging = false, lastX = 0, lastY = 0, rev = "";
-    let buffers = null;
+    let buffers = null, refreshing = false;
 
     function resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -48,8 +48,8 @@
     window.addEventListener("pointerup", () => { dragging = false; });
     window.addEventListener("pointermove", (e) => {
       if (!dragging) return;
-      yaw += (e.clientX - lastX) * 0.008;
-      pitch = Math.min(1.3, Math.max(0.12, pitch + (e.clientY - lastY) * 0.008));
+      yaw -= (e.clientX - lastX) * 0.008;
+      pitch = Math.min(1.3, Math.max(0.12, pitch - (e.clientY - lastY) * 0.008));
       lastX = e.clientX; lastY = e.clientY;
     });
     canvas.addEventListener("wheel", (e) => {
@@ -312,7 +312,7 @@
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST);
       gl.useProgram(program);
-      const cx = 75, cy = 40, cz = 28;
+      const cx = 75, cy = 32, cz = 40;
       const eye = [
         cx + dist * Math.cos(pitch) * Math.sin(yaw),
         cy - dist * Math.cos(pitch) * Math.cos(yaw),
@@ -335,12 +335,24 @@
     }
 
     async function refresh() {
-      const next = await fetch("/rev").then((r) => r.text());
-      if (next !== rev) {
-        rev = next;
-        parts = (await fetch("/scene.json").then((r) => r.json())).parts;
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const revResponse = await fetch("/rev");
+        if (!revResponse.ok) return;
+        const next = await revResponse.text();
+        if (next === rev) return;
+        const sceneResponse = await fetch("/scene.json");
+        if (!sceneResponse.ok) return;
+        const nextParts = (await sceneResponse.json()).parts;
+        parts = nextParts;
         if (gl) upload(buildMesh(parts));
         plan.src = "/plan.svg?rev=" + encodeURIComponent(next);
+        rev = next;
+      } catch (err) {
+        return;
+      } finally {
+        refreshing = false;
       }
     }
     setInterval(refresh, 400);

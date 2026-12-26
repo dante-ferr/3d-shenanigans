@@ -10,6 +10,7 @@ The diorama uses a clean baroque language with subtle cyber elements.
 - The sketch 3D model is a position and size reference only
 - The artist places roofs, windows, doors, and other fine detail
 - Four classical columns carrying one ornamented baroque canopy
+- A small clock on the front of that canopy
 - No filigree. Detail must print on a 0.4 mm nozzle
 
 ## Color

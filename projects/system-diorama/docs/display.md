@@ -1,27 +1,31 @@
 # Display
 
-Status: proposal.
+Status: accepted, except the bus choice.
 
 ## Requirements
 
 - Full RGB color, with no palette lock
 - At least 60 Hz panel refresh
-- Readable as a building wall on the long front side
-- Fits a left-hand civic building on a 150 × 80 mm plinth
+- Readable from the desk, on the long front side
+- Fits the front wall of a 150 × 80 × 40 mm plinth
 
-## Recommendation
+## Panel
 
 Use a **2.0 inch IPS** panel with an **ST7789** controller:
 
-- Resolution: 240 × 320
+- Resolution: 240 × 320, shown landscape as 320 × 240
 - Color: 262K, RGB565 or RGB666
-- Active area: 30.60 × 40.80 mm
-- Typical module: about 36 × 51 mm
+- Active area: 40.80 × 30.60 mm
+- Typical module: about 51 × 36 mm
 - Backlight: about 40–80 mA
+- Mount: projecting from the front plinth wall, tilted 30° back from vertical
+- Frame: 2 mm massing border. The artist decides the finished trim.
+- Placement: frame at x 47.5 mm, derived pose in `cad/model.py`
 
-A 1.3 inch panel is small for a face and for later driver modes. A 2.0 inch
-portrait panel reads as a window or a civic screen. The left building should
-grow to about 44 mm wide and 62 mm tall.
+A civic screen on a back-left building made that building much taller than
+the street. The plinth mount keeps the city scale and puts the panel where
+you look from the chair. The panel projects from the wall. It is not carved
+into the box.
 
 ## 60 Hz
 
@@ -38,7 +42,7 @@ only if later tests show the chosen board can sustain 60 fps with DMA.
 ## Power
 
 A 2.0 inch backlight is modest. The tighter limit is the combination of
-backlight, MCU, motor peaks, and LEDs on a USB port.
+backlight, MCU, motor peaks, load lantern, clock, and LEDs on a USB port.
 
 - Keep USB for data.
 - Add a dedicated 5 V input if the measured peak approaches the port budget.

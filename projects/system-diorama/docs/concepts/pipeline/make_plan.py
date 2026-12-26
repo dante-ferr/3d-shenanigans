@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import sys
 import tomllib
 from pathlib import Path
 
@@ -11,12 +12,21 @@ MARGIN = 56
 CONCEPTS = Path(__file__).resolve().parents[1]
 ROOT = CONCEPTS.parents[1]
 LAYOUT = ROOT / "layout.toml"
+MODEL = ROOT / "cad" / "model.py"
 OUT = CONCEPTS / "current" / "drawings"
+sys.path.insert(0, str(ROOT / "cad"))
+import model  # noqa: E402
 
 
 def load_layout() -> dict:
     with LAYOUT.open("rb") as fh:
         return tomllib.load(fh)
+
+
+def write_atomic(path: Path, text: str) -> None:
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text)
+    tmp.replace(path)
 
 
 def sx(x: float) -> float:
@@ -132,16 +142,19 @@ def plan_svg(layout: dict) -> str:
     plinth = layout["plinth"]
     depth = plinth["d"]
     road = layout["road"]
-    display = layout["display"]
+    display = model.display_pose(layout)
+    loads = layout["load"]
     terrace = layout["terrace"]
     monument = layout["monument"]
+    clock = model.monument_pose(layout)
     car = layout["car"]
     inner_l = road["left"] + road["width"]
     inner_r = road["right"] - road["width"]
     inner_f = road["front"] + road["width"]
     inner_b = road["back"] - road["width"]
     w = MARGIN * 2 + plinth["w"] * SCALE
-    h = MARGIN * 2 + depth * SCALE + 28
+    extra_front = max(12.0, -model.display_pose(layout)["y"] + 8.0)
+    h = MARGIN * 2 + (depth + extra_front) * SCALE + 28
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" '
         f'viewBox="0 0 {w} {h}">',
@@ -298,17 +311,36 @@ def plan_svg(layout: dict) -> str:
             "#c9a227",
             1.2,
         ),
-        rect(display["x"], display["y"], display["w"], display["d"], depth, "#d8c7a2", "#3a2f22", 1.4),
+        *[
+            rect(load["x"], load["y"], load["w"], load["d"], depth, "#d8c7a2", "#3a2f22", 1.4)
+            for load in loads
+        ],
+        *[
+            rect(
+                load["x"] + load["lantern_inset_x"],
+                load["y"],
+                load["lantern_w"],
+                2.2,
+                depth,
+                "#2aa8b0",
+                "#9eefe8",
+                1,
+            )
+            for load in loads
+            if "lantern_w" in load
+        ],
+        rect(display["x"], display["y"], display["w"], display["depth"], depth, "#3a3834", "#c8c2b4", 1.2),
         rect(
-            display["x"] + display["screen_inset_x"],
-            display["y"],
+            display["screen_x"],
+            display["y"] + display["border"] * 0.5,
             display["screen_w"],
-            2.2,
+            display["screen_depth"],
             depth,
             "#1a4f8a",
             "#7ec8ff",
             1,
         ),
+        rect(clock["clock_x"], clock["clock_y"], clock["clock_w"], clock["clock_d"], depth, "#ead9a0", "#6d5610", 1),
     ]
     for filler in layout["filler"]:
         fill = "#b7c4b8" if filler.get("kind") == "tower" else "#c5b89a"
@@ -347,21 +379,36 @@ def plan_svg(layout: dict) -> str:
     car_y = car["cy"] - car["d"] / 2
     parts += [
         rect(car_x, car_y, car["w"], car["d"], depth, "#efe6d2", "#333", 1),
-        label(display["x"] + display["w"] / 2, display["y"] + display["d"] / 2, depth, "DISPLAY", 10, fill="#3a2f22"),
-        label(
-            display["x"] + display["screen_inset_x"] + display["screen_w"] / 2,
-            display["y"] + 1.4,
-            depth,
-            "screen",
-            9,
-            fill="#dcecff",
-        ),
-        label(monument["cx"], monument["cy"] - 0.6, depth, "columns", 8, fill="#d7dde4"),
+        *[
+            label(
+                load["x"] + load["w"] / 2,
+                load["y"] + load["d"] / 2,
+                depth,
+                load.get("label", "LOAD"),
+                10,
+                fill="#3a2f22",
+            )
+            for load in loads
+        ],
+        *[
+            label(
+                load["x"] + load["lantern_inset_x"] + load["lantern_w"] / 2,
+                load["y"] + 1.4,
+                depth,
+                "meter",
+                8,
+                fill="#d7fffb",
+            )
+            for load in loads
+            if "lantern_w" in load
+        ],
+        label(display["x"] + display["w"] / 2, display["y"] + display["depth"] / 2, depth, "screen", 8, fill="#dcecff"),
+        label(monument["cx"], monument["cy"] - 0.6, depth, "clock", 8, fill="#d7dde4"),
         label(car["cx"], car["cy"] - 0.4, depth, "car", 9, fill="#222"),
-        dim_h(0, plinth["w"], -4.5, depth, "150 mm"),
+        dim_h(0, plinth["w"], display["y"] - 4.0, depth, "150 mm"),
         dim_v(-4.5, 0, depth, depth, "80 mm"),
         f'<text x="{w / 2:.1f}" y="{h - 16}" font-size="13" text-anchor="middle" '
-        f'fill="#222" font-family="sans-serif">Plan r10, 8 px = 1 mm. Front is at the bottom. '
+        f'fill="#222" font-family="sans-serif">Plan r12, 8 px = 1 mm. Front is at the bottom. '
         f'Top-left is the back-left corner. Rings mark car stops.</text>',
         "</svg>",
     ]
@@ -372,10 +419,11 @@ def front_svg(layout: dict) -> str:
     scale = 8
     margin = 56
     plinth = layout["plinth"]
-    display = layout["display"]
+    display = model.display_pose(layout)
+    loads = layout["load"]
     rise = layout["left_terrace"]["rise"]
     terrace_end = layout["left_terrace"]["x"] + layout["left_terrace"]["w"]
-    height_mm = plinth["h"] + rise + display["h"]
+    height_mm = plinth["h"] + rise + max(load["h"] for load in loads)
     w = margin * 2 + plinth["w"] * scale
     h = margin * 2 + height_mm * scale + 24
 
@@ -396,12 +444,28 @@ def front_svg(layout: dict) -> str:
         '<rect width="100%" height="100%" fill="#f4f0e6"/>',
         frect(0, 0, plinth["w"], plinth["h"], "#2c3138", "#111"),
         frect(0, plinth["h"], terrace_end, rise, "#343a42", "#8a8175"),
-        frect(display["x"], plinth["h"] + rise, display["w"], display["h"], "#d8c7a2", "#3a2f22"),
+        *[
+            frect(load["x"], plinth["h"] + rise, load["w"], load["h"], "#d8c7a2", "#3a2f22")
+            for load in loads
+        ],
+        *[
+            frect(
+                load["x"] + load["lantern_inset_x"],
+                plinth["h"] + rise + load["lantern_inset_z"],
+                load["lantern_w"],
+                load["lantern_h"],
+                "#2aa8b0",
+                "#9eefe8",
+            )
+            for load in loads
+            if "lantern_w" in load
+        ],
+        frect(display["x"], display["z"], display["w"], display["rise"], "#3a3834", "#c8c2b4"),
         frect(
-            display["x"] + display["screen_inset_x"],
-            plinth["h"] + rise + display["screen_inset_z"],
+            display["screen_x"],
+            display["screen_z"],
             display["screen_w"],
-            display["screen_h"],
+            display["screen_rise"],
             "#1a4f8a",
             "#7ec8ff",
         ),
@@ -416,11 +480,11 @@ def front_svg(layout: dict) -> str:
             z = plinth["h"] + (rise if filler["x"] + filler["w"] / 2 <= terrace_end else 0)
             parts.append(frect(filler["x"], z, filler["w"], filler["h"], fill))
     parts += [
-        f'<text x="{fx(display["x"] + display["w"] / 2):.1f}" y="{fz(plinth["h"] + rise + 40):.1f}" '
-        f'font-size="11" text-anchor="middle" fill="#dcecff" font-family="sans-serif">30.6 x 40.8</text>',
+        f'<text x="{fx(display["x"] + display["w"] / 2):.1f}" y="{fz(display["z"] + display["rise"] / 2):.1f}" '
+        f'font-size="11" text-anchor="middle" fill="#dcecff" font-family="sans-serif">40.8 x 30.6, 30 deg</text>',
         f'<text x="{w / 2:.1f}" y="{h - 14}" font-size="13" text-anchor="middle" '
-        f'fill="#222" font-family="sans-serif">Front elevation. Display sits at the back-left, '
-        f'so it reads behind the front stops.</text>',
+        f'fill="#222" font-family="sans-serif">Front elevation. The framed screen projects from the plinth. '
+        f'The load pair reads behind the front stops.</text>',
         "</svg>",
     ]
     return "\n".join(parts)
@@ -431,13 +495,13 @@ def write_drawings(layout: dict | None = None) -> tuple[Path, Path]:
     OUT.mkdir(parents=True, exist_ok=True)
     plan = OUT / "plan.svg"
     front = OUT / "front.svg"
-    plan.write_text(plan_svg(layout))
-    front.write_text(front_svg(layout))
+    write_atomic(plan, plan_svg(layout))
+    write_atomic(front, front_svg(layout))
     return plan, front
 
 
 def drawings_stale() -> bool:
-    sources = (LAYOUT, Path(__file__).resolve())
+    sources = (LAYOUT, MODEL, Path(__file__).resolve())
     newest = max(path.stat().st_mtime_ns for path in sources)
     for name in ("plan.svg", "front.svg"):
         path = OUT / name

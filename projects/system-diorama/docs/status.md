@@ -8,12 +8,17 @@ Status of every item below: proposal, unless a rule is marked locked.
 
 ## What is current
 
-- The plinth is 150 × 80 × 24 mm.
+- The plinth is 150 × 80 × 40 mm.
 - The cycle is a rounded rectangle from x 50–132 and y 16–62.
 - Ten workspace stops sit on that cycle. Two exits join it: left, and
   front-right.
-- The display building sits at the back-left. Stop 10 keeps a 2 mm gap
-  from that building.
+- The display sits landscape, projecting from the front plinth wall, tilted 30°, with a plain frame.
+- The load pair sits at the back-left: LW and LE. LE is 16 mm tall. Stop 10
+  keeps a 4 mm gap from LE.
+- Stop 8 sits at x 59–71. Stop 4 sits at x 141–149, with W4 between it and
+  the road. Secondary houses B1, E7, and S5 sit behind stop 1, right of
+  stop 7, and south of stop 5.
+- The monument canopy carries a small clock on its front face.
 - Stop 10's car mark sits at its right, at y 44.
 - Sidewalks are 2 mm wide. They stop at the road edge. They wrap both
   exit junctions. They do not cross a road.
@@ -28,7 +33,7 @@ Status of every item below: proposal, unless a rule is marked locked.
 | --- | --- |
 | Placement and sizes | `layout.toml` |
 | 3D masses | `cad/model.py` |
-| Plan and front drawings | `docs/concepts/pipeline/make_plan.py` |
+| Plan and front drawings | `docs/concepts/pipeline/make_plan.py`, using poses from `cad/model.py` |
 | Photographs | `docs/concepts/pipeline/photograph.py` |
 | Artist prompts | `docs/concepts/pipeline/artist_prompt.py` |
 | Live view | `docs/concepts/pipeline/serve.py` |
@@ -88,6 +93,8 @@ model.
 - Dedicated 5 V connector type
 - Filament and paint colors
 - Slicer settings
+- Whether the LW lantern becomes a small configurable display
+- Lower front apron, left-shifted display, ramped front-right road, apron buildings, and the fourth apron feature
 
 ## Constraints
 

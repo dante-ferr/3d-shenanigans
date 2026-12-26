@@ -22,13 +22,16 @@ Identification colors in the photograph. These are labels, not the finished pale
 - dark blue-gray: roads
 - green: court
 - purple: parking lot
-- warm brown: display building
+- warm brown: load pair
+- cyan: load lantern
 - blue: blank screen
+- dark gray: screen frame
 - sand: numbered workspace stops
 - pale green: secondary houses
 - teal: tower
 - gold: arch lintels
 - rose: monument
+- cream: clock
 - off-white: car
 - yellow: lamps
 """.strip()
@@ -48,7 +51,8 @@ def element_list(layout: dict) -> str:
     parking = layout["parking"][0]
     return "\n".join(
         [
-            "- Display building at the back-left, with a blank blue screen on the long front face. Keep the gap between stop 10 and the display.",
+            "- Load pair at the back-left: LW and LE, two touching masses of different size. LW has a cyan lantern on the long front face. Keep the gap between stop 10 and the pair.",
+            "- Blank blue screen projecting from the front plinth wall, landscape, tilted toward the viewer. A plain frame surrounds the screen. The artist decides the finished trim.",
             f"- Numbered workspace stops: {stops}. Keep each footprint and height.",
             f"- Secondary masses: {fillers}.",
             "- Tower: the teal square mass. It is slightly thicker than its arch.",
@@ -56,7 +60,7 @@ def element_list(layout: dict) -> str:
             "- Arch 3-to-tower: gold lintel connecting stop 3 and the tower. Same rule: sidewalks stay clear.",
             f"- Parking: one purple row of {parking['stalls']} stalls west of stop 10, on the raised terrace.",
             f"- Lamps: {lamps} yellow posts on sidewalks, never on buildings.",
-            "- Monument: the rose platform, four columns, and canopy in the court.",
+            "- Monument: the rose platform, four columns, and canopy in the court. A cream clock sits on the front of the canopy.",
             "- Car: one small vintage car on the back road.",
             "- Roads stay lower than the sidewalks. Keep the rounded cycle and both city exits. Sidewalks wrap both exit junctions and stop at the road edge.",
         ]
@@ -94,6 +98,14 @@ def prompt_for(view: str, layout: dict) -> str:
             "- Subtle cyber grooves and dim lights",
             "",
             "Give the restyle character. Keep the layout.",
+            "",
+            "## Style",
+            "",
+            "Use a diorama art direction with hierarchical scale. Keep the car, screen,",
+            "clock, load lantern, and lamps large enough to read at desk distance.",
+            "Compress secondary footprints. Exaggerate doors, windows, rooflines, and",
+            "trim. Prefer bold silhouettes, clear massing, and readable surface rhythm",
+            "over literal metric micro-detail. Keep the city compact and scannable.",
             "",
         ]
     )

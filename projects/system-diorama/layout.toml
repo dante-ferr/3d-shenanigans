@@ -18,9 +18,9 @@ x = 0
 y = 0
 w = 150
 d = 80
-h = 24
+h = 40
 
-# Raised left column: display, stop 10, parking, and the other left masses.
+# Raised left column: load pair, stop 10, parking, and the other left masses.
 # The left city road and its sidewalks climb from the cycle, starting at
 # stop 10's right side. The cycle stays clear.
 [left_terrace]
@@ -31,17 +31,46 @@ d = 80
 rise = 6
 ramp_run = 8
 
+# 2.0 inch panel, landscape, projecting from the front plinth wall.
+# tilt_deg is the lean back from vertical, so the face tips toward the viewer.
+# The frame is a plain massing border. The artist decides the finished trim.
 [display]
 name = "display"
+face = "plinth-front"
+orientation = "landscape"
+x = 47.5
+screen_w = 40.80
+screen_h = 30.60
+module_w = 51
+module_h = 36
+tilt_deg = 30
+thickness = 1.2
+frame_border = 2.0
+frame_thickness = 2.4
+
+# Back-left civic pair. Two parallelepipeds replace the single chunky hall.
+# The west mass keeps the lantern until a small display is accepted.
+[[load]]
+name = "load-west"
+label = "LW"
 x = 2
 y = 52
-w = 44
+w = 28
 d = 26
-h = 62
-screen_w = 30.60
-screen_h = 40.80
-screen_inset_x = 6.70
-screen_inset_z = 12.00
+h = 30
+lantern_w = 6
+lantern_h = 16
+lantern_inset_x = 11
+lantern_inset_z = 7
+
+[[load]]
+name = "load-east"
+label = "LE"
+x = 30
+y = 54
+w = 16
+d = 24
+h = 16
 
 [road]
 width = 7
@@ -68,6 +97,9 @@ column_h = 14
 span_x = 18
 span_y = 10
 roof_h = 4.2
+clock_w = 10
+clock_h = 10
+clock_d = 1.6
 
 [car]
 w = 12
@@ -123,7 +155,7 @@ cy = 58.5
 
 [[stop]]
 id = 4
-x = 134
+x = 141
 y = 46
 w = 8
 d = 16
@@ -163,12 +195,12 @@ cy = 19.5
 
 [[stop]]
 id = 8
-x = 56
+x = 59
 y = 1
 w = 12
 d = 13
 h = 15
-cx = 62.0
+cx = 65.0
 cy = 19.5
 
 [[stop]]
@@ -211,6 +243,17 @@ w = 6
 d = 5
 h = 8
 
+# Small mass behind stop 1, touching its back wall.
+[[filler]]
+name = "behind-1"
+label = "B1"
+kind = "house"
+x = 58
+y = 74
+w = 10
+d = 5
+h = 12
+
 # Left of stop 8, clear of the front road sidewalk.
 [[filler]]
 name = "front-west-of-8"
@@ -239,7 +282,7 @@ name = "court-north-of-9"
 label = "N9"
 kind = "house"
 x = 59
-y = 46
+y = 42
 w = 11
 d = 7
 h = 11
@@ -253,6 +296,39 @@ y = 43
 w = 7
 d = 10
 h = 10
+
+# Touches the right wall of stop 7. Back edge meets the sidewalk.
+[[filler]]
+name = "east-of-7"
+label = "E7"
+kind = "house"
+x = 95
+y = 5
+w = 6
+d = 9
+h = 11
+
+# Between stop 4 and the right cycle road. Touches stop 4.
+[[filler]]
+name = "west-of-4"
+label = "W4"
+kind = "house"
+x = 134
+y = 50
+w = 7
+d = 8
+h = 11
+
+# Annex touching the south face of stop 5.
+[[filler]]
+name = "south-of-5"
+label = "S5"
+kind = "house"
+x = 134
+y = 16
+w = 8
+d = 10
+h = 11
 
 [[filler]]
 name = "tower"
@@ -298,7 +374,7 @@ h = 10
 name = "8-to-9"
 from = "8"
 to = "9"
-x = 62
+x = 65
 y = 14
 w = 6
 d = 11

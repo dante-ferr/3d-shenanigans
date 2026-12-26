@@ -17,6 +17,9 @@ PIPELINE = Path(__file__).resolve().parent
 ROOT = PIPELINE.parents[2]
 CURRENT = PIPELINE.parent / "current"
 DRAWINGS = CURRENT / "drawings"
+MODEL_PATH = ROOT / "cad" / "model.py"
+PLAN_PATH = PIPELINE / "make_plan.py"
+LAYOUT_PATH = ROOT / "layout.toml"
 sys.path.insert(0, str(ROOT / "cad"))
 sys.path.insert(0, str(PIPELINE))
 import make_plan  # noqa: E402
@@ -24,6 +27,75 @@ import model  # noqa: E402
 
 HOST = "127.0.0.1"
 PORT = 8765
+
+_lock = threading.Lock()
+_model_mtime = MODEL_PATH.stat().st_mtime_ns
+_plan_mtime = PLAN_PATH.stat().st_mtime_ns
+_last_model_source = MODEL_PATH.read_text()
+_last_plan_source = PLAN_PATH.read_text()
+_last_scene = json.dumps(model.scene()).encode()
+_last_rev = ""
+_last_error = ""
+
+
+def log_skip(exc: BaseException) -> None:
+    global _last_error
+    message = f"{type(exc).__name__}: {exc}"
+    if message != _last_error:
+        print(f"live reload skipped: {message}", flush=True)
+        _last_error = message
+
+
+def clear_skip() -> None:
+    global _last_error
+    _last_error = ""
+
+
+def _mtime(path: Path) -> int | None:
+    try:
+        return path.stat().st_mtime_ns
+    except OSError:
+        return None
+
+
+def _restore_module(module_name: str, path: Path, source: str):
+    module = sys.modules[module_name]
+    exec(compile(source, str(path), "exec"), module.__dict__)
+    return module
+
+
+def reload_sources() -> None:
+    """Reload model.py and make_plan.py when they change. Keep the last good copy."""
+    global model, make_plan, _model_mtime, _plan_mtime
+    global _last_model_source, _last_plan_source
+
+    model_mtime = _mtime(MODEL_PATH)
+    if model_mtime is not None and model_mtime != _model_mtime:
+        source = MODEL_PATH.read_text()
+        compile(source, str(MODEL_PATH), "exec")
+        try:
+            model = importlib.reload(model)
+        except Exception:
+            model = _restore_module("model", MODEL_PATH, _last_model_source)
+            make_plan.model = model
+            raise
+        make_plan.model = model
+        _last_model_source = source
+        _model_mtime = model_mtime
+
+    plan_mtime = _mtime(PLAN_PATH)
+    if plan_mtime is not None and plan_mtime != _plan_mtime:
+        source = PLAN_PATH.read_text()
+        compile(source, str(PLAN_PATH), "exec")
+        try:
+            make_plan = importlib.reload(make_plan)
+        except Exception:
+            make_plan = _restore_module("make_plan", PLAN_PATH, _last_plan_source)
+            make_plan.model = model
+            raise
+        make_plan.model = model
+        _last_plan_source = source
+        _plan_mtime = plan_mtime
 
 
 def refresh_drawings() -> None:
@@ -35,18 +107,55 @@ def refresh_drawings() -> None:
             continue
         if png.exists() and png.stat().st_mtime_ns >= svg.stat().st_mtime_ns:
             continue
+        tmp = png.with_name(png.name + ".tmp")
         try:
-            subprocess.run(["rsvg-convert", "-o", str(png), str(svg)], check=True)
-        except (FileNotFoundError, subprocess.CalledProcessError):
+            subprocess.run(["rsvg-convert", "-o", str(tmp), str(svg)], check=True)
+            tmp.replace(png)
+        except (FileNotFoundError, subprocess.CalledProcessError, OSError):
+            if tmp.exists():
+                tmp.unlink()
             return
+
+
+def current_scene() -> bytes:
+    global _last_scene
+    reload_sources()
+    _last_scene = json.dumps(model.scene()).encode()
+    clear_skip()
+    return _last_scene
+
+
+def current_rev() -> str:
+    global _last_rev
+    reload_sources()
+    refresh_drawings()
+    stamps = []
+    for source in (
+        LAYOUT_PATH,
+        MODEL_PATH,
+        PIPELINE / "viewer.html",
+        PLAN_PATH,
+        DRAWINGS / "plan.svg",
+    ):
+        mtime = _mtime(source)
+        if mtime is None:
+            if _last_rev:
+                return _last_rev
+            raise FileNotFoundError(source)
+        stamps.append(str(mtime))
+    _last_rev = "-".join(stamps)
+    clear_skip()
+    return _last_rev
 
 
 def watch_drawings() -> None:
     while True:
         try:
-            refresh_drawings()
-        except OSError:
-            pass
+            with _lock:
+                reload_sources()
+                refresh_drawings()
+        except Exception as exc:
+            log_skip(exc)
         time.sleep(0.4)
 
 
@@ -62,43 +171,69 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def send_unavailable(self) -> None:
+        self.send_error(503, "Live model is reloading")
+
     def do_GET(self) -> None:
         path = urlparse(self.path).path
-        if path in ("/", "/index.html"):
-            self.send_bytes((PIPELINE / "viewer.html").read_bytes(), "text/html; charset=utf-8")
-            return
-        if path == "/scene.json":
-            importlib.reload(model)
-            self.send_bytes(json.dumps(model.scene()).encode(), "application/json")
-            return
-        if path in ("/plan.svg", "/front.svg", "/plan.png", "/front.png"):
-            refresh_drawings()
-            drawing = DRAWINGS / path.lstrip("/")
-            if not drawing.exists():
-                self.send_error(404)
+        try:
+            if path in ("/", "/index.html"):
+                self.send_bytes((PIPELINE / "viewer.html").read_bytes(), "text/html; charset=utf-8")
                 return
-            content_type = "image/svg+xml" if drawing.suffix == ".svg" else "image/png"
-            self.send_bytes(drawing.read_bytes(), content_type)
-            return
-        if path == "/rev":
-            refresh_drawings()
-            stamp = "-".join(
-                str(source.stat().st_mtime_ns)
-                for source in (
-                    ROOT / "layout.toml",
-                    ROOT / "cad" / "model.py",
-                    PIPELINE / "viewer.html",
-                    PIPELINE / "make_plan.py",
-                    DRAWINGS / "plan.svg",
-                )
-            )
-            self.send_bytes(stamp.encode(), "text/plain")
-            return
-        self.send_error(404)
+            if path == "/scene.json":
+                with _lock:
+                    try:
+                        body = current_scene()
+                    except Exception as exc:
+                        log_skip(exc)
+                        self.send_unavailable()
+                        return
+                self.send_bytes(body, "application/json")
+                return
+            if path in ("/plan.svg", "/front.svg", "/plan.png", "/front.png"):
+                with _lock:
+                    try:
+                        reload_sources()
+                        refresh_drawings()
+                    except Exception as exc:
+                        log_skip(exc)
+                    drawing = DRAWINGS / path.lstrip("/")
+                    if not drawing.exists():
+                        self.send_error(404)
+                        return
+                    body = drawing.read_bytes()
+                content_type = "image/svg+xml" if drawing.suffix == ".svg" else "image/png"
+                self.send_bytes(body, content_type)
+                return
+            if path == "/rev":
+                with _lock:
+                    try:
+                        stamp = current_rev()
+                    except Exception as exc:
+                        log_skip(exc)
+                        if not _last_rev:
+                            self.send_unavailable()
+                            return
+                        stamp = _last_rev
+                self.send_bytes(stamp.encode(), "text/plain")
+                return
+            self.send_error(404)
+        except Exception as exc:
+            log_skip(exc)
+            if not self.wfile.closed:
+                try:
+                    self.send_unavailable()
+                except Exception:
+                    pass
 
 
 def main() -> None:
-    refresh_drawings()
+    try:
+        with _lock:
+            refresh_drawings()
+            current_rev()
+    except Exception as exc:
+        log_skip(exc)
     threading.Thread(target=watch_drawings, daemon=True).start()
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     print(f"http://{HOST}:{PORT}", flush=True)

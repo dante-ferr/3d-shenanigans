@@ -23,9 +23,10 @@ Older views sit in a local `archive/` folder. Git ignores that folder.
 | [current/prompts/artist-front.md](current/prompts/artist-front.md) | Artist prompt, front |
 
 `cad/model.py` is the only 3D source. Photographs and the live viewer both
-read that model. `layout.toml` is the only placement source. The live server
-rewrites `current/drawings/plan.svg` and `current/drawings/front.svg` from
-that file.
+read that model. `layout.toml` is the only placement source. The plan and
+front drawings read that file and the poses in `cad/model.py`. The live
+server rewrites `current/drawings/plan.svg` and `current/drawings/front.svg`
+from those sources.
 
 The plan draws sidewalks first, then roads. The roads carve the openings,
 and the leftover sidewalk wraps each exit junction. Current drawings,
