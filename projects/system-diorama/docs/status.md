@@ -39,6 +39,7 @@ Status of every item below: proposal, unless a rule is marked locked.
 | Photographs | `docs/concepts/pipeline/photograph.py` |
 | Artist prompts | `docs/concepts/pipeline/artist_prompt.py` |
 | Live view | `docs/concepts/pipeline/serve.py` |
+| Hardware proposals | `docs/hardware.md` |
 
 Do not keep a second hand-edited mesh or a second plan.
 
@@ -96,6 +97,9 @@ model.
 - Filament and paint colors
 - Slicer settings
 - Whether the LW lantern becomes a small configurable display
+- Hardware proposals in [hardware.md](hardware.md): MCU, bare display glass, one-way magnetic car drive, motor size, and clock face
+- Corner rule for the 12 mm car on the 6.5 mm centerline radius
+- Hollow plinth packing for the motor, belt, board, and cables
 
 ## Constraints
 

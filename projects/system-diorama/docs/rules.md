@@ -95,6 +95,8 @@ Status: proposals unless marked locked. Placement lives in
 - USB for data. Dedicated 5 V is allowed
 - Desktop port: USB Type-A on the Gigabyte B550M AORUS ELITE
 - Notebook: USB-C
+- Hardware suggestions stay proposals in [hardware.md](hardware.md) until
+  they are accepted
 
 ## Images
 

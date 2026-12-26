@@ -40,6 +40,10 @@ has to write pixels fast enough for 60 fps animation.
 Choose a 2.0 inch IPS module that exposes the **8-bit parallel** bus. Use SPI
 only if later tests show the chosen board can sustain 60 fps with DMA.
 
+Prefer bare glass with an FPC into the plinth. A breakout board with pin
+headers is too thick for the tilted frame. That module choice is still a
+proposal. See [hardware.md](hardware.md).
+
 ## Power
 
 A 2.0 inch backlight is modest. The tighter limit is the combination of

@@ -13,6 +13,8 @@ the vintage car, and the lighting.
 
 Follow [layout.toml](layout.toml) for placement and sizes.
 Follow [docs/rules.md](docs/rules.md) and [docs/theme.md](docs/theme.md).
+Hardware suggestions live in [docs/hardware.md](docs/hardware.md). They stay
+proposals until they are accepted.
 `cad/model.py` is the only 3D source. Plan and front drawings read that same
 layout and the poses in `cad/model.py`.
 Keep surfaces printable on a 0.4 mm nozzle. The sketch 3D model shows large

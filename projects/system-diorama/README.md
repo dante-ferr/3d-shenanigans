@@ -39,6 +39,11 @@ These are proposals until they are written down as accepted.
 | Lighting | A few dim addressable LEDs in windows, lamps, and optional headlights |
 | Hosts | Notebook over USB-C; desktop Gigabyte B550M AORUS ELITE over USB Type-A |
 | Display bus | 8-bit parallel for 60 fps |
+| Display module | Bare 2.0 inch glass with an FPC into the plinth. A header breakout is too thick for the tilted frame |
+| MCU | ESP32-S3 module on a small custom board, with enough GPIO for 8-bit parallel, the drive, and the lights |
+| Car drive | Hidden belt or chain, tangent bogie, and two-magnet coupling. The car circulates one way so the nose stays forward |
+| Car motor | NEMA 8 or a 20 mm pancake, with a silent stepper driver |
+| Clock mechanism | Painted analog face. Show the time on the main display. A real movement does not fit the 10 mm face |
 | Small load display | Replace the LW lantern with a small SPI IPS panel. Bare 0.96 inch or 1.3 inch glass can fit LW if the PCB stays inside the mass |
 
 ## Open questions
@@ -47,6 +52,8 @@ These are proposals until they are written down as accepted.
 - Whether the 2.0 inch module is SPI-only or 8-bit parallel
 - Dedicated 5 V connector type
 - Filament and paint colors
+- Corner rule for the 12 mm car on the 6.5 mm centerline radius
+- Hollow plinth packing for the motor, belt, board, and cables
 
 ## Layout
 
@@ -65,6 +72,7 @@ Rules: [docs/rules.md](docs/rules.md).
 Theme: [docs/theme.md](docs/theme.md).
 Concept views: [docs/concepts](docs/concepts/README.md).
 Display notes: [docs/display.md](docs/display.md).
+Hardware proposals: [docs/hardware.md](docs/hardware.md).
 Current state and handoff: [docs/status.md](docs/status.md).
 
 `cad/model.py` is the only 3D source. From this folder, rebuild photographs
