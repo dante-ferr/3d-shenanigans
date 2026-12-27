@@ -725,6 +725,10 @@ def _axis_aligned_strip_mounts(
         tx1 = min(lx + tw / 2.0, 46.5)
         ty0 = max(ly - td / 2.0, 4.2)
         ty1 = min(ly + td / 2.0, 75.8)
+        # Keep stop-10's terrace LED pocket south of the stop-10/LE staircase alley
+        # so the stepped recess cannot punch through the 1.4 mm deck floor.
+        if tx0 < 48.05 and tx1 > 38.95 and ty1 > 50.45 and ty0 < 54.45:
+            ty1 = min(ty1, 50.45)
         extra_cuts.append(scad_box(tx0, ty0, z_deck_bot - 0.4, max(tx1 - tx0, 5.0), max(ty1 - ty0, 5.0), 3.6))
         return boss, extra_cuts
 
@@ -1319,9 +1323,9 @@ def _city_building_specs(L) -> list[BuildingSpec]:
         5: ("hip", "arch", "W", True),
         6: ("gable_x", "rect", "N", True),
         7: ("gable_x", "arch", "N", False),
-        8: ("hip", "rect", "S", True),
+        8: ("hip", "rect", "N", True),
         9: ("mansard", "arch", "W", False),
-        10: ("mansard", "rect", "E", True),
+        10: ("mansard", "rect", "W", True),
     }
     filler_styles: dict[str, tuple[str, str, str | None, bool]] = {
         "T": ("tower", "arch", None, False),
@@ -1587,6 +1591,38 @@ def _build_street_props(L) -> tuple[list[str], list[str]]:
     road_mark_cuts.append(scad_box(125.9, 8.0, z_road - 0.20, 5.20, 0.75, 0.45))
 
     return props, road_mark_cuts
+
+
+def _build_stop10_le_staircase(L) -> tuple[list[str], list[str]]:
+    """Stepped stone staircase in the stop-10 / LE alley on the left terrace.
+
+    Eight 1.125 mm treads × 0.75 mm risers descend east from x=39.0 (z=46.7)
+    to x=48.0 (z=40.7), landing flush on the 2 mm main sidewalk. The recess
+    stays inside y=50.6..54.4 so both building sockets keep a 0.6 mm margin.
+    Cuts stop at z=40.7, leaving the 1.4 mm deck floor (z=39.3..40.7) solid.
+    """
+    z_high = float(L.plinth["h"]) + L.curb + float(L.left_terrace["rise"])  # 46.7
+    z_low = float(L.plinth["h"]) + L.curb  # 40.7
+    x_top, x_bot = 39.0, 48.0
+    y_cut0, y_cut1 = 50.5, 54.5  # 3.8 mm alley plus 0.1 mm cheek overlap; no terrace fins
+    n_steps = 8
+    tread = (x_bot - x_top) / n_steps  # 1.125
+    rise = (z_high - z_low) / n_steps  # 0.75
+    cheek_h = 1.0
+    cuts: list[str] = []
+    parapets: list[str] = []
+    for i in range(n_steps):
+        xa = x_top + i * tread
+        z_step = z_high - (i + 1) * rise
+        cuts.append(
+            scad_color(
+                PLANTER_STONE,
+                scad_box(xa, y_cut0, z_step, tread, y_cut1 - y_cut0, (z_high - z_step) + 0.45),
+            )
+        )
+        parapets.append(scad_color(PLANTER_STONE, scad_box(xa, 50.5, z_step, tread, 0.6, cheek_h)))
+        parapets.append(scad_color(PLANTER_STONE, scad_box(xa, 53.9, z_step, tread, 0.6, cheek_h)))
+    return cuts, parapets
 
 
 def _build_plaza_circuit_traces(L) -> list[str]:
@@ -1906,13 +1942,15 @@ def generate_city_deck_scad() -> str:
     if road_mark_cuts:
         cuts.append(scad_color(ROAD_MARKING, "union() {\n" + "\n".join(road_mark_cuts) + "\n}"))
     cuts.extend(_build_plaza_circuit_traces(L))
+    stair_cuts, stair_parapets = _build_stop10_le_staircase(L)
+    cuts.extend(stair_cuts)
 
     # Ensure screen bay stays 100% open & clean + matching pockets for plinth_base's 2 apron snap-nubs (z=25.0)
     cuts.append(scad_color(PLINTH_CHARCOAL, scad_box(pose["x"] - 0.1, ay0 - 5.0, -5.0, pose["w"] + 0.2, -ay0 + 5.0, 50.0)))
     cuts.append(scad_color(PLINTH_CHARCOAL, scad_box(7.6, 1.10, 24.45, 6.8, 0.55, 1.10)))
     cuts.append(scad_color(PLINTH_CHARCOAL, scad_box(101.6, 1.10, 24.45, 6.8, 0.55, 1.10)))
 
-    post_union.extend([_build_sys_town_plaque(), *street_props])
+    post_union.extend([_build_sys_town_plaque(), *street_props, *stair_parapets])
 
     scad = [
         "// System Diorama - Printable Modular Keyed City Deck + Street Props + Engraved Socket Codes",

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Box, Cpu, Layers, Printer, RefreshCw, Sparkles } from "lucide-react";
 import { HardwarePanel } from "./HardwarePanel";
@@ -8,11 +9,11 @@ import { Scene3DCanvas } from "./Scene3DCanvas";
 import { SimulatorPanel } from "./SimulatorPanel";
 import type { LayoutPayload, ScenePart, ScenePayload } from "@/lib/types";
 
-type Tab = "diorama" | "printable" | "simulator" | "hardware";
+export type Tab = "diorama" | "printable" | "simulator" | "hardware";
 type DioramaSubView = "3d" | "plan" | "front";
 
-export function StudioApp() {
-  const [tab, setTab] = useState<Tab>("diorama");
+export function StudioApp({ initialTab = "diorama" }: { initialTab?: Tab }) {
+  const tab = initialTab;
   const [subView, setSubView] = useState<DioramaSubView>("3d");
   const [layout, setLayout] = useState<LayoutPayload | null>(null);
   const [cityParts, setCityParts] = useState<ScenePart[]>([]);
@@ -88,10 +89,9 @@ export function StudioApp() {
               ["hardware", "Hardware & BOM", Cpu],
             ] as const
           ).map(([id, label, Icon]) => (
-            <button
+            <Link
               key={id}
-              type="button"
-              onClick={() => setTab(id)}
+              href={`/${id}`}
               className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition ${
                 tab === id
                   ? "bg-amber-400 text-slate-950 shadow-sm"
@@ -100,7 +100,7 @@ export function StudioApp() {
             >
               <Icon className="h-3.5 w-3.5" />
               {label}
-            </button>
+            </Link>
           ))}
         </nav>
 

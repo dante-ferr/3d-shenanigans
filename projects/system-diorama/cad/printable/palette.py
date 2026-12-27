@@ -292,6 +292,8 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
     add_rule("kiosk-walls", deck, [24.8, 3.8, z_terr + 0.05], [30.2, 7.6, z_terr + 2.85], KIOSK_WALL)
     add_rule("kiosk-awning", deck, [24.5, 3.5, z_terr + 2.85], [30.5, 7.9, z_terr + 4.6], KIOSK_AWNING)
     add_rule("lw-civic-steps", deck, [6.9, 45.9, z_terr + 0.02], [29.1, 50.1, z_terr + 1.1], PLANTER_STONE)
+    # Stop-10 / LE alley staircase + stepped cheek walls (last-match over sidewalk stone).
+    add_rule("stop10-le-staircase", deck, [38.90, 50.45, z_main - 0.05], [48.05, 54.55, z_terr + 1.15], PLANTER_STONE)
     add_rule("balustrade-terr-front", deck, [19.7, 0.1, z_terr + 0.05], [35.3, 1.7, z_terr + 2.0], PLANTER_STONE)
     add_rule("balustrade-terr-ramp", deck, [46.0, 25.7, z_terr + 0.05], [47.6, 36.8, z_terr + 2.0], PLANTER_STONE)
     add_rule("balustrade-apron-f4", deck, [134.0, -19.9, z_main + 0.05], [149.2, -18.3, z_main + 2.0], PLANTER_STONE)

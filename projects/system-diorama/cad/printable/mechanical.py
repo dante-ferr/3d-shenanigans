@@ -168,12 +168,12 @@ def _generate_bogie_scad() -> str:
     mag_depth = 2.05                                # 2.05 mm deep -> magnet sits flush at z=38.5 for max coupling!
 
     # Outer-only belt backing saddle: stays strictly OUTSIDE belt (y >= 57.88) and clears pulley flange (y <= 58.22 at z=32.7..33.5)
-    # and all 8 corner roller flanges (y <= 57.5) across the entire 360-deg loop!
-    clasp_z0 = hw.BELT_Z0 + 0.8                     # 27.3 (inside 6 mm belt groove z=26.5..32.5)
-    clasp_z1 = hw.BELT_Z0 + hw.BELT_H - 0.3         # 32.2 (strictly below top pulley/roller flanges z=32.7..33.5!)
-    arm_y0 = belt_y + 1.28                          # 58.47 (0.25 mm clear of pulley top flange y_max=58.22!)
-    arm_t = 1.45                                    # 1.45 mm sturdy outer arm (y=58.47..59.92)
-    pad_y0 = belt_y + 0.72                          # 57.91 (contacts smooth outer back of 1.4 mm GT2 belt!)
+    # by a generous 0.55 mm radial margin and clears all 8 corner roller flanges across the entire 360-deg loop!
+    clasp_z0 = hw.BELT_Z0 + 0.8                     # 27.3 (1.0 mm ABOVE bottom pulley flange z=25.5..26.3!)
+    clasp_z1 = hw.BELT_Z0 + hw.BELT_H - 0.3         # 32.2 (0.5 mm BELOW top pulley/roller flanges z=32.7..33.5!)
+    arm_y0 = belt_y + 1.58                          # 58.77 (0.55 mm radial clearance to pulley top flange y_max=58.22!)
+    arm_t = 1.45                                    # 1.45 mm sturdy outer arm (y=58.77..60.22)
+    pad_y0 = belt_y + 0.72                          # 57.91 (contacts smooth outer rubber back of 1.4 mm GT2 belt!)
 
     return f"""// System Diorama - Single-Point Pivoted Tangent Bogie (Outer-Only Belt Saddle, Zero Pulley/Roller Collision)
 $fn = 36;
@@ -705,6 +705,60 @@ def _generate_led_harness_scad() -> str:
             parts.append(scad_box(x0 + sw - lip_t, y0, z_bot + plate_t - 0.05, lip_t, sd, lip_h))
         return "union() {\n" + "\n".join(f"  {p}" for p in parts) + "\n}"
 
+    def _light_baffle_shroud(
+        x0: float,
+        y0: float,
+        sw: float,
+        sd: float,
+        z0: float,
+        *,
+        along_x: bool,
+        inset_north: bool = False,
+        inset_east: bool = False,
+        notch_along: float | None = None,
+    ) -> str:
+        """1.0 mm opaque chimney walls around a group-LED shelf, topping at z=38.05.
+
+        Walls rise straight up (0% extra overhang). 2.2 x 2.0 mm base notches pass the
+        3-wire ribbon toward the adjacent rails. North/east walls inset when the outer
+        ring would hit the city_deck_main registration skirt.
+        """
+        t = 1.0
+        z_top = 38.05
+        h = z_top - z0
+        notch_w = 2.6
+        notch_h = 3.6
+        west_x = x0 - t
+        east_x = (x0 + sw - t) if inset_east else (x0 + sw)
+        south_y = y0 - t
+        north_y = (y0 + sd - t) if inset_north else (y0 + sd)
+        east_outer = east_x + t
+        north_outer = north_y + t
+        walls = [
+            scad_box(west_x, south_y, z0, t, north_outer - south_y, h),
+            scad_box(east_x, south_y, z0, t, north_outer - south_y, h),
+            scad_box(west_x, south_y, z0, east_outer - west_x, t, h),
+            scad_box(west_x, north_y, z0, east_outer - west_x, t, h),
+        ]
+        cuts: list[str] = []
+        if along_x:
+            # Enter/exit along the rail axis (X): notches in the west and east walls.
+            cy = (y0 + sd / 2.0) if notch_along is None else notch_along
+            cuts.append(scad_box(west_x - 0.2, cy - notch_w / 2.0, z0 - 0.05, t + 0.4, notch_w, notch_h + 0.05))
+            cuts.append(scad_box(east_x - 0.2, cy - notch_w / 2.0, z0 - 0.05, t + 0.4, notch_w, notch_h + 0.05))
+        else:
+            # Enter/exit along the rail axis (Y): notches in the south and north walls.
+            cx = (x0 + sw / 2.0) if notch_along is None else notch_along
+            cuts.append(scad_box(cx - notch_w / 2.0, south_y - 0.2, z0 - 0.05, notch_w, t + 0.4, notch_h + 0.05))
+            cuts.append(scad_box(cx - notch_w / 2.0, north_y - 0.2, z0 - 0.05, notch_w, t + 0.4, notch_h + 0.05))
+        return (
+            "difference() {\n  union() {\n"
+            + "\n".join(f"    {w}" for w in walls)
+            + "\n  }\n  union() {\n"
+            + "\n".join(f"    {c}" for c in cuts)
+            + "\n  }\n}"
+        )
+
     def _standing_cradle(
         cx: float, cy: float, sw: float, sd: float, z_floor: float, z_shelf: float, *, along_x: bool = True,
     ) -> str:
@@ -744,9 +798,35 @@ def _generate_led_harness_scad() -> str:
             cy0 = r["y"] + wall_t
             cy1 = r["y"] + r["d"] - wall_t
             channel_cuts.append(scad_box(r["x"] + wall_t, cy0, z_bot + plate_t, ch_w, cy1 - cy0, rail_h + 0.6))
+    shroud_solids: list[str] = []
+    rail_ch_y = HARNESS_RAILS[3]["y"] + wall_t + ch_w / 2.0  # 73.2, north-rail channel center
+    rail_ch_x = HARNESS_RAILS[2]["x"] + wall_t + ch_w / 2.0  # 143.2, east-rail channel center
     for s in HARNESS_SUPPORTS:
         if s["kind"] == "tray":
             perimeter_solids.append(_tray_shelf(s["cx"], s["cy"], s["w"], s["d"], along_x=s["along_x"]))
+            sx0, sy0 = s["cx"] - s["w"] / 2.0, s["cy"] - s["d"] / 2.0
+            # Shrouds sit outside the rail-channel difference so the U-channel cannot punch the chimney.
+            shroud_solids.append(
+                _light_baffle_shroud(
+                    sx0, sy0, s["w"], s["d"], z_bot,
+                    along_x=s["along_x"],
+                    inset_north=(s["idx"] == 16),
+                    inset_east=(s["idx"] == 21),
+                    notch_along=(rail_ch_y if s["idx"] == 16 else rail_ch_x),
+                )
+            )
+
+    # 4 slim zero-rattle bumper posts on the outer rail wall rising to z=39.1 (0.20 mm below city_deck_main underside z=39.3!)
+    # Placed in boss-free, strip-free zones so the harness is locked vertically even when flipped upside down (0% overhang!).
+    bumper_z0 = z_bot + plate_t + rail_h - 0.1
+    bumper_h = 38.05 - bumper_z0
+    for bx_p, by_p, bw_p, bd_p in [
+        (4.6, 26.0, wall_t, 4.0),       # West rail (under open parking lot)
+        (54.0, 4.6, 4.0, wall_t),       # South rail (open sidewalk west of Stop 8)
+        (144.4, 58.0, wall_t, 4.0),     # East rail (between Stop 4 & BR)
+        (96.0, 74.4, 4.0, wall_t),      # North-E rail (between Stop 2 & BM)
+    ]:
+        perimeter_solids.append(scad_box(bx_p, by_p, bumper_z0, bw_p, bd_p, bumper_h))
 
     perimeter_frame = (
         "difference() {\n"
@@ -759,22 +839,59 @@ def _generate_led_harness_scad() -> str:
         "  }"
     )
 
-    # 2. Courtyard Group-LED #13 (N9+E9) Standing Pedestal (drops into plinth floor collar at x=70..73.5, y=44..48!)
+    # 2. Courtyard Group-LED #13 (N9+E9) Standing Pedestal (shelf raised to z=33.9 -> strictly ABOVE corner rollers z<=33.5!)
+    #    Corbel stays strictly inside x >= 62.5 below z=33.9 (clearing back-left roller flange x<=61.6 by 0.9 mm!),
+    #    then flares outward above z=33.9 into a tapered light-baffle chimney up to z=38.05!
     ped = next(s for s in HARNESS_SUPPORTS if s["kind"] == "pedestal")
     px0, py0 = ped["cx"] - ped["w"] / 2.0, ped["cy"] - ped["d"] / 2.0
+    z_ped = 33.9
+    z_top_shroud = 38.05
+    flare = 1.4  # Gentle ~70-deg upward flare (0% overhang!) widening toward N9+E9 at the deck underside
+    t_w = 1.0
+    # Outer & inner frustums for the tapered light-baffle chimney (z_ped .. z_top_shroud)
+    ox0, oy0, ox1, oy1 = px0, py0, px0 + ped["w"], py0 + ped["d"]
+    tx0, ty0, tx1, ty1 = ox0 - flare, oy0 - flare, ox1 + flare, oy1 + flare
+    ix0, iy0, ix1, iy1 = ox0 + t_w, oy0 + t_w, ox1 - t_w, oy1 - t_w
+    itx0, ity0, itx1, ity1 = tx0 + t_w, ty0 + t_w, tx1 - t_w, ty1 - t_w
+    frustum_faces = [
+        [0, 3, 2, 1], [4, 5, 6, 7],
+        [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7],
+    ]
+    outer_frustum = scad_polyhedron(
+        [
+            [ox0, oy0, z_ped], [ox1, oy0, z_ped], [ox1, oy1, z_ped], [ox0, oy1, z_ped],
+            [tx0, ty0, z_top_shroud], [tx1, ty0, z_top_shroud], [tx1, ty1, z_top_shroud], [tx0, ty1, z_top_shroud],
+        ],
+        frustum_faces,
+    )
+    inner_frustum = scad_polyhedron(
+        [
+            [ix0, iy0, z_ped + 1.2], [ix1, iy0, z_ped + 1.2], [ix1, iy1, z_ped + 1.2], [ix0, iy1, z_ped + 1.2],
+            [itx0, ity0, z_top_shroud + 0.5], [itx1, ity0, z_top_shroud + 0.5], [itx1, ity1, z_top_shroud + 0.5], [itx0, ity1, z_top_shroud + 0.5],
+        ],
+        frustum_faces,
+    )
+    tapered_chimney = (
+        f"difference() {{\n"
+        f"    {outer_frustum}\n"
+        f"    union() {{\n"
+        f"      {inner_frustum}\n"
+        f"      {scad_box(ox0 - 1.5, ped['cy'] - 1.3, z_ped + 1.2, 3.0, 2.6, 3.4)}\n"
+        f"      {scad_box(ox1 - 1.5, ped['cy'] - 1.3, z_ped + 1.2, 3.0, 2.6, 3.4)}\n"
+        f"    }}\n"
+        f"  }}"
+    )
     courtyard_pedestal = "union() {\n  " + "\n  ".join([
-        scad_box(ped["col_x"], ped["col_y"], 3.15, ped["col_w"], ped["col_d"], 29.35),
+        scad_box(ped["col_x"], ped["col_y"], 3.15, ped["col_w"], ped["col_d"], z_ped - 3.15 + 0.1),
         scad_polyhedron(
             [
-                [ped["col_x"], ped["col_y"], 24.4], [ped["col_x"], py0 + ped["d"], 24.4],
-                [ped["col_x"], py0 + ped["d"], 32.4], [ped["col_x"], ped["col_y"], 32.4],
-                [px0 + 0.2, ped["col_y"], 32.4], [px0 + 0.2, py0 + ped["d"], 32.4],
+                [ped["col_x"], ped["col_y"], 26.5], [ped["col_x"], py0 + ped["d"], 26.5],
+                [ped["col_x"], py0 + ped["d"], z_ped], [ped["col_x"], ped["col_y"], z_ped],
+                [62.5, ped["col_y"], z_ped], [62.5, py0 + ped["d"], z_ped],
             ],
             [[0, 1, 2, 3], [0, 3, 4], [1, 5, 2], [0, 4, 5, 1], [3, 2, 5, 4]],
         ),
-        scad_box(px0, py0, 32.4, ped["w"], ped["d"], 1.4),
-        scad_box(px0, py0, 33.75, ped["w"], 1.0, 0.8),
-        scad_box(px0, py0 + ped["d"] - 1.0, 33.75, ped["w"], 1.0, 0.8),
+        tapered_chimney,
     ]) + "\n}"
 
     # 3 & 4. Apron-West & Apron-East floor-standing cradles (z_floor=3.2 -> z_shelf=8.6..10.0)
@@ -791,6 +908,8 @@ def _generate_led_harness_scad() -> str:
         f"color([{col[0]:.3f}, {col[1]:.3f}, {col[2]:.3f}]) union() {{",
         "  // 1. Main perimeter open-top wire-routing frame + LED #16 (B1+W2) & LED #21 (S5+RF) shelves",
         f"  {perimeter_frame}",
+        "  // Opaque group-LED light-baffle chimneys (z=38.05, 0.15 mm below socket bosses)",
+        *[f"  {s}" for s in shroud_solids],
         "  // 2. Courtyard LED #13 (N9+E9) floor-standing pedestal (locks into plinth floor collar)",
         f"  {courtyard_pedestal}",
         "  // 3. Apron-West LED #22 (P1+P2+P3) floor-standing cradle",

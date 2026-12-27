@@ -337,6 +337,7 @@ export function PrintablePanel() {
   const [files, setFiles] = useState<PrintableFile[]>([]);
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
   const [exploded, setExploded] = useState(false);
+  const [boxOnly, setBoxOnly] = useState(false);
   const [painted, setPainted] = useState(true);
   const [hoverHighlight, setHoverHighlight] = useState(true);
   const [hoveredPart, setHoveredPart] = useState<string | null>(null);
@@ -442,7 +443,15 @@ export function PrintablePanel() {
     setHoveredPart(next);
   }, []);
 
-  const visibleParts = useMemo(() => parsed.filter((p) => !hidden[p.name]), [parsed, hidden]);
+  const isTopDecoration = (name: string) => {
+    const n = name.toLowerCase();
+    return n.startsWith("bldg_") || n.includes("arch") || n === "car.stl";
+  };
+
+  const visibleParts = useMemo(
+    () => parsed.filter((p) => !hidden[p.name] && (!boxOnly || !isTopDecoration(p.name))),
+    [parsed, hidden, boxOnly],
+  );
 
   const initialPose = useMemo(() => poseFromTarget([75, 34, 38], 0.55, 0.48, 280), []);
 
@@ -621,6 +630,16 @@ export function PrintablePanel() {
             >
               <Paintbrush className="h-3.5 w-3.5" />
               {painted ? "Painted Preview" : "Raw Clay"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setBoxOnly((b) => !b)}
+              className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+                boxOnly ? "border-teal-400 bg-teal-400/20 text-teal-200" : "border-slate-700 bg-slate-900 text-slate-200 hover:border-slate-500"
+              }`}
+              title="Show only the diorama box, decks, harness, and drive mechanism (hide top buildings, arches & car)"
+            >
+              {boxOnly ? "Box Only" : "Box + City"}
             </button>
             <button
               type="button"

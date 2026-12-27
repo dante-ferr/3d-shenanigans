@@ -92,6 +92,56 @@ def cyl_scad(x: float, y: float, z: float, r: float, h: float) -> str:
     return f"translate([{x:.3f}, {y:.3f}, {z:.3f}]) cylinder(r={r:.3f}, h={h:.3f});"
 
 
+PATH_STEP_MM = 1.0
+
+
+def belt_loop_poses(g: dict, step: float = PATH_STEP_MM) -> list[tuple[float, float, float]]:
+    """Belt centerline points (x, y, outward normal in degrees) spaced <= `step` mm around the whole loop."""
+    r = g["r_belt"]
+    cx_l, cx_r, cy_f, cy_b = g["cx_l"], g["cx_r"], g["cy_f"], g["cy_b"]
+    arc_len = r * math.pi / 2.0
+    # Back straight runs -X from the back-right corner, then the loop continues counterclockwise.
+    segments = [
+        ("line", (cx_r, cy_b + r), (cx_l, cy_b + r), 90.0, cx_r - cx_l),
+        ("arc", (cx_l, cy_b), 90.0, 180.0, arc_len),
+        ("line", (cx_l - r, cy_b), (cx_l - r, cy_f), 180.0, cy_b - cy_f),
+        ("arc", (cx_l, cy_f), 180.0, 270.0, arc_len),
+        ("line", (cx_l, cy_f - r), (cx_r, cy_f - r), 270.0, cx_r - cx_l),
+        ("arc", (cx_r, cy_f), 270.0, 360.0, arc_len),
+        ("line", (cx_r + r, cy_f), (cx_r + r, cy_b), 0.0, cy_b - cy_f),
+        ("arc", (cx_r, cy_b), 0.0, 90.0, arc_len),
+    ]
+    poses: list[tuple[float, float, float]] = []
+    for kind, a, b, c, length in segments:
+        n = max(1, math.ceil(length / step))
+        for i in range(n):
+            t = i / n
+            if kind == "line":
+                poses.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, c))
+            else:
+                ang = b + (c - b) * t
+                poses.append((a[0] + r * math.cos(math.radians(ang)), a[1] + r * math.sin(math.radians(ang)), ang))
+    return poses
+
+
+def bogie_path_scad(g: dict, rest_x: float, rest_y: float) -> str:
+    """Union of `bogie.stl` clamped to every sampled belt point, turned to the local belt tangent."""
+    pts = ", ".join(f"[{x:.3f}, {y:.3f}, {a - 90.0:.3f}]" for x, y, a in belt_loop_poses(g))
+    return (
+        f"for (p = [{pts}]) "
+        f"translate([p[0], p[1], 0]) rotate([0, 0, p[2]]) translate([{-rest_x:.3f}, {-rest_y:.3f}, 0]) "
+        f"{imp('bogie.stl')}"
+    )
+
+
+def render_scad(scad: str, out: Path) -> None:
+    src = out.with_suffix(".scad")
+    src.write_text(scad + "\n", encoding="utf-8")
+    proc = subprocess.run(["openscad", "-o", str(out), str(src)], capture_output=True, text=True)
+    if proc.returncode != 0 or not out.exists() or out.stat().st_size == 0:
+        raise RuntimeError(f"OpenSCAD failed to render {out.name}:\n{proc.stderr}")
+
+
 def main() -> int:
     layout = DioramaLayout.from_file()
     hw = HardwareBuilder(layout)
@@ -178,6 +228,7 @@ def main() -> int:
         ("harness_vs_bogie", imp("led_harness.stl"), imp("bogie.stl")),
         ("harness_vs_hall_ky003", imp("led_harness.stl"), hall_env),
         ("harness_vs_pulley", imp("led_harness.stl"), imp("pulley_20t.stl")),
+        ("harness_vs_rollers", imp("led_harness.stl"), imp("corner_rollers.stl")),
         ("harness_vs_uln2003", imp("led_harness.stl"), uln_env),
         ("harness_vs_28byj48", imp("led_harness.stl"), motor_env),
         # Swept bogie collision checks at pulley (x=83.0), Stop 1 / Hall (x=65.0), and corner rollers!
@@ -187,13 +238,34 @@ def main() -> int:
         ("bogie_sweep_vs_rollers", f'translate([{g["guides"][6][0] - car["cx"]:.3f}, 0, 0]) {imp("bogie.stl")}', imp("corner_rollers.stl")),
     ]
 
+    # Full-loop bogie path: every obstacle the clamped bogie can pass while the belt makes one revolution.
+    path_obstacles = [
+        ("plinth", imp("plinth_base.stl")),
+        ("rollers", imp("corner_rollers.stl")),
+        ("pulley", imp("pulley_20t.stl")),
+        ("28byj48", motor_env),
+        ("hall_ky003", hall_env),
+        ("esp32", esp_env),
+        ("uln2003", uln_env),
+        ("breadboard", bb_env),
+        ("front_header", front_hdr_env),
+        ("deck_main", imp("city_deck_main.stl")),
+        ("deck_apron", imp("city_deck_apron.stl")),
+        ("harness", imp("led_harness.stl")),
+    ]
+
     failures = 0
     with tempfile.TemporaryDirectory(prefix="diorama_csg_") as td:
         tmpdir = Path(td)
+        path_stl = tmpdir / "bogie_path.stl"
+        render_scad(bogie_path_scad(g, car["cx"], g["belt_y_b"]), path_stl)
+        path_imp = f'import("{path_stl.as_posix()}", convexity=10);'
+        tests += [(f"bogie_path_vs_{name}", path_imp, obstacle) for name, obstacle in path_obstacles]
+        print(f"Bogie path: {len(belt_loop_poses(g))} poses around the {g['belt_perimeter']:.1f} mm belt loop.")
         for name, a, b in tests:
             ok, tris, vol = check_intersection(name, a, b, tmpdir)
             status = "PASS" if ok else "COLLISION"
-            print(f"[{status:9s}] {name:24s} -> {tris:5d} tris, {vol:8.3f} mm^3")
+            print(f"[{status:9s}] {name:28s} -> {tris:5d} tris, {vol:8.3f} mm^3")
             if not ok:
                 failures += 1
 
