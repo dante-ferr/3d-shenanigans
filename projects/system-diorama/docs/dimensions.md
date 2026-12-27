@@ -29,8 +29,8 @@ back-left corner of the object.
 | Sidewalk | 2 mm around every road, including both exit junctions |
 | Display | Landscape 2.0 inch module, about 51 × 36 mm, projecting from the plinth front, frame at x 22, tilted 30°, with a 2 mm frame border and 4.0 mm frame thickness (2.5 mm glass + backlight) |
 | Screen active area | 40.80 × 30.60 mm |
-| Load west | 28 × 26 × 30 mm at x 2–30, y 52–78 |
-| Load east | 16 × 20 × 12 mm at x 30–46, y 55–75, centered on LW |
+| Load west | 31 × 26 × 34 mm at x 1–32, y 52–78 (houses the 27 × 30 mm portrait 0.96" OLED PCB with 2 mm walls) |
+| Load east | 16 × 20 × 12 mm at x 32–48, y 55–75, centered on LW |
 | Stop 10 | 14 × 12 × 14 mm at x 34–48, y 38–50, 5 mm short of LE. Car mark at x 53.5, y 44 |
 | Stop 9 | 12 × 12 × 16 mm at x 65–77, y 25–37. Car mark at x 53.5, y 31 |
 | Stop 1 | 16 × 10 × 20 mm at x 57–73, y 64–74 |

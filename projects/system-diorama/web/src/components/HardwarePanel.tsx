@@ -12,15 +12,15 @@ interface HardwarePanelProps {
 }
 
 const BOM = [
-  { part: "ESP32 DevKit V1 (pinos soldados)", spec: "55 × 28 mm · Bbacomercio FULL", role: "R$ 40,90" },
-  { part: "28BYJ-48 (5 V) + ULN2003 driver", spec: "28 × 19 mm whisper-quiet 5 V stepper", role: "R$ 20,99 – 26,00" },
-  { part: "Front 2.0\" ST7789 IPS (240×320 SPI)", spec: "51 × 35 mm · pre-soldered 8-pin", role: "R$ 72,00" },
-  { part: "LW 0.96\" OLED (128×64 I2C, Branco)", spec: "30 × 27 mm · ARDUSHOP FULL (4-pin)", role: "R$ 29,90" },
-  { part: "Correia GT2 fechada 200 mm (6 mm)", spec: "100T · pulley & guides 3D-printed (R$ 0)", role: "R$ 19,00" },
-  { part: "Sensor Hall KY-003 (3144)", spec: "Pre-soldered 3-pin · FULL", role: "R$ 23,90" },
-  { part: "Fita LED WS2812B 5 V (1 m, 60 LEDs)", spec: "10 workspace stops + subtle city glow", role: "R$ 31,99 – 45,77" },
+  { part: "ESP32 DevKit V1 (pinos soldados)", spec: "55 × 28 × 13 mm · Bbacomercio FULL", role: "R$ 40,90" },
+  { part: "28BYJ-48 (5 V) + ULN2003 driver", spec: "28 × 19 mm + 8 mm offset shaft + 42 mm ears", role: "R$ 20,99 – 26,00" },
+  { part: "Front 2.0\" ST7789 IPS (240×320 SPI)", spec: "51 × 35 mm · pre-soldered 8-pin rear header", role: "R$ 72,00" },
+  { part: "LW 0.96\" OLED (128×64 I2C, Branco)", spec: "27 × 30 mm PCB inside 31 × 26 × 34 mm LW", role: "R$ 29,90" },
+  { part: "Correia GT2 fechada 200 mm (6 mm)", spec: "100T · pulley & 8 rollers 3D-printed (R$ 0)", role: "R$ 19,00" },
+  { part: "Sensor Hall KY-003 (3144)", spec: "19 × 15 × 6 mm pre-soldered 3-pin · FULL", role: "R$ 23,90" },
+  { part: "LED 5 mm WS2812B Difuso (100 pcs FULL)", spec: "Or THEVIBEZ 50 cm ARGB strip (R$ 34,92 FULL)", role: "R$ 34,92 – 45,77" },
   { part: "Ímãs Neodímio 3×2 mm (50 pcs)", spec: "2 in bogie + 2 in car (N/S locked)", role: "R$ 17,58" },
-  { part: "Mini Protoboard 170 pts + 60 Jumpers", spec: "M-M / M-F / F-F · FULL", role: "R$ 34,60" },
+  { part: "Mini Protoboard 170 pts + 60 Jumpers", spec: "34.5 × 45 mm rotated · M-M/M-F/F-F · FULL", role: "R$ 34,60" },
 ];
 
 export function HardwarePanel({ hardwareParts, clearances }: HardwarePanelProps) {

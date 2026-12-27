@@ -72,26 +72,27 @@ frame_border = 2.0
 frame_thickness = 4.0
 
 # Back-left civic pair. Two parallelepipeds replace the single chunky hall.
-# The west mass carries a portrait bare 0.96 inch SPI IPS load display flush on its front face.
+# The west mass houses a portrait 0.96 inch I2C OLED module (27 x 30 mm PCB)
+# inside 2 mm printable walls, with its active glass flush on the front face.
 [[load]]
 name = "load-west"
 label = "LW"
-x = 2
+x = 1
 y = 52
-w = 28
+w = 31
 d = 26
-h = 30
-display_w = 13.5
-display_h = 24.0
-display_inset_x = 7.25
-display_inset_z = 3.0
-screen_w = 10.8
+h = 34
+display_w = 14.0
+display_h = 25.0
+display_inset_x = 8.5
+display_inset_z = 4.5
+screen_w = 10.9
 screen_h = 21.7
 
 [[load]]
 name = "load-east"
 label = "LE"
-x = 30
+x = 32
 y = 55
 w = 16
 d = 20

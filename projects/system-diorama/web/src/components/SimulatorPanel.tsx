@@ -68,7 +68,7 @@ export function SimulatorPanel({
   }, [layout.stops, loopPts]);
 
   const [demo, setDemo] = useState(false);
-  const [supplyV, setSupplyV] = useState(12.0);
+  const [usbV, setUsbV] = useState(5.0);
   const [hud, setHud] = useState({ moving: false, posMm: 0, hall: false, stepToggle: false });
 
   const cityRef = useRef<HTMLCanvasElement | null>(null);
@@ -287,29 +287,29 @@ export function SimulatorPanel({
 
         ctx.fillStyle = st.moving ? "#fbbf24" : "#34d399";
         ctx.font = "12px monospace";
-        ctx.fillText(st.moving ? "MOTOR: MOVING (TMC2209 StealthChop)" : "MOTOR: PARKED (EN=HIGH, 0 mA)", 16, 218);
+        ctx.fillText(st.moving ? "MOTOR: MOVING (28BYJ-48 + ULN2003)" : "MOTOR: PARKED (COILS OFF, 0 mA)", 16, 218);
       }
 
-      // Draw LW Portrait 0.96" Display
+      // Draw LW Portrait 0.96" OLED (128x64 monochrome white, rotated portrait 64x128)
       const ll = lwLcdRef.current;
       if (ll) {
         const ctx = ll.getContext("2d")!;
-        ctx.fillStyle = "#080d16";
+        ctx.fillStyle = "#05070c";
         ctx.fillRect(0, 0, 80, 160);
         const avg = Math.round((st.cpu + st.ram) / 2);
-        ctx.fillStyle = "#7dd3fc";
+        ctx.fillStyle = "#e2e8f0";
         ctx.font = "bold 10px monospace";
         ctx.fillText("LW LOAD", 12, 16);
-        ctx.fillStyle = "#fff";
+        ctx.fillStyle = "#ffffff";
         ctx.font = "bold 20px monospace";
         ctx.fillText(avg + "%", 18, 42);
-        ctx.strokeStyle = "#334155";
+        ctx.strokeStyle = "#cbd5e1";
         ctx.strokeRect(24, 52, 32, 72);
         const fh = Math.round((68 * avg) / 100);
-        ctx.fillStyle = avg > 80 ? "#f87171" : avg > 50 ? "#fbbf24" : "#38bdf8";
+        ctx.fillStyle = "#f8fafc";
         ctx.fillRect(26, 54 + (68 - fh), 28, fh);
 
-        ctx.strokeStyle = "#34d399";
+        ctx.strokeStyle = "#e2e8f0";
         ctx.beginPath();
         st.loadHist.forEach((v, i) => {
           const x = 6 + (i / (st.loadHist.length - 1)) * 68;
@@ -330,16 +330,15 @@ export function SimulatorPanel({
   const stepCol = hud.moving && hud.stepToggle ? "#fbbf24" : "#334155";
   const hallCol = hud.hall ? "#fde047" : "#475569";
 
-  // Real Ohm's-law / power-rail electrical model (3.3 V LDO -> 5 V Buck -> 12 V Wall Supply)
-  const i3v3Ma = 110 + 60 + 25 + 5 + 2; // ESP32 + 2.0" BL + 0.96" BL + Hall + TMC VIO = 202 mA (max 500 mA LDO)
-  const iLedsMa = 1 * 20 + 9 * 10 + 42 + 6 * 12; // 20 quiescent + 9 ambient stops + 1 bright active stop + 6 lamps = ~224 mA
-  const i5vTotalMa = i3v3Ma + iLedsMa;
-  const iMotorSupplyMa = hud.moving ? Math.round((0.5 * 0.5 * 2.4 + 0.6) / Math.max(supplyV, 4.0) * 1000 * 1.35) : 0;
-  const iBuckInMa = Math.round(((5.0 * (i5vTotalMa / 1000)) / (0.88 * Math.max(supplyV, 4.0))) * 1000);
-  const iSupplyTotalMa = iBuckInMa + iMotorSupplyMa;
-  const vRailDroop = supplyV - (iSupplyTotalMa / 1000) * 0.4; // 0.4 ohm adapter + cable resistance
-  const tmcUvloTripped = vRailDroop < 4.75;
-  const totalWatts = (supplyV * iSupplyTotalMa) / 1000;
+  // Real Ohm's-law single-USB 5 V power-rail model (ESP32 + 28BYJ-48 + ULN2003 + Displays + Dim LEDs)
+  const i3v3Ma = 90 + 45 + 15 + 5; // ESP32 Wi-Fi off + 2.0" ST7789 BL + 0.96" OLED + Hall = 155 mA (max 500 mA LDO)
+  const iLedsMa = 10 + 9 * 6 + 30 + 6 * 6; // Dim ambient 9 stops + bright active stop + 6 lamps = ~130 mA
+  const iMotorMa = hud.moving ? 200 : 0; // 28BYJ-48 (5V) half-step ~200 mA while hopping, 0 mA when parked
+  const iUsbTotalMa = i3v3Ma + iLedsMa + iMotorMa;
+  const vRailDroop = usbV - (iUsbTotalMa / 1000) * 0.45; // ~0.45 ohm USB cable + Micro-USB diode drop
+  const usbBrownout = vRailDroop < 4.35;
+  const usb2LimitWarn = iUsbTotalMa > 500;
+  const totalWatts = (usbV * iUsbTotalMa) / 1000;
 
   return (
     <div className="space-y-4">
@@ -419,9 +418,9 @@ export function SimulatorPanel({
               <div className="font-mono text-sm font-semibold text-amber-300">WS {activeWs}</div>
             </div>
             <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-2.5">
-              <div className="text-[11px] text-slate-400">TMC2209 Motor</div>
+              <div className="text-[11px] text-slate-400">28BYJ-48 Stepper</div>
               <div className="font-mono text-sm font-semibold text-emerald-300">
-                {hud.moving ? "MOVING" : "IDLE (0 mA)"}
+                {hud.moving ? "MOVING (~200 mA)" : "IDLE (0 mA)"}
               </div>
             </div>
             <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-2.5">
@@ -429,9 +428,9 @@ export function SimulatorPanel({
               <div className="font-mono text-sm font-semibold text-slate-200">{hud.posMm.toFixed(1)} mm</div>
             </div>
             <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-2.5">
-              <div className="text-[11px] text-slate-400">Wall Supply Draw</div>
+              <div className="text-[11px] text-slate-400">Single USB 5 V Draw</div>
               <div className="font-mono text-sm font-semibold text-sky-300">
-                {iSupplyTotalMa} mA ({totalWatts.toFixed(2)} W)
+                {iUsbTotalMa} mA ({totalWatts.toFixed(2)} W)
               </div>
             </div>
           </div>
@@ -454,7 +453,7 @@ export function SimulatorPanel({
                   height={160}
                   className="h-[200px] w-[100px] rounded-lg border-2 border-slate-700"
                 />
-                <span className="text-xs text-slate-400">LW 0.96&quot; Portrait (80×160)</span>
+                <span className="text-xs text-slate-400">LW 0.96&quot; OLED Portrait (64×128)</span>
               </div>
             </div>
           </div>
@@ -462,34 +461,34 @@ export function SimulatorPanel({
           <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
             <div className="mb-2 flex items-center justify-between gap-2">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Live Electrical Rail Model (Ohm&apos;s Law + Buck Efficiency)
+                Live Single-USB 5 V Rail Model (Ohm&apos;s Law)
               </h2>
               <label className="flex items-center gap-2 text-xs text-slate-400">
-                Supply
+                USB VBUS
                 <input
                   type="range"
-                  min={4.5}
-                  max={12.0}
-                  step={0.1}
-                  value={supplyV}
-                  onChange={(e) => setSupplyV(Number(e.target.value))}
-                  className="w-20 accent-red-400"
+                  min={4.4}
+                  max={5.25}
+                  step={0.05}
+                  value={usbV}
+                  onChange={(e) => setUsbV(Number(e.target.value))}
+                  className="w-20 accent-sky-400"
                 />
-                <span className="w-11 font-mono text-slate-200">{supplyV.toFixed(1)} V</span>
+                <span className="w-11 font-mono text-slate-200">{usbV.toFixed(2)} V</span>
               </label>
             </div>
             <div className="grid grid-cols-3 gap-2 font-mono text-xs">
-              <div className={`rounded-lg border p-2 ${tmcUvloTripped ? "border-red-500/60 bg-red-950/30" : "border-slate-800 bg-slate-950/70"}`}>
-                <div className="text-[10px] text-slate-400">TMC VM Rail</div>
-                <div className={`font-semibold ${tmcUvloTripped ? "text-red-300" : "text-emerald-300"}`}>
+              <div className={`rounded-lg border p-2 ${usbBrownout ? "border-red-500/60 bg-red-950/30" : "border-slate-800 bg-slate-950/70"}`}>
+                <div className="text-[10px] text-slate-400">5 V VIN Rail</div>
+                <div className={`font-semibold ${usbBrownout ? "text-red-300" : "text-emerald-300"}`}>
                   {vRailDroop.toFixed(2)} V
                 </div>
-                <div className="text-[10px] text-slate-400">{tmcUvloTripped ? "UVLO BROWNOUT!" : `${iMotorSupplyMa} mA motor`}</div>
+                <div className="text-[10px] text-slate-400">{usbBrownout ? "BROWNOUT RISK!" : `${iMotorMa} mA motor`}</div>
               </div>
-              <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-2">
-                <div className="text-[10px] text-slate-400">5 V Buck Rail</div>
-                <div className="font-semibold text-amber-300">{i5vTotalMa} mA</div>
-                <div className="text-[10px] text-slate-400">LEDs {iLedsMa} mA · 88% eff</div>
+              <div className={`rounded-lg border p-2 ${usb2LimitWarn ? "border-amber-500/60 bg-amber-950/30" : "border-slate-800 bg-slate-950/70"}`}>
+                <div className="text-[10px] text-slate-400">USB Budget</div>
+                <div className="font-semibold text-amber-300">{iUsbTotalMa} / 500 mA</div>
+                <div className="text-[10px] text-slate-400">LEDs {iLedsMa} mA (USB 3: 900)</div>
               </div>
               <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-2">
                 <div className="text-[10px] text-slate-400">3.3 V ESP LDO</div>
@@ -502,60 +501,57 @@ export function SimulatorPanel({
 
         <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 lg:col-span-12">
           <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Off-the-Shelf Wiring &amp; Live Pin Signals (Zero Soldering)
+            Budget 5 V Single-USB Wiring &amp; Live Pin Signals
           </h2>
           <svg viewBox="0 0 1120 260" className="w-full">
-            <rect x="10" y="14" width="165" height="92" rx="8" fill="#181f2b" stroke="#475569" />
-            <text x="22" y="36" fill="#e6ebf2" fontSize="13" fontWeight="bold">Back Wall Inputs</text>
-            <text x="22" y="58" fill="#38bdf8" fontSize="11">● USB-C (Host Data)</text>
-            <text x="22" y="78" fill="#f87171" fontSize="11">● 12 V DC Barrel Jack</text>
-            <text x="22" y="96" fill="#94a3b8" fontSize="10">Two cables · Back wall</text>
+            <rect x="10" y="14" width="165" height="92" rx="8" fill="#181f2b" stroke="#38bdf8" />
+            <text x="22" y="36" fill="#e6ebf2" fontSize="13" fontWeight="bold">Back Wall Input</text>
+            <text x="22" y="58" fill="#38bdf8" fontSize="11">● Single Micro-USB</text>
+            <text x="22" y="78" fill="#34d399" fontSize="11">● 5 V Power + Serial</text>
+            <text x="22" y="96" fill="#94a3b8" fontSize="10">1 cable · No 12 V brick</text>
 
-            <rect x="10" y="128" width="165" height="110" rx="8" fill="#132236" stroke="#3b82f6" />
-            <text x="22" y="150" fill="#e6ebf2" fontSize="13" fontWeight="bold">12V → 5V Buck</text>
-            <text x="22" y="172" fill="#f87171" fontSize="11">IN: 12 V (also feeds TMC)</text>
-            <text x="22" y="192" fill="#34d399" fontSize="11">OUT: 5 V (LEDs &amp; logic)</text>
-            <text x="22" y="214" fill="#94a3b8" fontSize="10">Screw terminals (no solder)</text>
+            <rect x="10" y="128" width="165" height="110" rx="8" fill="#1e2430" stroke="#94a3b8" />
+            <text x="22" y="150" fill="#e6ebf2" fontSize="13" fontWeight="bold">Mini 170-pt Board</text>
+            <text x="22" y="172" fill="#f87171" fontSize="11">5 V rail (VIN → ULN/LED)</text>
+            <text x="22" y="192" fill="#38bdf8" fontSize="11">3.3 V rail (Displays/Hall)</text>
+            <text x="22" y="214" fill="#94a3b8" fontSize="10">Common GND splitter</text>
 
             <rect x="245" y="20" width="240" height="218" rx="10" fill="#102b21" stroke="#34d399" strokeWidth="2" />
-            <text x="260" y="44" fill="#e6ebf2" fontSize="14" fontWeight="bold">ESP32-S3 DevKitC-1</text>
+            <text x="260" y="44" fill="#e6ebf2" fontSize="14" fontWeight="bold">ESP32 DevKit V1 (30-pin)</text>
             <text x="260" y="62" fill="#94a3b8" fontSize="11">Pre-soldered headers · Arduino/C++</text>
-            <text x="260" y="90" fill="#38bdf8" fontSize="11">GPIO 8–12 → Front 2.0&quot; ST7789</text>
-            <text x="260" y="110" fill="#7dd3fc" fontSize="11">GPIO 17–18 → LW 0.96&quot; Display</text>
-            <text x="260" y="136" fill={stepCol} fontSize="11" fontWeight="bold">GPIO 4 (STEP) · {hud.moving ? "PULSING" : "LOW"}</text>
-            <text x="260" y="154" fill="#34d399" fontSize="11">GPIO 5 (DIR) · ONE-WAY</text>
-            <text x="260" y="172" fill={enCol} fontSize="11" fontWeight="bold">GPIO 6 (EN) · {hud.moving ? "LOW (ACTIVE)" : "HIGH (0 mA)"}</text>
+            <text x="260" y="90" fill="#38bdf8" fontSize="11">GPIO 18/23/5/16/17 → 2.0&quot; SPI</text>
+            <text x="260" y="110" fill="#e2e8f0" fontSize="11">GPIO 21/22 (I2C) → LW 0.96&quot; OLED</text>
+            <text x="260" y="136" fill={stepCol} fontSize="11" fontWeight="bold">GPIO 25/26/27/32 → ULN2003 IN1–4</text>
+            <text x="260" y="154" fill={enCol} fontSize="11" fontWeight="bold">COILS · {hud.moving ? "HALF-STEPPING" : "RELEASED (0 mA)"}</text>
+            <text x="260" y="172" fill="#34d399" fontSize="11">DIR · ONE-WAY (NOSE FORWARD)</text>
             <text x="260" y="196" fill={hallCol} fontSize="11" fontWeight="bold">GPIO 14 (HALL) · {hud.hall ? "TRIGGERED" : "OPEN"}</text>
-            <text x="260" y="216" fill="#fbbf24" fontSize="11">GPIO 21 (WS2812B) · WS {activeWs} BRIGHT</text>
+            <text x="260" y="216" fill="#fbbf24" fontSize="11">GPIO 13 (WS2812B) · WS {activeWs} BRIGHT</text>
 
             <rect x="560" y="20" width="245" height="106" rx="8" fill="#1c202a" stroke={enCol} strokeWidth="2" />
-            <text x="574" y="42" fill="#e6ebf2" fontSize="13" fontWeight="bold">TMC2209 Carrier + Stepper</text>
-            <text x="574" y="64" fill="#f87171" fontSize="11">VM: 12 V (safe above 4.5 V UVLO)</text>
-            <text x="574" y="84" fill={enCol} fontSize="11">State: {hud.moving ? "StealthChop @ 90 mm/s" : "Disabled when parked"}</text>
-            <text x="574" y="104" fill="#94a3b8" fontSize="10">36 mm NEMA 14 pancake · 208 mm GT2</text>
+            <text x="574" y="42" fill="#e6ebf2" fontSize="13" fontWeight="bold">ULN2003 + 28BYJ-48 (5 V)</text>
+            <text x="574" y="64" fill="#34d399" fontSize="11">5 V direct from USB VIN (~200 mA)</text>
+            <text x="574" y="84" fill={enCol} fontSize="11">State: {hud.moving ? "Stepping (whisper-quiet)" : "All 4 coils OFF (0 mA)"}</text>
+            <text x="574" y="104" fill="#94a3b8" fontSize="10">Printed 20T pulley + 8 rollers · 200 mm GT2</text>
 
             <rect x="560" y="144" width="245" height="94" rx="8" fill="#1c202a" stroke="#fbbf24" />
             <text x="574" y="166" fill="#e6ebf2" fontSize="13" fontWeight="bold">City &amp; Workspace LEDs</text>
-            <text x="574" y="188" fill="#fbbf24" fontSize="11">1-wire 5 V WS2812B chain (GPIO 21)</text>
+            <text x="574" y="188" fill="#fbbf24" fontSize="11">5 mm diffused WS2812B chain (GPIO 13)</text>
             <text x="574" y="208" fill="#94a3b8" fontSize="11">Stop {activeWs} bright · 9 stops subtle ambient</text>
-            <text x="574" y="225" fill="#94a3b8" fontSize="10">+ fiber-optic light pipes for lamps</text>
+            <text x="574" y="225" fill="#94a3b8" fontSize="10">Capped brightness (~130 mA on USB 5 V)</text>
 
             <rect x="865" y="20" width="240" height="106" rx="8" fill="#131f31" stroke="#38bdf8" />
-            <text x="879" y="42" fill="#e6ebf2" fontSize="13" fontWeight="bold">Dual Bare IPS Displays</text>
-            <text x="879" y="64" fill="#38bdf8" fontSize="11">Front: 2.0&quot; ST7789 (landscape)</text>
-            <text x="879" y="84" fill="#7dd3fc" fontSize="11">LW: 0.96&quot; SPI IPS (portrait)</text>
-            <text x="879" y="104" fill="#94a3b8" fontSize="10">Pre-soldered FPC breakouts on tray</text>
+            <text x="879" y="42" fill="#e6ebf2" fontSize="13" fontWeight="bold">Dual Off-the-Shelf Displays</text>
+            <text x="879" y="64" fill="#38bdf8" fontSize="11">Front: 2.0&quot; ST7789 SPI (51×35 mm)</text>
+            <text x="879" y="84" fill="#e2e8f0" fontSize="11">LW: 0.96&quot; SSD1306 I2C (27×30 mm)</text>
+            <text x="879" y="104" fill="#94a3b8" fontSize="10">Pre-soldered headers · 3.3 V logic</text>
 
             <rect x="865" y="144" width="240" height="94" rx="8" fill="#212016" stroke={hallCol} strokeWidth="2" />
-            <text x="879" y="166" fill="#e6ebf2" fontSize="13" fontWeight="bold">Hall Home Sensor</text>
+            <text x="879" y="166" fill="#e6ebf2" fontSize="13" fontWeight="bold">Hall KY-003 Home Sensor</text>
             <text x="879" y="188" fill={hallCol} fontSize="11">Under Stop 1 · Reads bogie magnet</text>
-            <text x="879" y="208" fill="#94a3b8" fontSize="10">3-pin pre-soldered module → GPIO 14</text>
+            <text x="879" y="208" fill="#94a3b8" fontSize="10">19 × 15 mm 3-pin module → GPIO 14</text>
 
             <line x1="175" y1="54" x2="245" y2="54" stroke="#38bdf8" strokeWidth="2.5" />
-            <line x1="175" y1="74" x2="210" y2="74" stroke="#f87171" strokeWidth="2.5" />
-            <line x1="210" y1="74" x2="210" y2="168" stroke="#f87171" strokeWidth="2.5" />
-            <line x1="175" y1="168" x2="210" y2="168" stroke="#f87171" strokeWidth="2.5" />
-            <line x1="175" y1="192" x2="245" y2="192" stroke="#34d399" strokeWidth="2.5" />
+            <line x1="175" y1="175" x2="245" y2="175" stroke="#34d399" strokeWidth="2.5" />
             <line x1="485" y1="74" x2="560" y2="74" stroke={stepCol} strokeWidth="3" />
             <line x1="485" y1="192" x2="560" y2="192" stroke="#fbbf24" strokeWidth="2.5" />
             <line x1="805" y1="74" x2="865" y2="74" stroke="#38bdf8" strokeWidth="2" strokeDasharray="5 4" />
