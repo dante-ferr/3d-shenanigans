@@ -426,6 +426,357 @@ difference() {{
     ])
 
 
+# Single source of truth for LED wire-routing rails & group-LED diffuser supports
+# (consumed by BOTH _generate_led_harness_scad() AND led_wiring_topology() for the Hardware graph!)
+HARNESS_RAIL_W = 4.4
+HARNESS_RAILS: list[dict] = [
+    {"id": "west", "label": "West Rail", "axis": "y", "x": 7.0, "y": 7.0, "w": HARNESS_RAIL_W, "d": 66.0},
+    {"id": "south", "label": "South Rail", "axis": "x", "x": 7.0, "y": 7.0, "w": 136.0, "d": HARNESS_RAIL_W},
+    {"id": "east", "label": "East Rail", "axis": "y", "x": 138.6, "y": 7.0, "w": HARNESS_RAIL_W, "d": 66.0},
+    {"id": "north-w", "label": "North-W Rail", "axis": "x", "x": 7.0, "y": 68.6, "w": 45.0, "d": HARNESS_RAIL_W},
+    {"id": "north-e", "label": "North-E Rail", "axis": "x", "x": 77.5, "y": 68.6, "w": 65.5, "d": HARNESS_RAIL_W},
+]
+
+HARNESS_SUPPORTS: list[dict] = [
+    {"idx": 16, "id": "sup-b1w2", "label": "LED #16 Shelf (B1+W2)", "kind": "tray", "cx": 84.5, "cy": 67.6, "w": 13.0, "d": 6.4, "along_x": True},
+    {"idx": 21, "id": "sup-s5rf", "label": "LED #21 Shelf (S5+RF)", "kind": "tray", "cx": 138.0, "cy": 18.5, "w": 6.4, "d": 14.0, "along_x": False},
+    {"idx": 13, "id": "sup-n9e9", "label": "LED #13 Pedestal (N9+E9)", "kind": "pedestal", "cx": 67.8, "cy": 46.0, "w": 12.0, "d": 8.0, "along_x": True, "col_x": 70.0, "col_y": 44.0, "col_w": 3.5, "col_d": 4.0},
+    {"idx": 22, "id": "sup-apron-w", "label": "LED #22 Cradle (A1: P1-P3)", "kind": "cradle", "cx": 11.5, "cy": -10.5, "w": 12.0, "d": 10.5, "along_x": True},
+    {"idx": 23, "id": "sup-apron-e", "label": "LED #23 Cradle (A2/A3: P4-P8)", "kind": "cradle", "cx": 109.5, "cy": -13.8, "w": 22.0, "d": 6.2, "along_x": True},
+]
+
+HARNESS_LEDGES: list[dict] = [
+    {"x": 4.0, "y": 14.0, "w": 4.8, "d": 8.0},
+    {"x": 4.0, "y": 54.0, "w": 4.8, "d": 8.0},
+    {"x": 141.2, "y": 14.0, "w": 4.8, "d": 8.0},
+    {"x": 141.2, "y": 54.0, "w": 4.8, "d": 8.0},
+    {"x": 20.0, "y": 71.2, "w": 8.0, "d": 4.8},
+    {"x": 104.0, "y": 71.2, "w": 8.0, "d": 4.8},
+]
+
+
+def led_wiring_topology() -> dict:
+    """Return live 2D WS2812B chain topology, exact LED coordinates, rails, supports & buildings."""
+    from .city import ASSEMBLY_CODES, LED_CHAIN_BY_BID, _city_building_specs, _led_collar_spec
+
+    L, hw, _drive = load_context()
+    specs = _city_building_specs(L)
+    support_by_idx = {s["idx"]: s for s in HARNESS_SUPPORTS}
+
+    leds: list[dict] = []
+    # Monument LED #11
+    m = L.monument
+    leds.append({
+        "idx": 11,
+        "bid": "MON",
+        "fwName": "MON",
+        "code": "M",
+        "x": round(float(m["cx"]), 2),
+        "y": round(float(m["cy"]), 2),
+        "mount": "deck",
+        "zone": "courtyard",
+    })
+
+    for b in specs:
+        if b.bid not in LED_CHAIN_BY_BID:
+            continue
+        led = _led_collar_spec(b.bid, b.x, b.y, b.w, b.d, b.z_base, b.z_deck_bot)
+        if not led:
+            continue
+        idx, fw_name = LED_CHAIN_BY_BID[b.bid]
+        sup = support_by_idx.get(idx)
+        lx = float(sup["cx"]) if sup else float(led["lx"])
+        ly = float(sup["cy"]) if sup else float(led["ly"])
+        zone = "apron" if b.z_base < 25.0 else ("terrace" if b.z_base > 44.0 else ("courtyard" if b.bid in ("T", "N9") else "main"))
+        leds.append({
+            "idx": idx,
+            "bid": b.bid,
+            "fwName": fw_name,
+            "code": ASSEMBLY_CODES.get(b.bid, fw_name),
+            "x": round(lx, 2),
+            "y": round(ly, 2),
+            "mount": sup["kind"] if sup else "deck",
+            "zone": zone,
+        })
+
+    leds.sort(key=lambda item: item["idx"])
+
+    buildings = [
+        {"bid": "MON", "code": "M", "x": round(float(m["cx"]) - float(m["platform_w"]) / 2, 2), "y": round(float(m["cy"]) - float(m["platform_d"]) / 2, 2), "w": round(float(m["platform_w"]), 2), "d": round(float(m["platform_d"]), 2)},
+        {"bid": "LW", "code": "LW", "x": round(float(L.load_west["x"]), 2), "y": round(float(L.load_west["y"]), 2), "w": round(float(L.load_west["w"]), 2), "d": round(float(L.load_west["d"]), 2)},
+    ]
+    for b in specs:
+        buildings.append({
+            "bid": b.bid,
+            "code": ASSEMBLY_CODES.get(b.bid, ""),
+            "x": round(b.x, 2),
+            "y": round(b.y, 2),
+            "w": round(b.w, 2),
+            "d": round(b.d, 2),
+        })
+
+    # Route realistic physical wire paths along the open-top perimeter rails (never cutting across the bogie!)
+    # Perimeter rail centerlines derived directly from HARNESS_RAILS:
+    #   W: x=9.2, S: y=9.2, E: x=140.8, N: y=70.8
+    r_w = HARNESS_RAILS[0]["x"] + HARNESS_RAIL_W / 2.0
+    r_s = HARNESS_RAILS[1]["y"] + HARNESS_RAIL_W / 2.0
+    r_e = HARNESS_RAILS[2]["x"] + HARNESS_RAIL_W / 2.0
+    r_n = HARNESS_RAILS[3]["y"] + HARNESS_RAIL_W / 2.0
+
+    # Perimeter loop vertices in clockwise order (NW -> NE -> SE -> SW)
+    loop_pts = [(r_w, r_n), (r_e, r_n), (r_e, r_s), (r_w, r_s)]
+
+    def _project_to_perimeter(x: float, y: float) -> tuple[int, float, float, float]:
+        """Return (edge_idx, px, py, perimeter_t) projecting (x,y) onto nearest perimeter rail edge."""
+        candidates = [
+            (0, min(max(x, r_w), r_e), r_n),  # North edge (0): W -> E
+            (1, r_e, min(max(y, r_s), r_n)),  # East edge  (1): N -> S
+            (2, min(max(x, r_w), r_e), r_s),  # South edge (2): E -> W
+            (3, r_w, min(max(y, r_s), r_n)),  # West edge  (3): S -> N
+        ]
+        best = min(candidates, key=lambda c: (c[1] - x) ** 2 + (c[2] - y) ** 2)
+        e_idx, px, py = best
+        # Parameterize clockwise distance along loop [0 .. P)
+        w_len = r_e - r_w
+        h_len = r_n - r_s
+        if e_idx == 0:
+            t = px - r_w
+        elif e_idx == 1:
+            t = w_len + (r_n - py)
+        elif e_idx == 2:
+            t = w_len + h_len + (r_e - px)
+        else:
+            t = 2 * w_len + h_len + (py - r_s)
+        return e_idx, round(px, 2), round(py, 2), t
+
+    def _perimeter_path(ax: float, ay: float, bx: float, by: float) -> list[list[float]]:
+        """Shortest path from A to B riding along the open-top perimeter wire rails."""
+        ea, pax, pay, ta = _project_to_perimeter(ax, ay)
+        eb, pbx, pby, tb = _project_to_perimeter(bx, by)
+        w_len, h_len = r_e - r_w, r_n - r_s
+        perim = 2.0 * (w_len + h_len)
+        cw_dist = (tb - ta) % perim
+        ccw_dist = (ta - tb) % perim
+        go_cw = cw_dist <= ccw_dist
+
+        pts: list[list[float]] = [[round(ax, 2), round(ay, 2)], [pax, pay]]
+        cur = ea
+        if go_cw:
+            while cur != eb:
+                nxt_corner = loop_pts[(cur + 1) % 4]
+                pts.append([round(nxt_corner[0], 2), round(nxt_corner[1], 2)])
+                cur = (cur + 1) % 4
+        else:
+            while cur != eb:
+                corner = loop_pts[cur]
+                pts.append([round(corner[0], 2), round(corner[1], 2)])
+                cur = (cur - 1) % 4
+        pts.append([pbx, pby])
+        pts.append([round(bx, 2), round(by, 2)])
+        # Deduplicate consecutive identical points
+        clean: list[list[float]] = []
+        for p in pts:
+            if not clean or (abs(clean[-1][0] - p[0]) > 0.15 or abs(clean[-1][1] - p[1]) > 0.15):
+                clean.append(p)
+        return clean
+
+    def _is_courtyard(led_item: dict) -> bool:
+        return led_item["zone"] == "courtyard" or led_item["bid"] == "stop-9"
+
+    def _route_edge(a: dict, b: dict) -> tuple[list[list[float]], str]:
+        """Return (waypoints, route_kind) where route_kind is 'rail' | 'courtyard' | 'underpass' | 'apron'."""
+        ax, ay = float(a["x"]), float(a["y"])
+        bx, by = float(b["x"]), float(b["y"])
+        a_cy, b_cy = _is_courtyard(a), _is_courtyard(b)
+        a_ap, b_ap = (a["zone"] == "apron"), (b["zone"] == "apron")
+
+        # Both inside courtyard island -> clean orthogonal hop inside island (zero road crossing!)
+        if a_cy and b_cy:
+            return [[round(ax, 2), round(ay, 2)], [round(bx, 2), round(ay, 2)], [round(bx, 2), round(by, 2)]], "courtyard"
+        # Crossing into or out of courtyard island -> floor underpass strictly underneath the belt!
+        if a_cy != b_cy:
+            return [[round(ax, 2), round(ay, 2)], [round(ax, 2), round(by, 2)], [round(bx, 2), round(by, 2)]], "underpass"
+        # Entering/routing inside front apron -> pass through South rail & front plinth wire tunnels!
+        if a_ap or b_ap:
+            if a_ap and b_ap:
+                # Route up to South rail via west tunnel (x=12) and down east tunnel (x=110)
+                return [
+                    [round(ax, 2), round(ay, 2)],
+                    [round(ax, 2), round(r_s, 2)],
+                    [round(bx, 2), round(r_s, 2)],
+                    [round(bx, 2), round(by, 2)],
+                ], "apron"
+            # Outer perimeter -> apron via South rail
+            pts = _perimeter_path(ax, ay, bx, r_s)
+            pts.append([round(bx, 2), round(by, 2)])
+            return pts, "apron"
+        # Both on outer perimeter -> ride the open-top perimeter wire rails!
+        return _perimeter_path(ax, ay, bx, by), "rail"
+
+    esp_origin = {
+        "x": round(float(hw.ESP_X), 2),
+        "y": 14.0,
+        "w": round(float(hw.ESP_W), 2),
+        "d": round(float(hw.ESP_D), 2),
+        "dinX": round(float(hw.ESP_X + hw.ESP_W - 2.0), 2),
+        "dinY": 52.0,
+    }
+    edges: list[dict] = []
+    if leds:
+        w0 = _perimeter_path(esp_origin["dinX"], esp_origin["dinY"], leds[0]["x"], leds[0]["y"])
+        edges.append({"from": -1, "to": leds[0]["idx"], "kind": "rail", "points": w0})
+    for i in range(len(leds) - 1):
+        pts, kind = _route_edge(leds[i], leds[i + 1])
+        edges.append({"from": leds[i]["idx"], "to": leds[i + 1]["idx"], "kind": kind, "points": pts})
+
+    return {
+        "plinth": {"x": float(L.plinth["x"]), "y": float(L.plinth["y"]), "w": float(L.plinth["w"]), "d": float(L.plinth["d"])},
+        "apron": {"x": float(L.apron["x"]), "y": float(L.apron["y"]), "w": float(L.apron["w"]), "d": float(L.apron["d"])},
+        "road": dict(L.road),
+        "esp32": esp_origin,
+        "leds": leds,
+        "edges": edges,
+        "rails": HARNESS_RAILS,
+        "supports": HARNESS_SUPPORTS,
+        "ledges": HARNESS_LEDGES,
+        "buildings": buildings,
+    }
+
+
+def _generate_led_harness_scad() -> str:
+    """Drop-in right-side-up LED wire-routing tray + 5 group-LED diffuser standoffs (zero glue!).
+
+    All wire troughs are OPEN-TOP (U-channel facing UP toward city_deck_main) so gravity holds
+    the wires inside the trough and city_deck_main caps them cleanly when snapped on!
+    Contains 4 interlocking/self-standing modules:
+      1. Main perimeter open-top wire-routing tray (rests on 6x 45-deg plinth inner wall ledges
+         at z=34.4 mm, sandwiched when city_deck_main snaps on -> zero glue, zero supports!)
+         with integrated shelves for LED #16 (B1+W2) and LED #21 (S5+RF).
+      2. Courtyard LED #13 (N9+E9) standing pedestal (drops into plinth floor locator collar
+         at x=70..73.5, y=44..48, cleanly between ULN2003 and 28BYJ-48/pulley).
+      3. Apron-West LED #22 (P1+P2+P3) floor-standing cradle (stands on apron floor z=3.2 mm).
+      4. Apron-East LED #23 (P4+P5+P7+P8) floor-standing cradle (stands on apron floor z=3.2 mm).
+    """
+    z_bot = 34.6          # Rests cleanly on the 6 plinth inner ledges (z=34.4, +0.20 mm clearance)
+    plate_t = 1.2         # 1.2 mm flat trough floor (z=34.6..35.8)
+    rail_h = 2.0          # 2.0 mm upright U-channel walls (z=35.8..37.8, clears 38.2 bosses by 0.4 mm!)
+    ch_w = 2.4            # 2.4 mm open-top wire channel width
+    wall_t = 1.0          # 1.0 mm U-channel side walls (total rail width = 4.4 mm)
+    rail_w = ch_w + 2.0 * wall_t  # 4.4 mm
+
+    def _u_rail_x(x0: float, x1: float, y0: float) -> str:
+        """Open-top U-channel along X (flat bottom at z_bot, walls rising UP)."""
+        length = x1 - x0
+        return "\n".join([
+            scad_box(x0, y0, z_bot, length, rail_w, plate_t),
+            scad_box(x0, y0, z_bot + plate_t - 0.1, length, wall_t, rail_h + 0.1),
+            scad_box(x0, y0 + rail_w - wall_t, z_bot + plate_t - 0.1, length, wall_t, rail_h + 0.1),
+        ])
+
+    def _u_rail_y(x0: float, y0: float, y1: float) -> str:
+        """Open-top U-channel along Y (flat bottom at z_bot, walls rising UP)."""
+        length = y1 - y0
+        return "\n".join([
+            scad_box(x0, y0, z_bot, rail_w, length, plate_t),
+            scad_box(x0, y0, z_bot + plate_t - 0.1, wall_t, length, rail_h + 0.1),
+            scad_box(x0 + rail_w - wall_t, y0, z_bot + plate_t - 0.1, wall_t, length, rail_h + 0.1),
+        ])
+
+    def _tray_shelf(cx: float, cy: float, sw: float, sd: float, *, along_x: bool = True) -> str:
+        """Flat group-LED diffuser shelf integrated at z_bot (3.6 mm below deck bosses, 4.7 mm below deck) with 0.8 mm alignment lips."""
+        lip_h = 0.8
+        lip_t = 1.0
+        x0, y0 = cx - sw / 2.0, cy - sd / 2.0
+        parts = [scad_box(x0, y0, z_bot, sw, sd, plate_t)]
+        if along_x:
+            parts.append(scad_box(x0, y0, z_bot + plate_t - 0.05, sw, lip_t, lip_h))
+            parts.append(scad_box(x0, y0 + sd - lip_t, z_bot + plate_t - 0.05, sw, lip_t, lip_h))
+        else:
+            parts.append(scad_box(x0, y0, z_bot + plate_t - 0.05, lip_t, sd, lip_h))
+            parts.append(scad_box(x0 + sw - lip_t, y0, z_bot + plate_t - 0.05, lip_t, sd, lip_h))
+        return "union() {\n" + "\n".join(f"  {p}" for p in parts) + "\n}"
+
+    def _standing_cradle(
+        cx: float, cy: float, sw: float, sd: float, z_floor: float, z_shelf: float, *, along_x: bool = True,
+    ) -> str:
+        """Floor-standing group-LED diffuser cradle (stands on apron floor -> zero glue!)."""
+        leg_t = 1.6
+        shelf_t = 1.4
+        lip_h = 0.8
+        lip_t = 1.0
+        x0, y0 = cx - sw / 2.0, cy - sd / 2.0
+        leg_h = z_shelf - z_floor
+        parts = [
+            scad_box(x0, y0, z_shelf, sw, sd, shelf_t),
+        ]
+        if along_x:
+            parts.append(scad_box(x0, y0, z_floor, leg_t, sd, leg_h + 0.1))
+            parts.append(scad_box(x0 + sw - leg_t, y0, z_floor, leg_t, sd, leg_h + 0.1))
+            parts.append(scad_box(x0, y0, z_shelf + shelf_t - 0.05, sw, lip_t, lip_h))
+            parts.append(scad_box(x0, y0 + sd - lip_t, z_shelf + shelf_t - 0.05, sw, lip_t, lip_h))
+        else:
+            parts.append(scad_box(x0, y0, z_floor, sw, leg_t, leg_h + 0.1))
+            parts.append(scad_box(x0, y0 + sd - leg_t, z_floor, sw, leg_t, leg_h + 0.1))
+            parts.append(scad_box(x0, y0, z_shelf + shelf_t - 0.05, lip_t, sd, lip_h))
+            parts.append(scad_box(x0 + sw - lip_t, y0, z_shelf + shelf_t - 0.05, lip_t, sd, lip_h))
+        return "union() {\n" + "\n".join(f"  {p}" for p in parts) + "\n}"
+
+    # 1. Main perimeter OPEN-TOP wire-routing frame (generated directly from HARNESS_RAILS & HARNESS_SUPPORTS)
+    perimeter_parts: list[str] = []
+    for r in HARNESS_RAILS:
+        if r["axis"] == "x":
+            perimeter_parts.append(_u_rail_x(r["x"], r["x"] + r["w"], r["y"]))
+        else:
+            perimeter_parts.append(_u_rail_y(r["x"], r["y"], r["y"] + r["d"]))
+    for s in HARNESS_SUPPORTS:
+        if s["kind"] == "tray":
+            perimeter_parts.append(_tray_shelf(s["cx"], s["cy"], s["w"], s["d"], along_x=s["along_x"]))
+
+    # 2. Courtyard Group-LED #13 (N9+E9) Standing Pedestal (drops into plinth floor collar at x=70..73.5, y=44..48!)
+    ped = next(s for s in HARNESS_SUPPORTS if s["kind"] == "pedestal")
+    px0, py0 = ped["cx"] - ped["w"] / 2.0, ped["cy"] - ped["d"] / 2.0
+    courtyard_pedestal = "union() {\n  " + "\n  ".join([
+        scad_box(ped["col_x"], ped["col_y"], 3.15, ped["col_w"], ped["col_d"], 29.35),
+        scad_polyhedron(
+            [
+                [ped["col_x"], ped["col_y"], 24.4], [ped["col_x"], ped["col_y"] + ped["col_d"], 24.4],
+                [ped["col_x"], ped["col_y"] + ped["col_d"], 32.4], [ped["col_x"], ped["col_y"], 32.4],
+                [px0 + 0.2, ped["col_y"], 32.4], [px0 + 0.2, ped["col_y"] + ped["col_d"], 32.4],
+            ],
+            [[0, 1, 2, 3], [0, 3, 4], [1, 5, 2], [0, 4, 5, 1], [3, 2, 5, 4]],
+        ),
+        scad_box(px0, py0, 32.4, ped["w"], ped["d"], 1.4),
+        scad_box(px0, py0, 33.75, ped["w"], 1.0, 0.8),
+        scad_box(px0, py0 + ped["d"] - 1.0, 33.75, ped["w"], 1.0, 0.8),
+    ]) + "\n}"
+
+    # 3 & 4. Apron-West & Apron-East floor-standing cradles (z_floor=3.2 -> z_shelf=8.6..10.0)
+    cradles = [s for s in HARNESS_SUPPORTS if s["kind"] == "cradle"]
+    apron_w_cradle = _standing_cradle(cradles[0]["cx"], cradles[0]["cy"], cradles[0]["w"], cradles[0]["d"], 3.2, 8.6, along_x=cradles[0]["along_x"])
+    apron_e_cradle = _standing_cradle(cradles[1]["cx"], cradles[1]["cy"], cradles[1]["w"], cradles[1]["d"], 3.2, 8.6, along_x=cradles[1]["along_x"])
+
+    col = (0.20, 0.62, 0.66)
+    return "\n".join([
+        "// System Diorama - Drop-In Right-Side-Up LED Wire Harness & Floor-Standing Group-LED Standoffs",
+        "// Open-top U-channels hold wires by gravity; perimeter frame rests on 6 plinth ledges (zero glue!).",
+        "$fn = 24;",
+        "",
+        f"color([{col[0]:.3f}, {col[1]:.3f}, {col[2]:.3f}]) union() {{",
+        "  // 1. Main perimeter open-top wire-routing frame + LED #16 (B1+W2) & LED #21 (S5+RF) shelves",
+        "  union() {",
+        *[f"    {p}" for p in perimeter_parts],
+        "  }",
+        "  // 2. Courtyard LED #13 (N9+E9) floor-standing pedestal (locks into plinth floor collar)",
+        f"  {courtyard_pedestal}",
+        "  // 3. Apron-West LED #22 (P1+P2+P3) floor-standing cradle",
+        f"  {apron_w_cradle}",
+        "  // 4. Apron-East LED #23 (P4+P5+P7+P8) floor-standing cradle",
+        f"  {apron_e_cradle}",
+        "}",
+        "",
+    ])
+
+
 def generate_mechanical_scad(name: str) -> str:
     generators = {
         "pulley_20t": _generate_pulley_scad,
@@ -433,6 +784,7 @@ def generate_mechanical_scad(name: str) -> str:
         "bogie": _generate_bogie_scad,
         "car": _generate_car_scad,
         "arches": _generate_arches_scad,
+        "led_harness": _generate_led_harness_scad,
     }
     if name not in generators:
         raise ValueError(f"Unknown mechanical part: {name}")

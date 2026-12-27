@@ -48,6 +48,7 @@ PARKED_CAR_2: RGB = (0.32, 0.40, 0.58)       # Cobalt-indigo coupe
 PULLEY_BRASS: RGB = (0.34, 0.64, 0.76)       # Anodized cyber-cyan pulley
 ROLLER_STEEL: RGB = (0.68, 0.73, 0.79)       # Brushed steel rollers
 BOGIE_RED: RGB = (0.24, 0.48, 0.58)          # Cool slate-teal bogie
+HARNESS_TEAL: RGB = (0.20, 0.62, 0.66)       # Crisp cyber-teal under-deck LED wire harness & standoffs
 
 # Engraved assembly label colors (high contrast on socket floors & building undersides)
 LABEL_DECK_INK: RGB = (0.09, 0.12, 0.17)     # Crisp deep carbon-ink inside recessed socket floors
@@ -381,6 +382,7 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
     add_rule("pulley-20t", "pulley_20t.stl", [-5, -25, -5], [155, 85, 85], PULLEY_BRASS)
     add_rule("corner-rollers", "corner_rollers.stl", [-5, -25, -5], [155, 85, 85], ROLLER_STEEL)
     add_rule("bogie", "bogie.stl", [-5, -25, -5], [155, 85, 85], BOGIE_RED)
+    add_rule("led-harness", "led_harness.stl", [-5, -25, -5], [155, 85, 85], HARNESS_TEAL)
     add_rule("arch-stone", "arches.stl", [-5, -25, -5], [155, 85, 55.22], ARCH_STONE)
     add_rule("arch-skybridge-roof", "arches.stl", [108, 51, 55.22], [118, 66, 58.0], ARCH_ROOF)
 

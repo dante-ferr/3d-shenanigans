@@ -28,7 +28,7 @@ from cad.printable.common import (
 from cad.printable.mechanical import generate_mechanical_scad
 from cad.printable.plinth import generate_plinth_scad
 
-MECHANICAL_PARTS = ["pulley_20t", "corner_rollers", "bogie", "car", "arches"]
+MECHANICAL_PARTS = ["pulley_20t", "corner_rollers", "bogie", "car", "arches", "led_harness"]
 BUILDING_PARTS = list(BUILDING_GROUPS.keys())
 ALL_PARTS = ["plinth_base", "city_deck_main", "city_deck_apron", *BUILDING_PARTS, *MECHANICAL_PARTS]
 

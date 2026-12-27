@@ -14,7 +14,10 @@ import sys
 from pathlib import Path
 from typing import Iterable
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:  # pragma: no cover - optional when only querying CAD layout/topology
+    np = None  # type: ignore[assignment]
 
 CAD_DIR = Path(__file__).resolve().parents[1]
 PROJECT_DIR = CAD_DIR.parent

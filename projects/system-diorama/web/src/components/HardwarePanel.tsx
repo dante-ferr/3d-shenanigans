@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { CheckCircle2, Cpu, Crosshair } from "lucide-react";
 import { CircuitViewer } from "./CircuitViewer";
 import { JumperGuide } from "./JumperGuide";
+import { LedChainGraph } from "./LedChainGraph";
 import { Scene3DCanvas } from "./Scene3DCanvas";
 import { HARDWARE_COMPONENTS, type HardwareGroup } from "@/lib/hardware";
 import type { PartMeta, ScenePart } from "@/lib/types";
@@ -130,6 +131,9 @@ export function HardwarePanel({ hardwareParts, clearances }: HardwarePanelProps)
         activeComponentId={hovered?.id ?? null}
         onHoverComponent={handleHoverComponentId}
       />
+
+      {/* Live WS2812B LED Daisy-Chain Map, Wire Rails & Group Supports */}
+      <LedChainGraph />
 
       {/* Interactive Pin-by-Pin Jumper Checklist (synced with schematic above) */}
       <JumperGuide

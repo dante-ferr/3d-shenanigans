@@ -485,6 +485,46 @@ def generate_plinth_scad() -> str:
     internals.append(_lid_nub_x(pw - wall, -1.0, 54.0, 60.0))
     internals.append(_lid_nub_y(pd - wall, -1.0, 100.0, 106.0))
     internals.append(_lid_nub_y(3.8, 1.0, 92.0, 98.0))
+
+    # 8) 6x 45-deg Self-Supporting Inner Wall Ledges (z_top=34.4) for Drop-In Open-Top LED Wire Harness (zero supports, zero glue!)
+    def _harness_ledge_x(x_wall: float, sign_in: float, y0_l: float, y1_l: float) -> str:
+        z_top, proj, thick, emb = 34.4, 4.8, 1.4, 0.2
+        pts = [
+            (x_wall - sign_in * emb, z_top - thick - proj),
+            (x_wall, z_top - thick - proj),
+            (x_wall + sign_in * proj, z_top - thick),
+            (x_wall + sign_in * proj, z_top),
+            (x_wall - sign_in * emb, z_top),
+        ]
+        vs = [[px, y0_l, pz] for px, pz in pts] + [[px, y1_l, pz] for px, pz in pts]
+        fs = [[0, 1, 2, 3, 4], [5, 9, 8, 7, 6], [0, 5, 6, 1], [1, 6, 7, 2], [2, 7, 8, 3], [3, 8, 9, 4], [4, 9, 5, 0]]
+        return scad_polyhedron(vs, fs)
+
+    def _harness_ledge_y(y_wall: float, sign_in: float, x0_l: float, x1_l: float) -> str:
+        z_top, proj, thick, emb = 34.4, 4.8, 1.4, 0.2
+        pts = [
+            (y_wall - sign_in * emb, z_top - thick - proj),
+            (y_wall, z_top - thick - proj),
+            (y_wall + sign_in * proj, z_top - thick),
+            (y_wall + sign_in * proj, z_top),
+            (y_wall - sign_in * emb, z_top),
+        ]
+        vs = [[x0_l, py, pz] for py, pz in pts] + [[x1_l, py, pz] for py, pz in pts]
+        fs = [[0, 4, 3, 2, 1], [5, 6, 7, 8, 9], [0, 1, 6, 5], [1, 2, 7, 6], [2, 3, 8, 7], [3, 4, 9, 8], [4, 0, 5, 9]]
+        return scad_polyhedron(vs, fs)
+
+    internals.append(_harness_ledge_x(wall, 1.0, 14.0, 22.0))
+    internals.append(_harness_ledge_x(wall, 1.0, 54.0, 62.0))
+    internals.append(_harness_ledge_x(pw - wall, -1.0, 14.0, 22.0))
+    internals.append(_harness_ledge_x(pw - wall, -1.0, 54.0, 62.0))
+    internals.append(_harness_ledge_y(pd - wall, -1.0, 20.0, 28.0))
+    internals.append(_harness_ledge_y(pd - wall, -1.0, 104.0, 112.0))
+
+    # 9) Courtyard LED #13 (N9+E9) Standing Pedestal Locator Collar on Plinth Floor (x=69.8..73.7, y=43.8..48.2)
+    internals.append(
+        f"difference() {{ {scad_box(68.6, 42.6, floor_h - 0.1, 6.3, 6.8, 2.2)} "
+        f"{scad_box(69.8, 43.8, floor_h - 0.3, 3.9, 4.4, 2.6)} }}"
+    )
     # 2 front-apron tie-plate snap nubs at z=25.0 pointing -Y from inner backing wall y=1.80 -> engages city_deck_apron!
     def _apron_nub_y(x0_n: float, x1_n: float, zm: float = 25.0) -> str:
         hh, d_out, emb = 0.45, 0.45, 0.15

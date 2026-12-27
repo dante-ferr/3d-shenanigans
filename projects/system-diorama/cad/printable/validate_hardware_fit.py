@@ -170,6 +170,15 @@ def main() -> int:
         ("lw_vs_oled_pcb", imp("bldg_load_pair.stl"), oled_env),
         ("car_vs_4x2_magnets", imp("car.stl"), car_mags),
         ("bogie_vs_4x2_magnets", imp("bogie.stl"), bogie_mags),
+        ("harness_vs_plinth", imp("led_harness.stl"), imp("plinth_base.stl")),
+        ("harness_vs_deck_main", imp("led_harness.stl"), imp("city_deck_main.stl")),
+        ("harness_vs_deck_apron", imp("led_harness.stl"), imp("city_deck_apron.stl")),
+        ("harness_vs_belt", imp("led_harness.stl"), belt_env),
+        ("harness_vs_bogie", imp("led_harness.stl"), imp("bogie.stl")),
+        ("harness_vs_hall_ky003", imp("led_harness.stl"), hall_env),
+        ("harness_vs_pulley", imp("led_harness.stl"), imp("pulley_20t.stl")),
+        ("harness_vs_uln2003", imp("led_harness.stl"), uln_env),
+        ("harness_vs_28byj48", imp("led_harness.stl"), motor_env),
     ]
 
     failures = 0

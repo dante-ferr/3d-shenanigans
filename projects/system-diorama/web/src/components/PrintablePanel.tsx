@@ -394,9 +394,11 @@ export function PrintablePanel() {
           ? 0
           : lower.includes("plinth") || lower.includes("base") || lower.includes("pulley") || lower.includes("roller") || lower.includes("bogie")
             ? 0
-            : lower.includes("deck") || lower.includes("lid")
-              ? 24
-              : 52;
+            : lower.includes("harness")
+              ? 12
+              : lower.includes("deck") || lower.includes("lid")
+                ? 28
+                : 56;
         const fileRules = colorRules.filter((r) => !r.file || r.file === f.name);
         results.push(parseStl(buf, f.name, colorForPart(f.name, i), zOff, fileRules));
       }

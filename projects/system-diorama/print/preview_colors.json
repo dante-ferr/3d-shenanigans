@@ -5948,6 +5948,25 @@
       ]
     },
     {
+      "name": "led-harness",
+      "file": "led_harness.stl",
+      "min": [
+        -5.0,
+        -25.0,
+        -5.0
+      ],
+      "max": [
+        155.0,
+        85.0,
+        85.0
+      ],
+      "color": [
+        0.2,
+        0.62,
+        0.66
+      ]
+    },
+    {
       "name": "arch-stone",
       "file": "arches.stl",
       "min": [
