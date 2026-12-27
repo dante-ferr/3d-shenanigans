@@ -599,11 +599,21 @@ def led_wiring_topology() -> dict:
         a_cy, b_cy = _is_courtyard(a), _is_courtyard(b)
         a_ap, b_ap = (a["zone"] == "apron"), (b["zone"] == "apron")
 
-        # Both inside courtyard island -> clean orthogonal hop inside island (zero road crossing!)
+        # Both inside courtyard island -> align arrival/departure with #13's East/West chamber slots!
         if a_cy and b_cy:
+            if b["idx"] == 13:
+                return [[round(ax, 2), round(ay, 2)], [round(ax, 2), round(by, 2)], [round(bx, 2), round(by, 2)]], "courtyard"
             return [[round(ax, 2), round(ay, 2)], [round(bx, 2), round(ay, 2)], [round(bx, 2), round(by, 2)]], "courtyard"
         # Crossing into or out of courtyard island -> floor underpass strictly underneath the belt!
         if a_cy != b_cy:
+            if a["idx"] == 13:
+                # Exit #13 cleanly out its West slot straight to the West rail, then South to #14!
+                return [
+                    [round(ax, 2), round(ay, 2)],
+                    [round(r_w, 2), round(ay, 2)],
+                    [round(r_w, 2), round(by, 2)],
+                    [round(bx, 2), round(by, 2)],
+                ], "underpass"
             return [[round(ax, 2), round(ay, 2)], [round(ax, 2), round(by, 2)], [round(bx, 2), round(by, 2)]], "underpass"
         # Entering/routing inside front apron -> pass through South rail & front plinth wire tunnels!
         if a_ap or b_ap:
