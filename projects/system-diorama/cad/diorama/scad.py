@@ -24,10 +24,21 @@ class ScadExporter:
             color = cls.color_str(part["color"])
             kind = part["kind"]
             if kind == "box":
-                lines.append(
-                    f"color({color}) translate([{part['x']:.3f}, {part['y']:.3f}, {part['z']:.3f}]) "
-                    f"cube([{part['w']:.3f}, {part['d']:.3f}, {part['h']:.3f}]);"
-                )
+                rot = float(part.get("rot_deg", 0.0) or 0.0)
+                if abs(rot) > 1e-12:
+                    cx = float(part.get("cx", part["x"] + part["w"] / 2.0))
+                    cy = float(part.get("cy", part["y"] + part["d"] / 2.0))
+                    lines.append(
+                        f"color({color}) translate([{cx:.3f}, {cy:.3f}, {part['z']:.3f}]) "
+                        f"rotate([0, 0, {rot:.3f}]) "
+                        f"translate([{-part['w'] / 2.0:.3f}, {-part['d'] / 2.0:.3f}, 0]) "
+                        f"cube([{part['w']:.3f}, {part['d']:.3f}, {part['h']:.3f}]);"
+                    )
+                else:
+                    lines.append(
+                        f"color({color}) translate([{part['x']:.3f}, {part['y']:.3f}, {part['z']:.3f}]) "
+                        f"cube([{part['w']:.3f}, {part['d']:.3f}, {part['h']:.3f}]);"
+                    )
             elif kind == "tube":
                 lines.append(cls._tube_scad(part, color))
             elif kind == "disk":

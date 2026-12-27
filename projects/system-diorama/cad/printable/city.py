@@ -14,6 +14,7 @@ Features:
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 from .common import (
@@ -67,13 +68,14 @@ class BuildingSpec:
     is_stop: bool = False
     has_awning_side: str | None = None
     chimney: bool = False
+    rot_deg: float = 0.0
 
 
 # 20 modular plug-in blocks (every block sits on one flat base Z plane -> zero supports!)
 BUILDING_GROUPS: dict[str, list[str]] = {
     "bldg_load_pair": ["LW", "LE"],
     "bldg_monument": ["MON"],
-    "bldg_stop1_b1": ["stop-1", "B1"],
+    "bldg_stop1_b1": ["stop-1"],
     "bldg_stop2_w2": ["stop-2", "W2"],
     "bldg_stop3": ["stop-3"],
     "bldg_stop4_w4": ["stop-4", "W4"],
@@ -117,6 +119,7 @@ ASSEMBLY_CODES: dict[str, str] = {
     "P1": "A1",
     "P3": "A1",
     "P4": "A2",
+    "P5": "A5",
     "P8": "A3",
     "F4": "A4",
 }
@@ -163,6 +166,38 @@ LED_COLLAR_CLR = 0.25
 SOCKET_DEPTH = 1.20
 PEG_HEIGHT = 1.00
 SOCKET_CLR = 0.25
+
+
+def rotate_xy(px: float, py: float, cx: float, cy: float, rot_deg: float) -> tuple[float, float]:
+    """Rotate (px, py) CCW about (cx, cy) by rot_deg degrees."""
+    if abs(rot_deg) < 1e-12:
+        return px, py
+    ang = math.radians(rot_deg)
+    dx, dy = px - cx, py - cy
+    c, s = math.cos(ang), math.sin(ang)
+    return cx + dx * c - dy * s, cy + dx * s + dy * c
+
+
+def rotated_aabb(
+    x: float, y: float, w: float, d: float, rot_deg: float,
+) -> tuple[float, float, float, float]:
+    """Axis-aligned XY bounds of a footprint after CCW rotation about its center."""
+    cx, cy = x + w / 2.0, y + d / 2.0
+    corners = ((x, y), (x + w, y), (x + w, y + d), (x, y + d))
+    pts = [rotate_xy(px, py, cx, cy, rot_deg) for px, py in corners]
+    xs = [p[0] for p in pts]
+    ys = [p[1] for p in pts]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def scad_rotate_xy(expr: str, cx: float, cy: float, rot_deg: float) -> str:
+    """Wrap OpenSCAD geometry in a CCW XY rotation about (cx, cy)."""
+    if abs(rot_deg) < 1e-12:
+        return expr
+    return (
+        f"translate([{fmt(cx)}, {fmt(cy)}, 0]) rotate([0, 0, {fmt(rot_deg)}]) "
+        f"translate([{fmt(-cx)}, {fmt(-cy)}, 0]) {{ {expr} }}"
+    )
 
 
 def _socket_params(w: float, d: float) -> tuple[float, float]:
@@ -307,6 +342,7 @@ def _assembly_code_2d(code: str, cx: float, cy: float, char_h: float = 2.8, stro
 
 def _led_collar_spec(
     bid: str, x: float, y: float, w: float, d: float, z_base: float, z_deck_bot: float,
+    rot_deg: float = 0.0,
 ) -> dict | None:
     """Compute exact 5050 WS2812B LED aperture & placement for one of the 24 LED zones (guaranteed clear of label)."""
     if bid not in LED_CHAIN_BY_BID:
@@ -353,13 +389,15 @@ def _led_collar_spec(
     else:
         lx, ly = cx, cy
 
-    # Keep LED hole strictly inside plinth/apron wall margins
-    if z_base > 25.0:
-        lx = min(max(lx, 4.5 + chip_sz / 2.0), 145.5 - chip_sz / 2.0)
-        ly = min(max(ly, 4.5 + chip_sz / 2.0), 75.5 - chip_sz / 2.0)
-    else:
-        lx = min(max(lx, 4.5 + chip_sz / 2.0), 131.0 - chip_sz / 2.0)
-        ly = min(max(ly, -17.5 + chip_sz / 2.0), -3.5 - chip_sz / 2.0)
+    # Keep LED hole strictly inside plinth/apron wall margins.
+    # Rotated buildings keep the hole in the unrotated local peg; rails clamp in world later.
+    if abs(rot_deg) < 1e-12:
+        if z_base > 25.0:
+            lx = min(max(lx, 4.5 + chip_sz / 2.0), 145.5 - chip_sz / 2.0)
+            ly = min(max(ly, 4.5 + chip_sz / 2.0), 75.5 - chip_sz / 2.0)
+        else:
+            lx = min(max(lx, 4.5 + chip_sz / 2.0), 131.0 - chip_sz / 2.0)
+            ly = min(max(ly, -17.5 + chip_sz / 2.0), -3.5 - chip_sz / 2.0)
 
     strip_along_x = (w >= d)
     return {
@@ -395,9 +433,10 @@ def _annex_light_hole(bid: str, x: float, y: float, w: float, d: float, code: st
 
 def _led_and_label_layout(
     bid: str, x: float, y: float, w: float, d: float, z_base: float, z_deck_bot: float, code: str | None,
+    rot_deg: float = 0.0,
 ) -> tuple[dict | None, tuple[float, float, float] | None]:
     """Compute guaranteed non-overlapping LED hole spec and (lbl_cx, lbl_cy, char_h) assembly code inside a socket."""
-    led = _led_collar_spec(bid, x, y, w, d, z_base, z_deck_bot)
+    led = _led_collar_spec(bid, x, y, w, d, z_base, z_deck_bot, rot_deg=rot_deg)
     cx, cy = x + w / 2.0, y + d / 2.0
     if not code:
         return led, None
@@ -612,7 +651,7 @@ def _window_sill_and_lintel(
 
 def _build_keyed_peg_base(
     bid: str, x: float, y: float, w: float, d: float, z_base: float, z_deck_bot: float,
-    code: str | None, *, add_key_tab: bool = True,
+    code: str | None, *, add_key_tab: bool = True, rot_deg: float = 0.0,
 ) -> tuple[str, list[str]]:
     """Flat solid 1.0 mm keyed base plate with upward-collar clearance bore & mirrored underside assembly code."""
     _s_ins, p_ins = _socket_params(w, d)
@@ -624,7 +663,7 @@ def _build_keyed_peg_base(
     peg_parts.extend(_snap_dimple_geometry(x, y, w, d, z_base, is_socket=False))
     peg_solid = "union() {\n" + "\n".join(f"  {p}" for p in peg_parts) + "\n}"
 
-    led, lbl_spec = _led_and_label_layout(bid, x, y, w, d, z_base, z_deck_bot, code)
+    led, lbl_spec = _led_and_label_layout(bid, x, y, w, d, z_base, z_deck_bot, code, rot_deg=rot_deg)
     peg_cuts: list[str] = []
     if led:
         if led["has_upward_collar"]:
@@ -654,15 +693,73 @@ def _build_keyed_peg_base(
     return peg_solid, peg_cuts
 
 
+def _under_deck_cavity_scad(z_bot: float, z_h: float = 2.2) -> str:
+    """Clear under-deck cavity used to clamp rotated bosses after rotation."""
+    z0 = z_bot - 0.25
+    return (
+        "difference() {\n"
+        "  union() {\n"
+        f"    {scad_box(4.2, 4.2, z0, 141.6, 71.6, z_h)}\n"
+        f"    {scad_box(51.0, 75.8, z0, 28.0, 1.9, z_h)}\n"
+        "  }\n"
+        "  union() {\n"
+        f"    {scad_box(82.0, 4.2, z0 - 0.05, 26.0, 1.6, z_h + 0.1)}\n"
+        f"    {scad_box(4.2, 68.0, z0 - 0.05, 26.8, 9.7, z_h + 0.1)}\n"
+        "  }\n"
+        "}"
+    )
+
+
+def _axis_aligned_strip_mounts(
+    led: dict, lx: float, ly: float, z_base: float, z_deck_bot: float, boss: str, boss_z_bot: float,
+) -> tuple[str, list[str]]:
+    """Keep 5050 strip rails / terrace pocket axis-aligned around a world LED center."""
+    extra_cuts: list[str] = []
+    sw_st = LED_STRIP_L if led["strip_along_x"] else LED_STRIP_W
+    sd_st = LED_STRIP_W if led["strip_along_x"] else LED_STRIP_L
+    if (z_base - z_deck_bot) > 5.0:
+        t_along_x = led["strip_along_x"] and (lx + LED_STRIP_L / 2.0 <= 46.5)
+        tw = LED_STRIP_L if t_along_x else LED_STRIP_W
+        td = LED_STRIP_W if t_along_x else LED_STRIP_L
+        tx0 = max(lx - tw / 2.0, 4.2)
+        tx1 = min(lx + tw / 2.0, 46.5)
+        ty0 = max(ly - td / 2.0, 4.2)
+        ty1 = min(ly + td / 2.0, 75.8)
+        extra_cuts.append(scad_box(tx0, ty0, z_deck_bot - 0.4, max(tx1 - tx0, 5.0), max(ty1 - ty0, 5.0), 3.6))
+        return boss, extra_cuts
+
+    def _strip_rails(z_bot_r: float) -> list[str]:
+        if led["strip_along_x"]:
+            rx0, rx1 = max(lx - sw_st / 2.0, 4.5), min(lx + sw_st / 2.0, 145.5)
+            return [
+                scad_box(rx0, ly - sd_st / 2.0, z_bot_r - 0.08, max(rx1 - rx0, 1.0), 0.70, 0.48),
+                scad_box(rx0, ly + sd_st / 2.0 - 0.70, z_bot_r - 0.08, max(rx1 - rx0, 1.0), 0.70, 0.48),
+            ]
+        ry0 = max(ly - sd_st / 2.0, 4.5 if z_base > 25.0 else -18.5)
+        ry1 = min(ly + sd_st / 2.0, 75.5 if z_base > 25.0 else -2.5)
+        return [
+            scad_box(lx - sw_st / 2.0, ry0, z_bot_r - 0.08, 0.70, max(ry1 - ry0, 1.0), 0.48),
+            scad_box(lx + sw_st / 2.0 - 0.70, ry0, z_bot_r - 0.08, 0.70, max(ry1 - ry0, 1.0), 0.48),
+        ]
+
+    if boss:
+        boss = f"difference() {{\n  {boss}\n  union() {{ {' '.join(_strip_rails(boss_z_bot))} }}\n}}"
+    elif (z_base - SOCKET_DEPTH) - z_deck_bot >= 0.70:
+        extra_cuts.extend(_strip_rails(z_deck_bot))
+    return boss, extra_cuts
+
+
 def _build_deck_socket(
     bid: str, x: float, y: float, w: float, d: float, z_base: float, z_deck_bot: float,
-    code: str | None, *, add_key_tab: bool = True, reinforce_under: bool = True,
+    code: str | None, *, add_key_tab: bool = True, reinforce_under: bool = True, rot_deg: float = 0.0,
 ) -> tuple[str, str, str]:
     """Return (under_deck_boss, upward_led_collar, socket_and_underside_cuts) for city_deck.stl."""
     s_ins, _p_ins = _socket_params(w, d)
     sx0, sy0 = x + s_ins, y + s_ins
     sw, sd = w - 2 * s_ins, d - 2 * s_ins
-    led, lbl_spec = _led_and_label_layout(bid, x, y, w, d, z_base, z_deck_bot, code)
+    led, lbl_spec = _led_and_label_layout(bid, x, y, w, d, z_base, z_deck_bot, code, rot_deg=rot_deg)
+    rotated = abs(rot_deg) > 1e-12
+    cx, cy = x + w / 2.0, y + d / 2.0
 
     # Under-deck thickening collar clamped STRICTLY inside clear plinth interior (ZERO plinth_base overlap!)
     # Note: boss_z_bot = 38.2 mm clears Hall KY-003 (top 35.6 mm) & its bracket (top 36.6 mm) by >= 1.6 mm!
@@ -675,6 +772,10 @@ def _build_deck_socket(
             by0 = max(y + 0.2, -17.8)
             bx1 = min(x + w - 0.2, 147.8)
             by1 = min(y + d - 0.2, -2.2)
+        elif rotated:
+            # Build the unrotated inset boss; cavity clamp happens AFTER rotation.
+            bx0, by0 = x + 0.2, y + 0.2
+            bx1, by1 = x + w - 0.2, y + d - 0.2
         else:
             bx0 = max(x + 0.2, 4.2)
             by0 = max(y + 0.2, 4.2)
@@ -682,6 +783,8 @@ def _build_deck_socket(
             by1 = min(y + d - 0.2, 75.8)
             if bx0 < 31.0 and by1 > 68.0:
                 by1 = min(by1, 68.0)
+            if bid == "stop-1":
+                by1 = min(y + d - 0.2, 77.7)
         if bx1 - bx0 >= 2.0 and by1 - by0 >= 2.0:
             boss_z_bot = z_deck_bot - 1.1
             raw_boss = scad_box(bx0, by0, boss_z_bot, bx1 - bx0, by1 - by0, 1.25)
@@ -702,41 +805,14 @@ def _build_deck_socket(
 
     # Flat 5050 WS2812B strip-segment mount (60 LEDs/m: 10.0 x 16.7 mm PCB, 5.0 x 5.0 mm LED chip)
     upward_collar = ""
+    world_mounts: list[str] = []
     if led:
         lx, ly, cs = led["lx"], led["ly"], led["chip_sz"]
         # Clean square 5050 LED uplight aperture from underside of city_deck straight up into building!
         cuts.append(scad_box(lx - cs / 2.0, ly - cs / 2.0, boss_z_bot - 0.5, cs, cs, (z_base - boss_z_bot) + 1.0))
-        # On the thick 7.4 mm left terrace, recess a flat 10.5 x 17.5 x 3.2 mm strip pocket on the underside!
-        # On the thinner main/apron deck, engrave 2 clean parallel alignment rails along the strip edges (zero nested booleans = 100% manifold!).
-        sw_st = LED_STRIP_L if led["strip_along_x"] else LED_STRIP_W
-        sd_st = LED_STRIP_W if led["strip_along_x"] else LED_STRIP_L
-        # On the thick 7.4 mm left terrace, orient strips along Y near the x=48 drop-off and clamp strictly inside x<=46.5!
-        if (z_base - z_deck_bot) > 5.0:
-            t_along_x = led["strip_along_x"] and (lx + LED_STRIP_L / 2.0 <= 46.5)
-            tw = LED_STRIP_L if t_along_x else LED_STRIP_W
-            td = LED_STRIP_W if t_along_x else LED_STRIP_L
-            tx0 = max(lx - tw / 2.0, 4.2)
-            tx1 = min(lx + tw / 2.0, 46.5)
-            ty0 = max(ly - td / 2.0, 4.2)
-            ty1 = min(ly + td / 2.0, 75.8)
-            cuts.append(scad_box(tx0, ty0, z_deck_bot - 0.4, max(tx1 - tx0, 5.0), max(ty1 - ty0, 5.0), 3.6))
-        else:
-            def _strip_rails(z_bot_r: float) -> list[str]:
-                if led["strip_along_x"]:
-                    rx0, rx1 = max(lx - sw_st / 2.0, 4.5), min(lx + sw_st / 2.0, 145.5)
-                    return [
-                        scad_box(rx0, ly - sd_st / 2.0, z_bot_r - 0.08, max(rx1 - rx0, 1.0), 0.70, 0.48),
-                        scad_box(rx0, ly + sd_st / 2.0 - 0.70, z_bot_r - 0.08, max(rx1 - rx0, 1.0), 0.70, 0.48),
-                    ]
-                ry0, ry1 = max(ly - sd_st / 2.0, 4.5 if z_base > 25.0 else -18.5), min(ly + sd_st / 2.0, 75.5 if z_base > 25.0 else -2.5)
-                return [
-                    scad_box(lx - sw_st / 2.0, ry0, z_bot_r - 0.08, 0.70, max(ry1 - ry0, 1.0), 0.48),
-                    scad_box(lx + sw_st / 2.0 - 0.70, ry0, z_bot_r - 0.08, 0.70, max(ry1 - ry0, 1.0), 0.48),
-                ]
-            if boss:
-                boss = f"difference() {{\n  {boss}\n  union() {{ {' '.join(_strip_rails(boss_z_bot))} }}\n}}"
-            elif (z_base - SOCKET_DEPTH) - z_deck_bot >= 0.70:
-                cuts.extend(_strip_rails(z_deck_bot))
+        if not rotated:
+            boss, rail_cuts = _axis_aligned_strip_mounts(led, lx, ly, z_base, z_deck_bot, boss, boss_z_bot)
+            cuts.extend(rail_cuts)
 
         # Carve daisy-chain LED index (0..23) on the UNDERSIDE of city_deck.stl right beside the 5.2 mm hole!
         # Mirrored in X so it reads cleanly right-side-up when viewing city_deck.stl from underneath!
@@ -762,7 +838,7 @@ def _build_deck_socket(
             idx_x, idx_y = lx, ly + 4.6
         else:
             idx_x, idx_y = lx, ly - 4.6
-        if z_base > 25.0:
+        if z_base > 25.0 and not rotated:
             idx_x = min(max(idx_x, 5.5), 144.5)
             idx_y = min(max(idx_y, 5.5), 74.5)
         idx_2d = _assembly_code_2d(idx_str, 0.0, 0.0, char_h=2.5, stroke=0.62)
@@ -789,6 +865,21 @@ def _build_deck_socket(
         st_w = 0.46 if ch < 1.30 else 0.62
         g2d = _assembly_code_2d(code, tcx, tcy, char_h=ch, stroke=st_w)
         cuts.append(f"translate([0, 0, {fmt(z_base - SOCKET_DEPTH - 0.45)}]) linear_extrude(height=0.55) {g2d}")
+
+    if rotated:
+        if boss:
+            boss = scad_rotate_xy(boss, cx, cy, rot_deg)
+            if z_base > 25.0 and not (y < 0.0):
+                boss = (
+                    f"intersection() {{\n  {boss}\n  {_under_deck_cavity_scad(boss_z_bot)}\n}}"
+                )
+        cuts = [scad_rotate_xy(c, cx, cy, rot_deg) for c in cuts]
+        if led:
+            wlx, wly = rotate_xy(led["lx"], led["ly"], cx, cy, rot_deg)
+            boss, world_mounts = _axis_aligned_strip_mounts(
+                led, wlx, wly, z_base, z_deck_bot, boss, boss_z_bot,
+            )
+            cuts.extend(world_mounts)
 
     cut_scad = scad_color(PLINTH_CHARCOAL, "union() {\n" + "\n".join(f"  {c}" for c in cuts) + "\n}")
     return boss, upward_collar, cut_scad
@@ -831,7 +922,10 @@ def _build_standard_building_block(
 
     # Flat keyed 1.0 mm bottom plate with upward-collar clearance bore & mirrored underside assembly code
     code = ASSEMBLY_CODES.get(b.bid)
-    peg_solid, peg_cuts = _build_keyed_peg_base(b.bid, b.x, b.y, b.w, b.d, b.z_base, b.z_deck_bot, code, add_key_tab=(touch["W"] <= 1.0))
+    peg_solid, peg_cuts = _build_keyed_peg_base(
+        b.bid, b.x, b.y, b.w, b.d, b.z_base, b.z_deck_bot, code,
+        add_key_tab=(touch["W"] <= 1.0), rot_deg=b.rot_deg,
+    )
     solids.append(peg_solid)
     cuts.extend(peg_cuts)
 
@@ -958,8 +1052,12 @@ def _build_standard_building_block(
     roof_block = scad_color(roof_col, "union() {\n" + "\n".join(f"  {r}" for r in roof_parts) + "\n}")
     if cuts:
         cut_block = scad_color((0.15, 0.18, 0.22), "union() {\n" + "\n".join(f"  {c}" for c in cuts) + "\n}")
-        return f"union() {{\n  difference() {{\n    {wall_block}\n    {cut_block}\n  }}\n  {roof_block}\n}}"
-    return f"union() {{\n  {wall_block}\n  {roof_block}\n}}"
+        body = f"union() {{\n  difference() {{\n    {wall_block}\n    {cut_block}\n  }}\n  {roof_block}\n}}"
+    else:
+        body = f"union() {{\n  {wall_block}\n  {roof_block}\n}}"
+    if abs(b.rot_deg) > 1e-12:
+        return scad_rotate_xy(body, b.x + b.w / 2.0, b.y + b.d / 2.0, b.rot_deg)
+    return body
 
 
 def _build_lw_block(load: dict, z_base: float, hw) -> str:
@@ -1267,6 +1365,7 @@ def _city_building_specs(L) -> list[BuildingSpec]:
                 bid=f"stop-{sid}", x=float(st["x"]), y=float(st["y"]), w=float(st["w"]), d=float(st["d"]),
                 h=float(st["h"]), z_base=L.walk_z(st["x"] + st["w"] / 2.0), z_deck_bot=deck_bot_main,
                 roof=roof, window_style=wstyle, is_stop=True, has_awning_side=awn, chimney=chim,
+                rot_deg=float(st.get("rot_deg", 0.0) or 0.0),
             )
         )
     for f in L.data["filler"]:
@@ -1277,6 +1376,7 @@ def _city_building_specs(L) -> list[BuildingSpec]:
                 bid=lbl, x=float(f["x"]), y=float(f["y"]), w=float(f["w"]), d=float(f["d"]),
                 h=float(f["h"]), z_base=L.walk_z(f["x"] + f["w"] / 2.0, f["y"] + f["d"] / 2.0),
                 z_deck_bot=deck_bot_main, roof=roof, window_style=wstyle, has_awning_side=awn, chimney=chim,
+                rot_deg=float(f.get("rot_deg", 0.0) or 0.0),
             )
         )
     for f in L.data.get("apron_filler", []):
@@ -1288,7 +1388,7 @@ def _city_building_specs(L) -> list[BuildingSpec]:
             BuildingSpec(
                 bid=lbl, x=float(f["x"]), y=float(f["y"]), w=float(f["w"]), d=float(f["d"]),
                 h=float(f["h"]), z_base=z_item, z_deck_bot=z_bot, roof=roof, window_style=wstyle,
-                has_awning_side=awn, chimney=chim,
+                has_awning_side=awn, chimney=chim, rot_deg=float(f.get("rot_deg", 0.0) or 0.0),
             )
         )
     return specs
@@ -1562,8 +1662,8 @@ def _build_plaza_circuit_traces(L) -> list[str]:
         # West & south parking-lot perimeter traces (cleanly north of left exit road y=16..23)
         [(3.0, 36.5), (2.0, 35.5), (2.0, 26.0), (3.0, 25.0), (14.5, 25.0)],
         [(18.5, 25.0), (31.5, 25.0), (33.2, 26.7), (33.2, 33.5)],
-        # Front left terrace promenade (between B/kiosk/W8 y<=12 and left exit road y=16)
-        [(4.5, 13.8), (18.5, 13.8), (19.8, 12.5)],
+        # Front left terrace promenade (between B/kiosk/W8 and left exit road y=16)
+        [(4.5, 14.3), (18.5, 14.3), (19.8, 13.0)],
         [(35.5, 13.8), (44.5, 13.8)],
     ]
 
@@ -1793,6 +1893,7 @@ def generate_city_deck_scad() -> str:
             ASSEMBLY_CODES.get(b.bid),
             add_key_tab=(touch["W"] <= 1.0),
             reinforce_under=True,
+            rot_deg=b.rot_deg,
         )
         if boss:
             post_union.append(boss)

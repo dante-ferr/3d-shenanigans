@@ -41,6 +41,7 @@ interface SupportSpec {
 interface BuildingFootprint extends RectMm {
   bid: string;
   code: string;
+  rot_deg?: number;
 }
 
 interface WireEdge {
@@ -196,8 +197,11 @@ export function LedChainGraph() {
             {/* Building Footprints with Unified Assembly Codes */}
             {data.buildings.map((b) => {
               const rp = rectProps(b);
+              const rcx = rp.x + rp.width / 2;
+              const rcy = rp.y + rp.height / 2;
+              const rot = b.rot_deg ? (mirrored ? b.rot_deg : -b.rot_deg) : 0;
               return (
-                <g key={b.bid}>
+                <g key={b.bid} transform={rot ? `rotate(${rot} ${rcx.toFixed(1)} ${rcy.toFixed(1)})` : undefined}>
                   <rect
                     {...rp}
                     fill="#1e293b"
@@ -207,8 +211,8 @@ export function LedChainGraph() {
                   />
                   {b.code && (
                     <text
-                      x={rp.x + rp.width / 2}
-                      y={rp.y + rp.height / 2 + 3}
+                      x={rcx}
+                      y={rcy + 3}
                       textAnchor="middle"
                       fontSize="8.5"
                       fill="#64748b"

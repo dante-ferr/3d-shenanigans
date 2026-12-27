@@ -463,7 +463,7 @@ HARNESS_LEDGES: list[dict] = [
 
 def led_wiring_topology() -> dict:
     """Return live 2D WS2812B chain topology, exact LED coordinates, rails, supports & buildings."""
-    from .city import ASSEMBLY_CODES, LED_CHAIN_BY_BID, _city_building_specs, _led_collar_spec
+    from .city import ASSEMBLY_CODES, LED_CHAIN_BY_BID, _city_building_specs, _led_collar_spec, rotate_xy
 
     L, hw, _drive = load_context()
     specs = _city_building_specs(L)
@@ -486,13 +486,15 @@ def led_wiring_topology() -> dict:
     for b in specs:
         if b.bid not in LED_CHAIN_BY_BID:
             continue
-        led = _led_collar_spec(b.bid, b.x, b.y, b.w, b.d, b.z_base, b.z_deck_bot)
+        led = _led_collar_spec(b.bid, b.x, b.y, b.w, b.d, b.z_base, b.z_deck_bot, rot_deg=b.rot_deg)
         if not led:
             continue
         idx, fw_name = LED_CHAIN_BY_BID[b.bid]
         sup = support_by_idx.get(idx)
-        lx = float(sup["cx"]) if sup else float(led["lx"])
-        ly = float(sup["cy"]) if sup else float(led["ly"])
+        if sup:
+            lx, ly = float(sup["cx"]), float(sup["cy"])
+        else:
+            lx, ly = rotate_xy(float(led["lx"]), float(led["ly"]), b.x + b.w / 2.0, b.y + b.d / 2.0, b.rot_deg)
         zone = "apron" if b.z_base < 25.0 else ("terrace" if b.z_base > 44.0 else ("courtyard" if b.bid in ("T", "N9") else "main"))
         leds.append({
             "idx": idx,
@@ -519,6 +521,7 @@ def led_wiring_topology() -> dict:
             "y": round(b.y, 2),
             "w": round(b.w, 2),
             "d": round(b.d, 2),
+            "rot_deg": round(b.rot_deg, 2),
         })
 
     # Route realistic physical wire paths along the open-top perimeter rails (never cutting across the bogie!)

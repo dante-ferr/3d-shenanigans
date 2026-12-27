@@ -6,6 +6,8 @@
 # Every building keeps a 2 mm sidewalk gap from the road.
 # Each car-stop mark sits on the road centerline. The building center
 # along the road matches that mark. Rebuilds fail if a stop drifts.
+# Optional rot_deg is CCW degrees in XY about the footprint center
+# (+X right, +Y back). Omit or 0 keeps the mass axis-aligned.
 
 [meta]
 status = "proposal"
@@ -165,13 +167,14 @@ d = 13
 
 [[stop]]
 id = 1
-x = 57
-y = 64
-w = 16
-d = 10
+x = 58.0
+y = 67.0
+w = 14.0
+d = 9.0
 h = 20
 cx = 65.0
 cy = 58.5
+rot_deg = 30
 
 [[stop]]
 id = 2
@@ -215,13 +218,14 @@ cy = 31.0
 
 [[stop]]
 id = 6
-x = 108
-y = 1
-w = 12
-d = 13
+x = 109.5
+y = 3.25
+w = 9.0
+d = 8.5
 h = 11
 cx = 114.0
 cy = 19.5
+rot_deg = 45
 
 [[stop]]
 id = 7
@@ -267,22 +271,12 @@ cy = 44.0
 name = "front-left-b"
 label = "B"
 kind = "house"
-x = 3
-y = 3
-w = 16
-d = 9
+x = 3.7
+y = 3.45
+w = 13.0
+d = 7.5
 h = 12
-
-# Small mass behind stop 1, touching its back wall.
-[[filler]]
-name = "behind-1"
-label = "B1"
-kind = "house"
-x = 63
-y = 74
-w = 10
-d = 5
-h = 12
+rot_deg = -30
 
 # Left of stop 8, clear of the front road sidewalk.
 [[filler]]
@@ -374,11 +368,12 @@ h = 28
 name = "back-right"
 label = "BR"
 kind = "house"
-x = 137
-y = 68
-w = 8
-d = 7
+x = 136.5
+y = 67.5
+w = 8.0
+d = 7.0
 h = 11
+rot_deg = 45
 
 [[filler]]
 name = "right-front"
@@ -493,20 +488,21 @@ h = 10
 name = "apron-east-corner"
 label = "P4"
 kind = "house"
-x = 89
-y = -18
-w = 11
-d = 9
+x = 89.5
+y = -18.0
+w = 11.0
+d = 7.0
 h = 12
+rot_deg = 20
 
 [[apron_filler]]
 name = "apron-east-corner-annex"
 label = "P5"
 kind = "house"
-x = 100
-y = -17
-w = 8
-d = 8
+x = 102.0
+y = -17.0
+w = 7.5
+d = 8.0
 h = 9
 
 # Gap where P6 stood. P7 sits on the front of the lower section.

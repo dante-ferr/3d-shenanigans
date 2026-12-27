@@ -5,7 +5,7 @@ Generated parametrically from the 29 assembled-coordinate STLs in [`print/`](../
 - **Printer:** Bambu Lab A1 mini (`180 × 180 × 180 mm` build volume, `0.4 mm` nozzle, PLA)
 - **Format:** Each plate is exported as both **`.3mf`** (recommended — every part is a separate, individually selectable object pre-positioned on the `180 × 180 mm` bed) and **`.stl`** (merged plate mesh).
 - **Verified invariants:** Every single part has `z_min == 0.000 mm`, `>= 6.0 mm` bed margin on all 4 sides, and `>= 5.0 mm` XY spacing between neighboring parts.
-- **Total estimated filament:** **~205.6 g PLA** across **6 plates** (**44** oriented parts).
+- **Total estimated filament:** **~204.2 g PLA** across **6 plates** (**45** oriented parts).
 
 Rebuild all plates at any time with:
 
@@ -24,9 +24,9 @@ Aligned 1-to-1 with [`print/TESTING.md`](../TESTING.md) so you test mechanical t
 | **1** | [`plate_01_drive_test.3mf`](plate_01_drive_test.3mf) / [`plate_01_drive_test.stl`](plate_01_drive_test.stl) | 11 pcs: `pulley_20t.stl`, `bogie.stl`, `car.stl`, `corner_rollers.stl` | `148.4 × 28.6 × 11.2` | `~2.7 g` | ~28 min | `0.12 mm (or 0.16 mm)` | **NONE** |
 | **2** | [`plate_02_fit_coupon.3mf`](plate_02_fit_coupon.3mf) / [`plate_02_fit_coupon.stl`](plate_02_fit_coupon.stl) | 4 pcs: `bldg_load_pair.stl`, `bldg_stop8.stl`, `arches.stl` | `96.9 × 26.0 × 35.0` | `~15.1 g` | ~1 h 00 min | `0.16 mm (or 0.12 mm detail)` | **NONE** |
 | **3** | [`plate_03_plinth_base.3mf`](plate_03_plinth_base.3mf) / [`plate_03_plinth_base.stl`](plate_03_plinth_base.stl) | 1 pcs: `plinth_base.stl` | `150.0 × 103.8 × 39.3` | `~95.2 g` | ~3 h 26 min | `0.20 mm (or 0.16 mm)` | **NONE** |
-| **4** | [`plate_04_city_deck_main.3mf`](plate_04_city_deck_main.3mf) / [`plate_04_city_deck_main.stl`](plate_04_city_deck_main.stl) | 1 pcs: `city_deck_main.stl` | `150.0 × 100.0 × 13.9` | `~41.3 g` | ~2 h 26 min | `0.16 mm` | **Tree (auto), On build plate only** |
+| **4** | [`plate_04_city_deck_main.3mf`](plate_04_city_deck_main.3mf) / [`plate_04_city_deck_main.stl`](plate_04_city_deck_main.stl) | 1 pcs: `city_deck_main.stl` | `150.0 × 100.0 × 13.9` | `~41.6 g` | ~2 h 28 min | `0.16 mm` | **Tree (auto), On build plate only** |
 | **5** | [`plate_05_apron_and_harness.3mf`](plate_05_apron_and_harness.3mf) / [`plate_05_apron_and_harness.stl`](plate_05_apron_and_harness.stl) | 6 pcs: `city_deck_apron.stl`, `led_harness.stl` | `166.7 × 98.4 × 25.9` | `~18.8 g` | ~1 h 04 min | `0.16 mm` | **NONE** |
-| **6** | [`plate_06_buildings.3mf`](plate_06_buildings.3mf) / [`plate_06_buildings.stl`](plate_06_buildings.stl) | 21 pcs (18 remaining `bldg_*.stl` blocks: Monument, Stops 1–7/9–10, Tower, Court, Apron W/Mid/P7P8/F4, West ×2 & East ×3 fillers) | `165.0 × 58.0 × 35.0` | `~32.5 g` | ~2 h 23 min | `0.16 mm (or 0.12 mm detail)` | **NONE** |
+| **6** | [`plate_06_buildings.3mf`](plate_06_buildings.3mf) / [`plate_06_buildings.stl`](plate_06_buildings.stl) | 22 pcs (18 remaining `bldg_*.stl` blocks: Monument, Stops 1–7/9–10, Tower, Court, Apron W/Mid/P7P8/F4, West ×2 & East ×3 fillers) | `165.6 × 60.0 × 35.0` | `~30.8 g` | ~2 h 16 min | `0.16 mm (or 0.12 mm detail)` | **NONE** |
 
 ### Plate-by-Plate Slicer Notes
 
@@ -35,7 +35,7 @@ Aligned 1-to-1 with [`print/TESTING.md`](../TESTING.md) so you test mechanical t
 - **Plate 3 (`plate_03_plinth_base.3mf`) — Stage 3 (Plinth & Bench Run):** 3 walls, 15% gyroid. Margin `>= 15.0 mm`, single object. 30° display bezel, 45° pin corbels, Hall gusset, and USB bay roof are all self-supporting.
 - **Plate 4 (`plate_04_city_deck_main.3mf`) — Stage 4a (City Deck Main):** 3 walls, 15% gyroid. Margin `>= 15.0 mm`, single object. ONLY plate requiring supports. Tree supports touch only the hidden underside (z = 39.3); top roads & sockets stay untouched.
 - **Plate 5 (`plate_05_apron_and_harness.3mf`) — Stage 4b (Apron & LED Harness):** 3 walls, 15% gyroid. Margin `>= 6.7 mm`, `6.0 mm` min XY gap. All 2 apron pieces + 4 LED harness pieces individually oriented flat for 0–2.8% overhang and zero supports.
-- **Plate 6 (`plate_06_buildings.3mf`) — Stage 5 (Remaining Buildings):** 2–3 walls, 15% gyroid. Margin `>= 7.5 mm`, `6.0 mm` min XY gap. All 21 remaining modular building pieces flat peg-down on keyed bases; prime & hand-paint individually.
+- **Plate 6 (`plate_06_buildings.3mf`) — Stage 5 (Remaining Buildings):** 2–3 walls, 15% gyroid. Margin `>= 7.2 mm`, `6.0 mm` min XY gap. All 21 remaining modular building pieces flat peg-down on keyed bases; prime & hand-paint individually.
 
 ---
 
@@ -61,9 +61,9 @@ Steep overhang % measures downward-facing surface area (`nz < -0.85`, > 58° fro
 | 2 | `arch_south` | `arches.stl` | 90° flat on E/W side (0-support arch) | `4.9 × 13.4 × 6.0` | `0.000` | **18.5% → 3.6%** | `22.7 mm²` |
 | 2 | `arch_north` | `arches.stl` | 90° flat on E/W side (0-support arch) | `9.0 × 13.4 × 6.0` | `0.000` | **14.7% → 3.9%** | `33.2 mm²` |
 | 3 | `plinth_base` | `plinth_base.stl` | Flat upright (base at z=0) | `150.0 × 103.8 × 39.3` | `0.000` | 1.5% | `14937.0 mm²` |
-| 4 | `city_deck_main` | `city_deck_main.stl` | Flat upright (base at z=0) | `150.0 × 100.0 × 13.9` | `0.000` | 34.3% | `365.0 mm²` |
+| 4 | `city_deck_main` | `city_deck_main.stl` | Flat upright (base at z=0) | `150.0 × 100.0 × 13.9` | `0.000` | 34.5% | `365.0 mm²` |
 | 5 | `city_deck_apron_west` | `city_deck_apron.stl` | Flat upright (base at z=0) | `19.8 × 21.5 × 24.4` | `0.000` | 0.2% | `374.1 mm²` |
-| 5 | `city_deck_apron_east` | `city_deck_apron.stl` | Flat upright (base at z=0) | `56.1 × 21.5 × 25.9` | `0.000` | 0.7% | `1145.2 mm²` |
+| 5 | `city_deck_apron_east` | `city_deck_apron.stl` | Flat upright (base at z=0) | `56.1 × 21.5 × 25.9` | `0.000` | 0.7% | `1157.5 mm²` |
 | 5 | `led_harness_apron_cradle_w` | `led_harness.stl` | 90° flat side down | `17.4 × 7.6 × 12.4` | `0.000` | **20.2% → 1.5%** | `54.7 mm²` |
 | 5 | `led_harness_main_tray` | `led_harness.stl` | Flat upright (0% overhang) | `140.9 × 70.8 × 3.0` | `0.000` | 0.0% | `1962.8 mm²` |
 | 5 | `led_harness_riser` | `led_harness.stl` | 90° flat on side (0% overhang) | `31.4 × 14.1 × 17.6` | `0.000` | **16.3% → 10.5%** | `19.1 mm²` |
@@ -73,19 +73,20 @@ Steep overhang % measures downward-facing surface area (`nz < -0.85`, > 58° fro
 | 6 | `bldg_stop7_e7` | `bldg_stop7_e7.stl` | Flat upright (base at z=0) | `24.0 × 12.0 × 10.0` | `0.000` | 14.1% | `134.3 mm²` |
 | 6 | `bldg_stop5_s5` | `bldg_stop5_s5.stl` | Flat upright (base at z=0) | `14.0 × 24.0 × 19.0` | `0.000` | 10.3% | `164.0 mm²` |
 | 6 | `bldg_apron_w` | `bldg_apron_w.stl` | Flat upright (base at z=0) | `17.0 × 19.0 × 23.0` | `0.000` | 9.8% | `140.4 mm²` |
-| 6 | `bldg_apron_mid` | `bldg_apron_mid.stl` | Flat upright (base at z=0) | `19.0 × 9.0 × 13.0` | `0.000` | 11.1% | `72.1 mm²` |
+| 6 | `bldg_apron_mid_P4_A2` | `bldg_apron_mid.stl` | Flat upright (base at z=0) | `12.7 × 10.3 × 13.0` | `0.000` | 9.7% | `30.4 mm²` |
+| 6 | `bldg_apron_mid_P5_A5` | `bldg_apron_mid.stl` | Flat upright (base at z=0) | `7.5 × 8.0 × 10.0` | `0.000` | 11.3% | `25.8 mm²` |
 | 6 | `bldg_apron_p7p8` | `bldg_apron_p7p8.stl` | Flat upright (base at z=0) | `18.0 × 11.0 × 31.0` | `0.000` | 7.9% | `54.9 mm²` |
 | 6 | `bldg_court_n9e9` | `bldg_court_n9e9.stl` | Flat upright (base at z=0) | `18.0 × 13.0 × 12.0` | `0.000` | 10.5% | `66.0 mm²` |
-| 6 | `bldg_stop1_b1` | `bldg_stop1_b1.stl` | Flat upright (base at z=0) | `16.0 × 15.0 × 21.0` | `0.000` | 9.9% | `126.3 mm²` |
+| 6 | `bldg_stop1_b1` | `bldg_stop1_b1.stl` | Flat upright (base at z=0) | `16.6 × 14.8 × 21.0` | `0.000` | 10.3% | `70.3 mm²` |
 | 6 | `bldg_stop3` | `bldg_stop3.stl` | Flat upright (base at z=0) | `16.0 × 12.0 × 33.0` | `0.000` | 9.4% | `126.8 mm²` |
 | 6 | `bldg_stop4_w4` | `bldg_stop4_w4.stl` | Flat upright (base at z=0) | `15.0 × 16.0 × 21.0` | `0.000` | 9.7% | `93.6 mm²` |
 | 6 | `bldg_apron_f4` | `bldg_apron_f4.stl` | Flat upright (base at z=0) | `14.0 × 14.0 × 13.0` | `0.000` | 11.9% | `137.2 mm²` |
 | 6 | `bldg_stop10` | `bldg_stop10.stl` | Flat upright (base at z=0) | `14.0 × 12.0 × 15.0` | `0.000` | 12.7% | `102.9 mm²` |
-| 6 | `bldg_stop6` | `bldg_stop6.stl` | Flat upright (base at z=0) | `12.0 × 13.0 × 12.0` | `0.000` | 13.3% | `95.1 mm²` |
+| 6 | `bldg_stop6` | `bldg_stop6.stl` | Flat upright (base at z=0) | `12.4 × 12.4 × 12.0` | `0.000` | 10.3% | `40.9 mm²` |
 | 6 | `bldg_stop9` | `bldg_stop9.stl` | Flat upright (base at z=0) | `12.0 × 12.0 × 17.0` | `0.000` | 10.4% | `84.7 mm²` |
 | 6 | `bldg_tower` | `bldg_tower.stl` | Flat upright (base at z=0) | `8.0 × 8.0 × 29.0` | `0.000` | 11.5% | `33.4 mm²` |
-| 6 | `bldg_filler_west_B_W1` | `bldg_fillers_west.stl` | Flat upright (base at z=0) | `16.0 × 9.0 × 13.0` | `0.000` | 11.3% | `80.9 mm²` |
+| 6 | `bldg_filler_west_B_W1` | `bldg_fillers_west.stl` | Flat upright (base at z=0) | `15.0 × 13.0 × 13.0` | `0.000` | 9.9% | `43.9 mm²` |
 | 6 | `bldg_filler_west_W8_W2` | `bldg_fillers_west.stl` | Flat upright (base at z=0) | `10.0 × 9.0 × 12.0` | `0.000` | 10.9% | `50.4 mm²` |
 | 6 | `bldg_filler_east_E1` | `bldg_fillers_east.stl` | Flat upright (base at z=0) | `6.0 × 6.0 × 11.0` | `0.000` | 9.8% | `18.5 mm²` |
-| 6 | `bldg_filler_east_E2` | `bldg_fillers_east.stl` | Flat upright (base at z=0) | `7.0 × 6.0 × 10.0` | `0.000` | 10.5% | `19.8 mm²` |
-| 6 | `bldg_filler_east_E3` | `bldg_fillers_east.stl` | Flat upright (base at z=0) | `8.0 × 7.0 × 12.0` | `0.000` | 9.4% | `25.4 mm²` |
+| 6 | `bldg_filler_east_E2` | `bldg_fillers_east.stl` | Flat upright (base at z=0) | `10.6 × 10.6 × 12.0` | `0.000` | 9.4% | `25.4 mm²` |
+| 6 | `bldg_filler_east_E3` | `bldg_fillers_east.stl` | Flat upright (base at z=0) | `7.0 × 6.0 × 10.0` | `0.000` | 10.5% | `19.8 mm²` |

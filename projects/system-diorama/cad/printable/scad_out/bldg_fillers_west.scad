@@ -3,72 +3,60 @@
 $fn = 32;
 
 union() {
-  union() {
+  translate([10.2, 7.2, 0]) rotate([0, 0, -30]) translate([-10.2, -7.2, 0]) { union() {
   difference() {
     color([0.370, 0.520, 0.570]) {
 union() {
-  translate([3.4, 3.4, 46.7]) cube([15.2, 8.2, 9.12]);
-  translate([3, 3, 46.7]) cube([16, 9, 1.35]);
+  translate([4.1, 3.85, 46.7]) cube([12.2, 6.7, 9.6]);
+  translate([3.7, 3.45, 46.7]) cube([13, 7.5, 1.35]);
   union() {
-  translate([3.8, 3.8, 45.7]) cube([14.4, 7.4, 1.1]);
-  translate([3.45, 4.8, 45.7]) cube([0.55, 1.8, 1.1]);
-  polyhedron(points=[[9.3, 3.95, 45.87], [9.3, 3.8, 45.87], [9.3, 3.46, 46.15], [9.3, 3.8, 46.43], [9.3, 3.95, 46.43], [12.7, 3.95, 45.87], [12.7, 3.8, 45.87], [12.7, 3.46, 46.15], [12.7, 3.8, 46.43], [12.7, 3.95, 46.43]], faces=[[0, 4, 3, 2, 1], [5, 6, 7, 8, 9], [0, 1, 6, 5], [1, 2, 7, 6], [2, 3, 8, 7], [3, 4, 9, 8], [4, 0, 5, 9]], convexity=10);
-  polyhedron(points=[[9.3, 11.05, 45.87], [9.3, 11.2, 45.87], [9.3, 11.54, 46.15], [9.3, 11.2, 46.43], [9.3, 11.05, 46.43], [12.7, 11.05, 45.87], [12.7, 11.2, 45.87], [12.7, 11.54, 46.15], [12.7, 11.2, 46.43], [12.7, 11.05, 46.43]], faces=[[1, 2, 3, 4, 0], [9, 8, 7, 6, 5], [5, 6, 1, 0], [6, 7, 2, 1], [7, 8, 3, 2], [8, 9, 4, 3], [9, 5, 0, 4]], convexity=10);
+  translate([4.5, 4.25, 45.7]) cube([11.4, 5.9, 1.1]);
+  translate([4.15, 5.25, 45.7]) cube([0.55, 1.8, 1.1]);
+  polyhedron(points=[[8.5, 4.4, 45.87], [8.5, 4.25, 45.87], [8.5, 3.95, 46.15], [8.5, 4.25, 46.43], [8.5, 4.4, 46.43], [11.9, 4.4, 45.87], [11.9, 4.25, 45.87], [11.9, 3.95, 46.15], [11.9, 4.25, 46.43], [11.9, 4.4, 46.43]], faces=[[0, 4, 3, 2, 1], [5, 6, 7, 8, 9], [0, 1, 6, 5], [1, 2, 7, 6], [2, 3, 8, 7], [3, 4, 9, 8], [4, 0, 5, 9]], convexity=10);
+  polyhedron(points=[[8.5, 10, 45.87], [8.5, 10.15, 45.87], [8.5, 10.45, 46.15], [8.5, 10.15, 46.43], [8.5, 10, 46.43], [11.9, 10, 45.87], [11.9, 10.15, 45.87], [11.9, 10.45, 46.15], [11.9, 10.15, 46.43], [11.9, 10, 46.43]], faces=[[1, 2, 3, 4, 0], [9, 8, 7, 6, 5], [5, 6, 1, 0], [6, 7, 2, 1], [7, 8, 3, 2], [8, 9, 4, 3], [9, 5, 0, 4]], convexity=10);
 }
-  translate([3, 3, 46.7]) cube([1.15, 1.15, 9.12]);
-  translate([3, 10.85, 46.7]) cube([1.15, 1.15, 9.12]);
-  translate([17.85, 3, 46.7]) cube([1.15, 1.15, 9.12]);
-  translate([17.85, 10.85, 46.7]) cube([1.15, 1.15, 9.12]);
-  translate([5.074, 3, 47.55]) cube([2.7853, 0.7, 0.55]);
-  translate([5.074, 3, 50.65]) cube([2.7853, 0.7, 0.45]);
-  translate([9.6073, 3, 47.55]) cube([2.7853, 0.7, 0.55]);
-  translate([9.6073, 3, 50.65]) cube([2.7853, 0.7, 0.45]);
-  translate([14.1407, 3, 47.55]) cube([2.7853, 0.7, 0.55]);
-  translate([14.1407, 3, 50.65]) cube([2.7853, 0.7, 0.45]);
-  translate([5.074, 11.3, 47.55]) cube([2.7853, 0.7, 0.55]);
-  translate([5.074, 11.3, 50.65]) cube([2.7853, 0.7, 0.45]);
-  translate([9.45, 11.25, 50.1]) cube([3.1, 0.75, 0.65]);
-  translate([14.1407, 11.3, 47.55]) cube([2.7853, 0.7, 0.55]);
-  translate([14.1407, 11.3, 50.65]) cube([2.7853, 0.7, 0.45]);
-  translate([3, 4.741, 47.55]) cube([0.7, 2.218, 0.55]);
-  translate([3, 4.741, 50.65]) cube([0.7, 2.218, 0.45]);
-  translate([3, 8.041, 47.55]) cube([0.7, 2.218, 0.55]);
-  translate([3, 8.041, 50.65]) cube([0.7, 2.218, 0.45]);
-  translate([18.3, 4.741, 47.55]) cube([0.7, 2.218, 0.55]);
-  translate([18.3, 4.741, 50.65]) cube([0.7, 2.218, 0.45]);
-  translate([18.3, 8.041, 47.55]) cube([0.7, 2.218, 0.55]);
-  translate([18.3, 8.041, 50.65]) cube([0.7, 2.218, 0.45]);
+  translate([3.7, 3.45, 46.7]) cube([1.15, 1.15, 9.6]);
+  translate([3.7, 9.8, 46.7]) cube([1.15, 1.15, 9.6]);
+  translate([15.55, 3.45, 46.7]) cube([1.15, 1.15, 9.6]);
+  translate([15.55, 9.8, 46.7]) cube([1.15, 1.15, 9.6]);
+  translate([6.15, 3.45, 47.55]) cube([2.8, 0.7, 0.55]);
+  translate([6.15, 3.45, 50.65]) cube([2.8, 0.7, 0.45]);
+  translate([11.45, 3.45, 47.55]) cube([2.8, 0.7, 0.55]);
+  translate([11.45, 3.45, 50.65]) cube([2.8, 0.7, 0.45]);
+  translate([6.15, 10.25, 47.55]) cube([2.8, 0.7, 0.55]);
+  translate([6.15, 10.25, 50.65]) cube([2.8, 0.7, 0.45]);
+  translate([11.3, 10.2, 50.1]) cube([3.1, 0.75, 0.65]);
+  translate([3.7, 5.8, 47.55]) cube([0.7, 2.8, 0.55]);
+  translate([3.7, 5.8, 50.65]) cube([0.7, 2.8, 0.45]);
+  translate([16, 5.8, 47.55]) cube([0.7, 2.8, 0.55]);
+  translate([16, 5.8, 50.65]) cube([0.7, 2.8, 0.45]);
 }
 }
     color([0.150, 0.180, 0.220]) {
 union() {
-  translate([15.25, 7.5, 45.3]) cylinder(h=2.2, r=2.5, $fn=24);
-  translate([8.185, 7.5, 45.65]) mirror([1, 0, 0]) linear_extrude(height=0.50) union() { hull() { translate([-1.7675, 1.175]) circle(r=0.31, $fn=10); translate([-1.4366, -1.175]) circle(r=0.31, $fn=10); } hull() { translate([-1.4366, -1.175]) circle(r=0.31, $fn=10); translate([-1.0155, 0.188]) circle(r=0.31, $fn=10); } hull() { translate([-1.0155, 0.188]) circle(r=0.31, $fn=10); translate([-0.5944, -1.175]) circle(r=0.31, $fn=10); } hull() { translate([-0.5944, -1.175]) circle(r=0.31, $fn=10); translate([-0.2635, 1.175]) circle(r=0.31, $fn=10); } hull() { translate([0.5643, 0.752]) circle(r=0.31, $fn=10); translate([1.0907, 1.175]) circle(r=0.31, $fn=10); } hull() { translate([1.0907, 1.175]) circle(r=0.31, $fn=10); translate([1.0907, -1.175]) circle(r=0.31, $fn=10); } hull() { translate([0.4891, -1.175]) circle(r=0.31, $fn=10); translate([1.6923, -1.175]) circle(r=0.31, $fn=10); } }
-  translate([4.45, 4.45, 46.75]) cube([13.1, 6.1, 8.27]);
-  translate([6.4667, 5.05, 48.1]) rotate([90, 0, 0]) linear_extrude(height=2.65) translate([-1.0427, 0]) square([2.0853, 2.55]);
-  translate([11, 5.05, 48.1]) rotate([90, 0, 0]) linear_extrude(height=2.65) translate([-1.0427, 0]) square([2.0853, 2.55]);
-  translate([15.5333, 5.05, 48.1]) rotate([90, 0, 0]) linear_extrude(height=2.65) translate([-1.0427, 0]) square([2.0853, 2.55]);
-  translate([6.4667, 12.6, 48.1]) rotate([90, 0, 0]) linear_extrude(height=2.65) translate([-1.0427, 0]) square([2.0853, 2.55]);
-  translate([11, 12.6, 47.1]) rotate([90, 0, 0]) linear_extrude(height=2.65) union() { translate([-1.15, 0]) square([2.3, 1.75]); translate([0, 1.75]) circle(r=1.15, $fn=16); }
-  translate([15.5333, 12.6, 48.1]) rotate([90, 0, 0]) linear_extrude(height=2.65) translate([-1.0427, 0]) square([2.0853, 2.55]);
-  translate([2.4, 5.85, 48.1]) rotate([90, 0, 90]) linear_extrude(height=2.65) translate([-0.759, 0]) square([1.518, 2.55]);
-  translate([2.4, 9.15, 48.1]) rotate([90, 0, 90]) linear_extrude(height=2.65) translate([-0.759, 0]) square([1.518, 2.55]);
-  translate([16.95, 5.85, 48.1]) rotate([90, 0, 90]) linear_extrude(height=2.65) translate([-0.759, 0]) square([1.518, 2.55]);
-  translate([16.95, 9.15, 48.1]) rotate([90, 0, 90]) linear_extrude(height=2.65) translate([-0.759, 0]) square([1.518, 2.55]);
+  translate([13.1, 7.2, 45.3]) cylinder(h=2.2, r=2.35, $fn=24);
+  translate([7.535, 7.2, 45.65]) mirror([1, 0, 0]) linear_extrude(height=0.50) union() { hull() { translate([-1.7675, 1.175]) circle(r=0.31, $fn=10); translate([-1.4366, -1.175]) circle(r=0.31, $fn=10); } hull() { translate([-1.4366, -1.175]) circle(r=0.31, $fn=10); translate([-1.0155, 0.188]) circle(r=0.31, $fn=10); } hull() { translate([-1.0155, 0.188]) circle(r=0.31, $fn=10); translate([-0.5944, -1.175]) circle(r=0.31, $fn=10); } hull() { translate([-0.5944, -1.175]) circle(r=0.31, $fn=10); translate([-0.2635, 1.175]) circle(r=0.31, $fn=10); } hull() { translate([0.5643, 0.752]) circle(r=0.31, $fn=10); translate([1.0907, 1.175]) circle(r=0.31, $fn=10); } hull() { translate([1.0907, 1.175]) circle(r=0.31, $fn=10); translate([1.0907, -1.175]) circle(r=0.31, $fn=10); } hull() { translate([0.4891, -1.175]) circle(r=0.31, $fn=10); translate([1.6923, -1.175]) circle(r=0.31, $fn=10); } }
+  translate([5.15, 4.9, 46.75]) cube([10.1, 4.6, 8.75]);
+  translate([7.55, 5.5, 48.1]) rotate([90, 0, 0]) linear_extrude(height=2.65) translate([-1.05, 0]) square([2.1, 2.55]);
+  translate([12.85, 5.5, 48.1]) rotate([90, 0, 0]) linear_extrude(height=2.65) translate([-1.05, 0]) square([2.1, 2.55]);
+  translate([7.55, 11.55, 48.1]) rotate([90, 0, 0]) linear_extrude(height=2.65) translate([-1.05, 0]) square([2.1, 2.55]);
+  translate([12.85, 11.55, 47.1]) rotate([90, 0, 0]) linear_extrude(height=2.65) union() { translate([-1.15, 0]) square([2.3, 1.75]); translate([0, 1.75]) circle(r=1.15, $fn=16); }
+  translate([3.1, 7.2, 48.1]) rotate([90, 0, 90]) linear_extrude(height=2.65) translate([-1.05, 0]) square([2.1, 2.55]);
+  translate([14.65, 7.2, 48.1]) rotate([90, 0, 90]) linear_extrude(height=2.65) translate([-1.05, 0]) square([2.1, 2.55]);
 }
 }
   }
   color([0.190, 0.230, 0.290]) {
 union() {
   union() {
-  translate([3, 3, 55.82]) cube([16, 9, 0.72]);
-  polyhedron(points=[[3, 3, 56.54], [19, 3, 56.54], [19, 12, 56.54], [3, 12, 56.54], [3, 7.5, 58.7], [19, 7.5, 58.7]], faces=[[1, 2, 3, 0], [4, 5, 1, 0], [5, 4, 3, 2], [3, 4, 0], [5, 2, 1]], convexity=10);
-  translate([3.2, 7.15, 58.25]) cube([15.6, 0.7, 0.45]);
+  translate([3.7, 3.45, 56.3]) cube([13, 7.5, 0.6]);
+  polyhedron(points=[[3.7, 3.45, 56.9], [16.7, 3.45, 56.9], [16.7, 10.95, 56.9], [3.7, 10.95, 56.9], [3.7, 7.2, 58.7], [16.7, 7.2, 58.7]], faces=[[1, 2, 3, 0], [4, 5, 1, 0], [5, 4, 3, 2], [3, 4, 0], [5, 2, 1]], convexity=10);
+  translate([3.9, 6.85, 58.25]) cube([12.6, 0.7, 0.45]);
 }
-  translate([6.25, 8.73, 56.12]) cube([1.5, 1.5, 2.48]);
+  translate([6.2, 8.1, 56.6]) cube([1.5, 1.5, 2]);
 }
 }
-}
+} }
   union() {
   difference() {
     color([0.480, 0.580, 0.680]) {

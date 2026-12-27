@@ -14,8 +14,26 @@ Point2D = tuple[float, float]
 # Primitive part constructors
 # ---------------------------------------------------------------------------
 
-def box(x: float, y: float, z: float, w: float, d: float, h: float, color: Color) -> dict:
-    return {"kind": "box", "x": x, "y": y, "z": z, "w": w, "d": d, "h": h, "color": color}
+def box(
+    x: float, y: float, z: float, w: float, d: float, h: float, color: Color, rot_deg: float = 0.0,
+) -> dict:
+    if abs(rot_deg) <= 1e-12:
+        return {"kind": "box", "x": x, "y": y, "z": z, "w": w, "d": d, "h": h, "color": color}
+    cx, cy = x + w / 2.0, y + d / 2.0
+    rad = math.radians(rot_deg)
+    ca, sa = math.cos(rad), math.sin(rad)
+    corners = [(-w / 2.0, -d / 2.0), (w / 2.0, -d / 2.0), (w / 2.0, d / 2.0), (-w / 2.0, d / 2.0)]
+    xy = [(cx + dx * ca - dy * sa, cy + dx * sa + dy * ca) for dx, dy in corners]
+    verts = [[px, py, z] for px, py in xy] + [[px, py, z + h] for px, py in xy]
+    faces = [
+        [0, 3, 2, 1],
+        [4, 5, 6, 7],
+        [0, 1, 5, 4],
+        [1, 2, 6, 5],
+        [2, 3, 7, 6],
+        [3, 0, 4, 7],
+    ]
+    return mesh(verts, faces, color)
 
 
 def cyl(x: float, y: float, z: float, r: float, h: float, color: Color) -> dict:

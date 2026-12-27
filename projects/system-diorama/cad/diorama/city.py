@@ -420,13 +420,28 @@ class CityBuilder:
         for filler in L.data["filler"]:
             color = P.TOWER if filler.get("kind") == "tower" else P.FILLER
             z = L.walk_z(filler["x"] + filler["w"] / 2, filler["y"] + filler["d"] / 2)
-            self.parts.append(box(filler["x"], filler["y"], z, filler["w"], filler["d"], filler["h"], color))
+            self.parts.append(
+                box(
+                    filler["x"], filler["y"], z, filler["w"], filler["d"], filler["h"], color,
+                    rot_deg=float(filler.get("rot_deg", 0.0) or 0.0),
+                )
+            )
         for filler in L.data.get("apron_filler", []):
             z = L.apron_item_z(filler) + L.curb
-            self.parts.append(box(filler["x"], filler["y"], z, filler["w"], filler["d"], filler["h"], P.FILLER))
+            self.parts.append(
+                box(
+                    filler["x"], filler["y"], z, filler["w"], filler["d"], filler["h"], P.FILLER,
+                    rot_deg=float(filler.get("rot_deg", 0.0) or 0.0),
+                )
+            )
         for stop in L.data["stop"]:
             z = L.walk_z(stop["x"] + stop["w"] / 2)
-            self.parts.append(box(stop["x"], stop["y"], z, stop["w"], stop["d"], stop["h"], P.MASS))
+            self.parts.append(
+                box(
+                    stop["x"], stop["y"], z, stop["w"], stop["d"], stop["h"], P.MASS,
+                    rot_deg=float(stop.get("rot_deg", 0.0) or 0.0),
+                )
+            )
         for arch in L.data["arch"]:
             z = L.walk_z(arch["x"] + arch["w"] / 2)
             self.parts.append(box(arch["x"], arch["y"], z + arch["clear_h"], arch["w"], arch["d"], arch["h"] - arch["clear_h"], P.ARCH))

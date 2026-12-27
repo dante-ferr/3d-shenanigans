@@ -21,7 +21,6 @@ PLAN_CONVENIENT_LABELS: dict[str, str] = {
     "BM": "E1",
     "BR": "E2",
     "RF": "E3",
-    "B1": "1",
     "W2": "2",
     "W4": "4",
     "S5": "5",
@@ -30,7 +29,7 @@ PLAN_CONVENIENT_LABELS: dict[str, str] = {
     "P2": "A1",
     "P3": "A1",
     "P4": "A2",
-    "P5": "A2",
+    "P5": "A5",
     "P7": "A3",
     "P8": "A3",
     "F4": "A4",
@@ -232,10 +231,22 @@ class PlanDrawing:
             fill = "#b7c4b8" if filler.get("kind") == "tower" else "#c5b89a"
             raw_lbl = filler.get("label", filler["name"])
             disp_lbl = PLAN_CONVENIENT_LABELS.get(raw_lbl, raw_lbl)
-            parts.append(c.rect(filler["x"], filler["y"], filler["w"], filler["d"], fill, "#5c5346", 1))
+            parts.append(
+                c.rotated_rect(
+                    filler["x"], filler["y"], filler["w"], filler["d"],
+                    float(filler.get("rot_deg", 0.0) or 0.0),
+                    fill, "#5c5346", 1,
+                )
+            )
             parts.append(c.label(filler["x"] + filler["w"] / 2, filler["y"] + filler["d"] / 2 - 0.6, disp_lbl, 7, fill="#243028"))
         for stop in L.data["stop"]:
-            parts.append(c.rect(stop["x"], stop["y"], stop["w"], stop["d"], "#e2d3b0", "#3a2f22", 1.2))
+            parts.append(
+                c.rotated_rect(
+                    stop["x"], stop["y"], stop["w"], stop["d"],
+                    float(stop.get("rot_deg", 0.0) or 0.0),
+                    "#e2d3b0", "#3a2f22", 1.2,
+                )
+            )
             parts.append(c.label(stop["x"] + stop["w"] / 2, stop["y"] + stop["d"] / 2 - 1.2, str(stop["id"]), 10, fill="#3a2f22"))
             parts.append(c.circle(stop["cx"], stop["cy"], 0.9, "none", "#f0d27a", 1.4))
             parts.append(c.label(stop["cx"], stop["cy"] - 1.5, str(stop["id"]), 7, fill="#f0d27a"))

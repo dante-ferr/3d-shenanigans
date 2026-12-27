@@ -31,6 +31,7 @@ from cad.printable.city import (  # noqa: E402
     _city_building_specs,
     _led_and_label_layout,
     _socket_params,
+    rotate_xy,
 )
 from cad.printable.common import load_context  # noqa: E402
 from drawings.plan import PLAN_CONVENIENT_LABELS  # noqa: E402
@@ -62,10 +63,13 @@ def main() -> int:
 
     for b in specs:
         code = ASSEMBLY_CODES.get(b.bid)
-        led, lbl_spec = _led_and_label_layout(b.bid, b.x, b.y, b.w, b.d, b.z_base, b.z_deck_bot, code)
+        led, lbl_spec = _led_and_label_layout(
+            b.bid, b.x, b.y, b.w, b.d, b.z_base, b.z_deck_bot, code, rot_deg=b.rot_deg,
+        )
         _s_ins, p_ins = _socket_params(b.w, b.d)
         px0, py0 = b.x + p_ins, b.y + p_ins
         px1, py1 = b.x + b.w - p_ins, b.y + b.d - p_ins
+        cx, cy = b.x + b.w / 2.0, b.y + b.d / 2.0
 
         # Determine light hole bbox (square 5050 aperture for LED zones, round hole for non-LED annexes)
         hole_bb: tuple[float, float, float, float] | None = None
@@ -112,6 +116,22 @@ def main() -> int:
                 failures.append(
                     f"[SVG-MISMATCH] {b.bid:8s}: 3D code='{code}' != SVG PLAN_CONVENIENT_LABELS='{PLAN_CONVENIENT_LABELS[b.bid]}'"
                 )
+
+            # Local peg checks are rotation-invariant; confirm the rotated label center stays inside the rotated peg.
+            if abs(b.rot_deg) > 1e-12:
+                wcx, wcy = rotate_xy(tcx, tcy, cx, cy, b.rot_deg)
+                peg_corners = (
+                    rotate_xy(px0, py0, cx, cy, b.rot_deg),
+                    rotate_xy(px1, py0, cx, cy, b.rot_deg),
+                    rotate_xy(px1, py1, cx, cy, b.rot_deg),
+                    rotate_xy(px0, py1, cx, cy, b.rot_deg),
+                )
+                xs = [p[0] for p in peg_corners]
+                ys = [p[1] for p in peg_corners]
+                if not (min(xs) - 0.05 <= wcx <= max(xs) + 0.05 and min(ys) - 0.05 <= wcy <= max(ys) + 0.05):
+                    failures.append(
+                        f"[ROT-LABEL] {b.bid:8s}: rotated label center ({wcx:.2f},{wcy:.2f}) left rotated peg AABB"
+                    )
 
     print(f"Label & socket clearance suite checked {checked} labeled buildings.")
     if failures:

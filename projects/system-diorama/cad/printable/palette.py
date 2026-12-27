@@ -145,6 +145,8 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
         SOCKET_DEPTH,
         _city_building_specs,
         _led_and_label_layout,
+        rotate_xy,
+        rotated_aabb,
     )
 
     L, _hw, drive = load_context()
@@ -315,12 +317,20 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
         if bid == "MON" or bid not in spec_by_id:
             continue
         b = spec_by_id[bid]
-        _led, lbl_spec = _led_and_label_layout(b.bid, b.x, b.y, b.w, b.d, b.z_base, b.z_deck_bot, code)
+        _led, lbl_spec = _led_and_label_layout(
+            b.bid, b.x, b.y, b.w, b.d, b.z_base, b.z_deck_bot, code, rot_deg=b.rot_deg,
+        )
         if not lbl_spec:
             continue
         tcx, tcy, ch = lbl_spec
         st_w = 0.46 if ch < 1.30 else 0.62
         lx0, ly0, lx1, ly1 = _lbl_xy_box(code, tcx, tcy, ch, st_w)
+        if abs(b.rot_deg) > 1e-12:
+            cx, cy = b.x + b.w / 2.0, b.y + b.d / 2.0
+            corners = ((lx0, ly0), (lx1, ly0), (lx1, ly1), (lx0, ly1))
+            pts = [rotate_xy(px, py, cx, cy, b.rot_deg) for px, py in corners]
+            lx0, ly0 = min(p[0] for p in pts), min(p[1] for p in pts)
+            lx1, ly1 = max(p[0] for p in pts), max(p[1] for p in pts)
         z_sock = b.z_base - SOCKET_DEPTH
         add_rule(f"deck-label-{bid}", deck, [lx0, ly0, z_sock - 0.72], [lx1, ly1, z_sock - 0.18], LABEL_DECK_INK)
 
@@ -359,20 +369,29 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
                 rh = _roof_height_for(b)
                 # Split strictly above body_h (0.02 mm above cornice base) so ZERO vertical wall triangles cross into roof color!
                 roof_split = b.z_base + (b.h - rh) + 0.02
+                mx0, my0, mx1, my1 = rotated_aabb(b.x, b.y, b.w, b.d, b.rot_deg)
                 if is_single:
                     add_rule(f"{bid}-walls", stl_file, [-5, -25, -5], [155, 85, roof_split], w_col)
                     add_rule(f"{bid}-roof", stl_file, [-5, -25, roof_split], [155, 85, b.z_base + b.h + 5.0], r_col)
                 else:
-                    add_rule(f"{bid}-walls", stl_file, [b.x, b.y, b.z_base - 2.0], [b.x + b.w, b.y + b.d, roof_split], w_col)
-                    add_rule(f"{bid}-roof", stl_file, [b.x, b.y, roof_split], [b.x + b.w, b.y + b.d, b.z_base + b.h + 1.0], r_col)
+                    add_rule(f"{bid}-walls", stl_file, [mx0, my0, b.z_base - 2.0], [mx1, my1, roof_split], w_col)
+                    add_rule(f"{bid}-roof", stl_file, [mx0, my0, roof_split], [mx1, my1, b.z_base + b.h + 1.0], r_col)
                 # Paint engraved underside peg label in crisp high-contrast amber-gold!
                 code = ASSEMBLY_CODES.get(bid)
                 if code:
-                    _led, lbl_spec = _led_and_label_layout(b.bid, b.x, b.y, b.w, b.d, b.z_base, b.z_deck_bot, code)
+                    _led, lbl_spec = _led_and_label_layout(
+                        b.bid, b.x, b.y, b.w, b.d, b.z_base, b.z_deck_bot, code, rot_deg=b.rot_deg,
+                    )
                     if lbl_spec:
                         tcx, tcy, ch = lbl_spec
                         st_w = 0.46 if ch < 1.30 else 0.62
                         lx0, ly0, lx1, ly1 = _lbl_xy_box(code, tcx, tcy, ch, st_w)
+                        if abs(b.rot_deg) > 1e-12:
+                            cx, cy = b.x + b.w / 2.0, b.y + b.d / 2.0
+                            corners = ((lx0, ly0), (lx1, ly0), (lx1, ly1), (lx0, ly1))
+                            pts = [rotate_xy(px, py, cx, cy, b.rot_deg) for px, py in corners]
+                            lx0, ly0 = min(p[0] for p in pts), min(p[1] for p in pts)
+                            lx1, ly1 = max(p[0] for p in pts), max(p[1] for p in pts)
                         z_peg = b.z_base - PEG_HEIGHT
                         add_rule(f"{bid}-label-{code}", stl_file, [lx0, ly0, z_peg + 0.18], [lx1, ly1, z_peg + 0.72], LABEL_BLDG_INK)
 

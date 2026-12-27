@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 
@@ -46,6 +47,33 @@ class SvgCanvas:
         return (
             f'<rect x="{self.sx(x):.1f}" y="{self.sy(y + h):.1f}" width="{w * self.scale:.1f}" '
             f'height="{h * self.scale:.1f}" fill="{fill}" stroke="{stroke}" '
+            f'stroke-width="{sw}"/>'
+        )
+
+    def rotated_rect(
+        self,
+        x: float,
+        y: float,
+        w: float,
+        h: float,
+        rot_deg: float,
+        fill: str,
+        stroke: str = "#1b1b1b",
+        sw: float = 1.2,
+    ) -> str:
+        if abs(rot_deg) < 1e-12:
+            return self.rect(x, y, w, h, fill, stroke, sw)
+        cx, cy = x + w / 2.0, y + h / 2.0
+        ang = math.radians(rot_deg)
+        c, s = math.cos(ang), math.sin(ang)
+        corners = ((x, y), (x + w, y), (x + w, y + h), (x, y + h))
+        pts = []
+        for px, py in corners:
+            dx, dy = px - cx, py - cy
+            rx, ry = cx + dx * c - dy * s, cy + dx * s + dy * c
+            pts.append(f"{self.sx(rx):.1f},{self.sy(ry):.1f}")
+        return (
+            f'<polygon points="{" ".join(pts)}" fill="{fill}" stroke="{stroke}" '
             f'stroke-width="{sw}"/>'
         )
 

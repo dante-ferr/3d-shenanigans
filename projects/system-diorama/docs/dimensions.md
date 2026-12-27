@@ -33,14 +33,14 @@ back-left corner of the object.
 | Load east | 16 × 20 × 12 mm at x 32–48, y 55–75, centered on LW |
 | Stop 10 | 14 × 12 × 14 mm at x 34–48, y 38–50, 5 mm short of LE. Car mark at x 53.5, y 44 |
 | Stop 9 | 12 × 12 × 16 mm at x 65–77, y 25–37. Car mark at x 53.5, y 31 |
-| Stop 1 | 16 × 10 × 20 mm at x 57–73, y 64–74 |
-| B1 | 10 × 5 × 12 mm at x 63–73, y 74–79, touching the back of stop 1 |
+| Stop 1 | 14 × 9 × 20 mm at x 58–72, y 67–76, rotated 30° CCW about (65.0, 71.5) |
+| B | 13.0 × 7.5 × 12 mm at x 3.7–16.7, y 3.45–10.95, rotated −30° about (10.2, 7.2) |
 | Stop 4 | 8 × 16 × 20 mm at x 141–149, y 40–56 |
 | W4 | 7 × 8 × 11 mm at x 134–141, y 44–52, between stop 4 and the road |
 | Stop 8 | 12 × 13 × 15 mm at x 64–76, y 1–14 |
 | E7 | 7 × 12 × 6 mm at x 95–102, y 2–14, hugging the south-east of stop 7 |
 | Stop 7 | 17 × 9 × 9 mm at x 78–95, y 5–14 |
-| Stop 6 | 12 × 13 × 11 mm at x 108–120, y 1–14 |
+| Stop 6 | 9.0 × 8.5 × 11 mm at x 109.5–118.5, y 3.25–11.75, rotated 45° CCW about (114.0, 7.5) |
 | Stop 5 | 14 × 14 × 18 mm at x 134–148, y 24–38 |
 | S5 | 8 × 10 × 11 mm at x 140–148, y 14–24, touching the south of stop 5 |
 | Parking row | 28 × 11 mm at x 4–32, y 27–38 |

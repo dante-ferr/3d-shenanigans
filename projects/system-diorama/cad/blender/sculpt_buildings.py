@@ -20,7 +20,7 @@ import math
 
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from .common import (
     BASE_SCAD_DIR,
@@ -70,6 +70,20 @@ def _roof_height_for(b: BuildingSpec) -> float:
         span = b.d if b.roof == "gable_x" else b.w
         return min(max(span * 0.32, 2.4), b.h * 0.38, 4.4)
     return min(max(min(b.w, b.d) * 0.30, 2.4), b.h * 0.36, 4.2)
+
+
+def _rotate_objs_xy(objs: list[bpy.types.Object], cx: float, cy: float, rot_deg: float) -> None:
+    """Bake a CCW XY rotation about (cx, cy) into each object's mesh."""
+    if abs(rot_deg) < 1e-12 or not objs:
+        return
+    transform = (
+        Matrix.Translation((cx, cy, 0.0))
+        @ Matrix.Rotation(math.radians(rot_deg), 4, "Z")
+        @ Matrix.Translation((-cx, -cy, 0.0))
+    )
+    for obj in objs:
+        obj.data.transform(transform)
+        obj.data.update()
 
 
 def _in_arch_exclusion(bid: str, face: str, x0: float, x1: float, z0: float, z1: float) -> bool:
@@ -655,6 +669,7 @@ def build_building_group(group_name: str) -> dict:
         touch = _faces_touching(b, touch_list)
         roof_h = _roof_height_for(b)
         body_h = b.h - roof_h
+        n_adds, n_cuts = len(adds), len(cuts)
 
         _add_roof_details(b, body_h, roof_h, adds, cuts)
         _add_facade_details(b, touch, body_h, adds)
@@ -663,6 +678,14 @@ def build_building_group(group_name: str) -> dict:
         if bid in ARCH_POCKETS_BY_BID:
             ax0, ay0, az0, ax1, ay1, az1 = ARCH_POCKETS_BY_BID[bid]
             cuts.append(make_box_obj(f"{bid}_arch_pocket_recut", ax0, ay0, az0, ax1, ay1, az1))
+
+        if abs(b.rot_deg) > 1e-12:
+            _rotate_objs_xy(
+                adds[n_adds:] + cuts[n_cuts:],
+                b.x + b.w / 2.0,
+                b.y + b.d / 2.0,
+                b.rot_deg,
+            )
 
     # 3) MANIFOLD boolean union of all sculpted ornaments, then MANIFOLD difference of cuts (dormer panes, OLED/arch recuts)
     if adds:

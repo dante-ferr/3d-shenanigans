@@ -41,6 +41,7 @@ MULTI_BODY_STLS = {
     "led_harness.stl",
     "bldg_fillers_west.stl",
     "bldg_fillers_east.stl",
+    "bldg_apron_mid.stl",
     "city_deck_apron.stl",
 }
 
@@ -53,6 +54,7 @@ COMPONENT_NAMES: dict[str, list[str]] = {
         "bldg_filler_east_E2",
         "bldg_filler_east_E3",
     ],
+    "bldg_apron_mid.stl": ["bldg_apron_mid_P4_A2", "bldg_apron_mid_P5_A5"],
     "city_deck_apron.stl": ["city_deck_apron_west", "city_deck_apron_east"],
     "led_harness.stl": [
         "led_harness_apron_cradle_w",

@@ -17,8 +17,9 @@ Status of every item below: proposal, unless a rule is marked locked.
 - The load pair sits at the back-left: LW and LE. LE is 12 mm tall and
   centered on LW. Stop 10 keeps a 5 mm gap from LE.
 - Stop 8 sits at x 61–73. Stop 7 is 9 mm tall. Stop 4 sits at x 141–149, with W4 between it and
-  the road. Secondary houses B1, E7, and S5 sit behind stop 1, hugging the
-  south-east of stop 7, and south of stop 5. E7 is 6 mm tall.
+  the road. Secondary houses E7 and S5 hug the south-east of stop 7 and the
+  south of stop 5. E7 is 6 mm tall. Stop 1, stop 6, B, BR, and P4 are rotated
+  in plan; P5 sits east of P4 with assembly code A5.
 - The monument canopy carries a small clock on its front face.
 - Each car-stop mark sits on the centerline of its road. Stop 9 and stop 10 marks sit at x 53.5. Stop 10's mark sits at y 44.
 - Sidewalks are 2 mm wide. They stop at the road edge. They wrap both
