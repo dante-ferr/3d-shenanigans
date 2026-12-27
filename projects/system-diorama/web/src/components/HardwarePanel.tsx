@@ -2,8 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { CheckCircle2, Cpu, Crosshair } from "lucide-react";
+import { CircuitViewer } from "./CircuitViewer";
 import { JumperGuide } from "./JumperGuide";
 import { Scene3DCanvas } from "./Scene3DCanvas";
+import { HARDWARE_COMPONENTS, type HardwareGroup } from "@/lib/hardware";
 import type { PartMeta, ScenePart } from "@/lib/types";
 
 interface HardwarePanelProps {
@@ -11,20 +13,10 @@ interface HardwarePanelProps {
   clearances: string[];
 }
 
-const BOM = [
-  { part: "ESP32 DevKit V1 (pinos soldados)", spec: "55 × 28 × 13 mm · Bbacomercio FULL", role: "R$ 40,90" },
-  { part: "28BYJ-48 (5 V) + ULN2003 driver", spec: "28 × 19 mm + 8 mm offset shaft + 42 mm ears", role: "R$ 20,99 – 26,00" },
-  { part: "Front 2.0\" ST7789 IPS (240×320 SPI)", spec: "51 × 35 mm · pre-soldered 8-pin rear header", role: "R$ 72,00" },
-  { part: "LW 0.96\" OLED (128×64 I2C, Branco)", spec: "27 × 30 mm PCB inside 31 × 26 × 34 mm LW", role: "R$ 29,90" },
-  { part: "Correia GT2 fechada 200 mm (6 mm)", spec: "100T · pulley & 8 rollers 3D-printed (R$ 0)", role: "R$ 19,00" },
-  { part: "Sensor Hall KY-003 (3144)", spec: "19 × 15 × 6 mm pre-soldered 3-pin · FULL", role: "R$ 23,90" },
-  { part: "LED 5 mm WS2812B Difuso (100 pcs FULL)", spec: "Or THEVIBEZ 50 cm ARGB strip (R$ 34,92 FULL)", role: "R$ 34,92 – 45,77" },
-  { part: "Ímãs Neodímio 3×2 mm (50 pcs)", spec: "2 in bogie + 2 in car (N/S locked)", role: "R$ 17,58" },
-  { part: "Mini Protoboard 170 pts + 60 Jumpers", spec: "34.5 × 45 mm rotated · M-M/M-F/F-F · FULL", role: "R$ 34,60" },
-];
-
 export function HardwarePanel({ hardwareParts, clearances }: HardwarePanelProps) {
   const [hovered, setHovered] = useState<PartMeta | null>(null);
+  const [filter, setFilter] = useState<"All" | HardwareGroup>("All");
+  const [selectedNetId, setSelectedNetId] = useState<string | null>(null);
 
   const uniqueParts = useMemo(() => {
     const seen = new Map<string, PartMeta>();
@@ -33,6 +25,29 @@ export function HardwarePanel({ hardwareParts, clearances }: HardwarePanelProps)
     }
     return Array.from(seen.values());
   }, [hardwareParts]);
+
+  const bomComponents = useMemo(
+    () => HARDWARE_COMPONENTS.filter((c) => Boolean(c.bom)),
+    [],
+  );
+
+  const handleHoverComponentId = (id: string | null) => {
+    if (!id) {
+      setHovered(null);
+      return;
+    }
+    const found = uniqueParts.find((m) => m.id === id) ?? null;
+    if (found) {
+      setHovered(found);
+      return;
+    }
+    const spec = HARDWARE_COMPONENTS.find((c) => c.id === id);
+    setHovered(
+      spec
+        ? { id: spec.id, name: spec.name, category: spec.category, detail: spec.summary }
+        : null,
+    );
+  };
 
   return (
     <div className="space-y-5">
@@ -77,7 +92,7 @@ export function HardwarePanel({ hardwareParts, clearances }: HardwarePanelProps)
               </>
             ) : (
               <p className="text-xs text-slate-400">
-                Hover over any module, bearing, belt, display, or LED in the 3D view (or in the list below) to highlight it.
+                Hover over any module, bearing, belt, display, or LED in the 3D view, schematic, or BOM to highlight it.
               </p>
             )}
           </div>
@@ -106,8 +121,22 @@ export function HardwarePanel({ hardwareParts, clearances }: HardwarePanelProps)
         </aside>
       </div>
 
-      {/* Interactive Pin-by-Pin Jumper Map & Checklist */}
-      <JumperGuide />
+      {/* Interactive Circuit Schematic Viewer (single source of truth) */}
+      <CircuitViewer
+        filter={filter}
+        onFilterChange={setFilter}
+        selectedNetId={selectedNetId}
+        onSelectNet={setSelectedNetId}
+        activeComponentId={hovered?.id ?? null}
+        onHoverComponent={handleHoverComponentId}
+      />
+
+      {/* Interactive Pin-by-Pin Jumper Checklist (synced with schematic above) */}
+      <JumperGuide
+        filter={filter}
+        selectedNetId={selectedNetId}
+        onSelectNet={setSelectedNetId}
+      />
 
       {/* Clearances + BOM */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -131,17 +160,29 @@ export function HardwarePanel({ hardwareParts, clearances }: HardwarePanelProps)
             Off-the-Shelf BOM (Brazil-Friendly, Zero Soldering)
           </h2>
           <div className="divide-y divide-slate-800 text-xs">
-            {BOM.map((item) => (
-              <div key={item.part} className="flex items-start justify-between gap-3 py-2">
-                <div>
-                  <div className="font-medium text-slate-100">{item.part}</div>
-                  <div className="text-slate-400">{item.spec}</div>
+            {bomComponents.map((comp) => {
+              const isAct = hovered?.id === comp.id;
+              return (
+                <div
+                  key={comp.id}
+                  onMouseEnter={() => handleHoverComponentId(comp.id)}
+                  onMouseLeave={() => setHovered(null)}
+                  className={`flex cursor-pointer items-start justify-between gap-3 rounded-md px-2 py-2 transition ${
+                    isAct ? "bg-amber-400/10" : "hover:bg-slate-800/40"
+                  }`}
+                >
+                  <div>
+                    <div className={`font-medium ${isAct ? "text-amber-300" : "text-slate-100"}`}>
+                      {comp.bom!.part}
+                    </div>
+                    <div className="text-slate-400">{comp.bom!.spec}</div>
+                  </div>
+                  <span className="shrink-0 rounded bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">
+                    {comp.bom!.priceLabel}
+                  </span>
                 </div>
-                <span className="shrink-0 rounded bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">
-                  {item.role}
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>

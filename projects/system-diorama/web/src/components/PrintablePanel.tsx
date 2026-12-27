@@ -23,8 +23,20 @@ interface ParsedStl {
   /** Interleaved [x, y, z, r, g, b] per vertex */
   verts: Float32Array;
   triCount: number;
+  volCm3: number;
+  grams: number;
   min: [number, number, number];
   max: [number, number, number];
+}
+
+// Realistic PLA estimate for Bambu Lab A1 mini (0.4 mm nozzle, 3 walls, 15% gyroid infill):
+// Thin-walled hollow parts (~1.4-2.0 mm walls) print ~88% solid; city_deck adds ~15% for underside tree supports.
+const PLA_DENSITY_G_CM3 = 1.24;
+function estimateFilamentGrams(name: string, volCm3: number): number {
+  const n = name.toLowerCase();
+  const fillFactor = n.includes("pulley") ? 1.0 : n.includes("deck") ? 0.92 : 0.86;
+  const supportAndBrim = n.includes("deck") ? 1.15 : n.includes("car") || n.includes("bogie") ? 1.12 : 1.05;
+  return volCm3 * PLA_DENSITY_G_CM3 * fillFactor * supportAndBrim;
 }
 
 const PART_PALETTE: Array<[number, number, number]> = [
@@ -106,11 +118,13 @@ function parseStl(
     const triCount = view.getUint32(80, true);
     const out = new Float32Array(triCount * 18);
     let o = 0;
+    let vol6 = 0;
     for (let i = 0; i < triCount; i++) {
       const off = 84 + i * 50;
       const ax = view.getFloat32(off + 12, true), ay = view.getFloat32(off + 16, true), rawAz = view.getFloat32(off + 20, true);
       const bx = view.getFloat32(off + 24, true), by = view.getFloat32(off + 28, true), rawBz = view.getFloat32(off + 32, true);
       const cx = view.getFloat32(off + 36, true), cy = view.getFloat32(off + 40, true), rawCz = view.getFloat32(off + 44, true);
+      vol6 += ax * (by * rawCz - rawBz * cy) + ay * (rawBz * cx - bx * rawCz) + rawAz * (bx * cy - by * cx);
       const az = rawAz + zOffset, bz = rawBz + zOffset, cz = rawCz + zOffset;
       const ux = bx - ax, uy = by - ay, uz = bz - az;
       const vx = cx - ax, vy = cy - ay, vz = cz - az;
@@ -133,7 +147,8 @@ function parseStl(
       minY = Math.min(minY, ay, by, cy); maxY = Math.max(maxY, ay, by, cy);
       minZ = Math.min(minZ, az, bz, cz); maxZ = Math.max(maxZ, az, bz, cz);
     }
-    return { name, verts: out, triCount, min: [minX, minY, minZ], max: [maxX, maxY, maxZ] };
+    const volCm3 = Math.abs(vol6) / 6000;
+    return { name, verts: out, triCount, volCm3, grams: estimateFilamentGrams(name, volCm3), min: [minX, minY, minZ], max: [maxX, maxY, maxZ] };
   }
 
   // ASCII STL parser
@@ -147,11 +162,13 @@ function parseStl(
   const triCount = Math.floor(nums.length / 9);
   const out = new Float32Array(triCount * 18);
   let o = 0;
+  let vol6 = 0;
   for (let i = 0; i < triCount; i++) {
     const p = i * 9;
     const ax = nums[p], ay = nums[p + 1], rawAz = nums[p + 2];
     const bx = nums[p + 3], by = nums[p + 4], rawBz = nums[p + 5];
     const cx = nums[p + 6], cy = nums[p + 7], rawCz = nums[p + 8];
+    vol6 += ax * (by * rawCz - rawBz * cy) + ay * (rawBz * cx - bx * rawCz) + rawAz * (bx * cy - by * cx);
     const az = rawAz + zOffset, bz = rawBz + zOffset, cz = rawCz + zOffset;
     const ux = bx - ax, uy = by - ay, uz = bz - az;
     const vx = cx - ax, vy = cy - ay, vz = cz - az;
@@ -174,10 +191,13 @@ function parseStl(
     minY = Math.min(minY, ay, by, cy); maxY = Math.max(maxY, ay, by, cy);
     minZ = Math.min(minZ, az, bz, cz); maxZ = Math.max(maxZ, az, bz, cz);
   }
+  const volCm3 = Math.abs(vol6) / 6000;
   return {
     name,
     verts: out,
     triCount,
+    volCm3,
+    grams: estimateFilamentGrams(name, volCm3),
     min: triCount ? [minX, minY, minZ] : [0, 0, 0],
     max: triCount ? [maxX, maxY, maxZ] : [0, 0, 0],
   };
@@ -389,6 +409,8 @@ export function PrintablePanel() {
 
   const visibleParts = useMemo(() => parsed.filter((p) => !hidden[p.name]), [parsed, hidden]);
   const totalTris = useMemo(() => visibleParts.reduce((s, p) => s + p.triCount, 0), [visibleParts]);
+  const totalGrams = useMemo(() => visibleParts.reduce((s, p) => s + p.grams, 0), [visibleParts]);
+  const totalVolCm3 = useMemo(() => visibleParts.reduce((s, p) => s + p.volCm3, 0), [visibleParts]);
 
   const bounds = useMemo(() => {
     if (visibleParts.length === 0) return { min: [0, 0, 0] as [number, number, number], max: [150, 80, 80] as [number, number, number] };
@@ -675,9 +697,22 @@ export function PrintablePanel() {
         <h2 className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
           Printable STL Parts ({files.length})
         </h2>
-        <p className="mb-3 text-[11px] text-slate-500">
+        <p className="mb-2.5 text-[11px] text-slate-500">
           Bambu Lab A1 mini · 180 × 180 × 180 mm · 0.4 mm nozzle
         </p>
+
+        <div className="mb-3 rounded-lg border border-amber-400/25 bg-slate-950/80 p-2.5">
+          <div className="flex items-baseline justify-between">
+            <span className="text-[11px] font-medium text-slate-400">Est. PLA Filament</span>
+            <span className="font-mono text-base font-bold text-amber-300">
+              {totalGrams.toFixed(1)} g
+            </span>
+          </div>
+          <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-slate-500">
+            <span>{totalVolCm3.toFixed(1)} cm³ mesh</span>
+            <span>{(totalGrams / 10).toFixed(1)}% of 1 kg spool</span>
+          </div>
+        </div>
 
         <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
           {files.length === 0 ? (
@@ -716,7 +751,7 @@ export function PrintablePanel() {
                       <span className="truncate font-mono text-[11px] font-medium">{f.name}</span>
                     </div>
                     <div className="mt-0.5 pl-4 text-[10px] text-slate-500">
-                      {p ? `${p.triCount.toLocaleString()} tris` : "loading…"} · {(f.size / 1024).toFixed(0)} KB
+                      {p ? `${p.grams.toFixed(1)} g · ${p.triCount.toLocaleString()} tris` : "loading…"} · {(f.size / 1024).toFixed(0)} KB
                     </div>
                   </div>
                   {isHidden ? <EyeOff className="h-3.5 w-3.5 shrink-0" /> : <Eye className="h-3.5 w-3.5 shrink-0 text-amber-400" />}
