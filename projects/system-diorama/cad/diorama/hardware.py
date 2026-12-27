@@ -251,27 +251,67 @@ class HardwareBuilder:
         add(box(stop1["cx"] - 2.0, stop1["cy"] + 0.5, self.HALL_Z0 + 2.2, 4.0, 2.0, 3.0, P.HW_HALL), *hall_info)
         add(box(hall_x0 + 5.5, hall_y0 + self.HALL_D - 2.5, self.HALL_Z0, 8.0, 2.5, 2.0, (0.88, 0.74, 0.24)), *hall_info)
 
-        # WS2812B 5V Addressable LED chain under all 10 workspace stop buildings
-        led_col = (0.98, 0.74, 0.22)
+        # WS2812B 5V Addressable LED chain: 10 workspace stops + 14 secondary building/apron zones (24 LEDs total)
+        led_stop_col = (0.98, 0.74, 0.22)
+        led_sec_col = (0.42, 0.82, 0.96)
         led_wire = (0.85, 0.32, 0.56)
         led_z = ph - 4.0
         led_info = (
             "leds",
-            "WS2812B City LED Chain (10 Stops)",
+            "WS2812B City LED Chain (24 Zones)",
             "Lighting",
-            "5 mm milky-diffused addressable WS2812B LEDs on GPIO 21 under each workspace building's hollow shaft. Subtle ambient glow + active workspace highlight.",
+            "24 individually addressable 5 mm milky-diffused WS2812B LEDs on GPIO 13: 10 workspace stops + 14 secondary building/apron zones. Every RGB is individually mutable over USB serial (250 mA firmware current cap).",
         )
-        led_pts: list[tuple[float, float]] = []
+        led_pts: list[tuple[float, float, float, tuple[float, float, float]]] = []
         for st in L.data["stop"]:
-            lx, ly = st["x"] + st["w"] / 2.0, st["y"] + st["d"] / 2.0
-            led_pts.append((lx, ly))
-            add(cyl(lx, ly, led_z, 2.5, 3.0, led_col), *led_info)
+            led_pts.append((st["x"] + st["w"] / 2.0, st["y"] + st["d"] / 2.0, led_z, led_stop_col))
+
+        # 14 secondary building / touching-cluster zones (grouped where annexes touch to cut soldering)
+        le = next(item for item in L.data["load"] if item["label"] == "LE")
+        mon = L.monument
+        fillers_by_label = {f.get("label", f["name"]): f for f in L.data["filler"]}
+        def _fc(lbl: str) -> tuple[float, float]:
+            f = fillers_by_label[lbl]
+            return (f["x"] + f["w"] / 2.0, f["y"] + f["d"] / 2.0)
+
+        secondary_zones = [
+            (le["x"] + le["w"] / 2.0, le["y"] + le["d"] / 2.0, led_z),          # LE
+            (mon["cx"], mon["cy"], led_z),                                       # MON
+            (*_fc("T"), led_z),                                                  # T
+            (68.0, 46.0, led_z),                                                 # N9+E9 (touching)
+            (*_fc("B"), led_z),                                                  # B
+            (*_fc("W8"), led_z),                                                 # W8
+            (74.0, 72.5, led_z),                                                 # B1+W2 (adjacent)
+            (*_fc("E7"), led_z),                                                 # E7
+            (*_fc("BM"), led_z),                                                 # BM
+            (*_fc("BR"), led_z),                                                 # BR
+            (*_fc("W4"), led_z),                                                 # W4
+            (142.0, 14.5, led_z),                                                # S5+RF (adjacent)
+            (11.0, -10.0, L.apron["h"] - 4.0),                                   # APRON_W (P1+P2+P3)
+            (114.0, -13.0, L.apron["h"] - 4.0),                                  # APRON_E (P4+P5+P7+P8+F4)
+        ]
+        for sx_l, sy_l, sz_l in secondary_zones:
+            led_pts.append((sx_l, sy_l, sz_l, led_sec_col))
+
+        for lx, ly, lz, lcol in led_pts:
+            add(cyl(lx, ly, lz, 2.5, 3.0, lcol), *led_info)
         for i in range(len(led_pts) - 1):
-            x0, y0 = led_pts[i]
-            x1, y1 = led_pts[i + 1]
-            for k in range(6):
-                t = (k + 0.5) / 6
-                add(box(x0 + (x1 - x0) * t - 0.6, y0 + (y1 - y0) * t - 0.6, led_z + 0.4, 1.2, 1.2, 0.8, led_wire), *led_info)
+            x0, y0, z0_l, _ = led_pts[i]
+            x1, y1, z1_l, _ = led_pts[i + 1]
+            for k in range(4):
+                t = (k + 0.5) / 4
+                add(
+                    box(
+                        x0 + (x1 - x0) * t - 0.5,
+                        y0 + (y1 - y0) * t - 0.5,
+                        z0_l + (z1_l - z0_l) * t + 0.4,
+                        1.0,
+                        1.0,
+                        0.7,
+                        led_wire,
+                    ),
+                    *led_info,
+                )
 
         # 3D-printed snap-in tray + ESP32 DevKit V1 + ULN2003 + rotated Mini 170-pt breadboard
         tray_z = self.FLOOR_H

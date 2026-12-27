@@ -44,6 +44,33 @@ function buildLoop(cl: LayoutPayload["centerline"]): { pts: LoopPt[]; len: numbe
   return { pts, len: acc };
 }
 
+const SECONDARY_ZONES = [
+  { id: "LE", label: "LE (Load East)", members: ["LE"] },
+  { id: "MON", label: "Monument", members: ["MON"] },
+  { id: "T", label: "T (Tower)", members: ["T"] },
+  { id: "N9E9", label: "N9+E9 (Court)", members: ["N9", "E9"] },
+  { id: "B", label: "B (Front-Left)", members: ["B"] },
+  { id: "W8", label: "W8", members: ["W8"] },
+  { id: "B1W2", label: "B1+W2 (Back-W)", members: ["B1", "W2"] },
+  { id: "E7", label: "E7", members: ["E7"] },
+  { id: "BM", label: "BM", members: ["BM"] },
+  { id: "BR", label: "BR", members: ["BR"] },
+  { id: "W4", label: "W4", members: ["W4"] },
+  { id: "S5RF", label: "S5+RF (East-S)", members: ["S5", "RF"] },
+  { id: "APRON_W", label: "Apron West (P1–P3)", members: ["P1", "P2", "P3"] },
+  { id: "APRON_E", label: "Apron East (P4–F4)", members: ["P4", "P5", "P7", "P8", "F4"] },
+] as const;
+
+const FILLER_TO_ZONE: Record<string, string> = {};
+for (const z of SECONDARY_ZONES) {
+  for (const m of z.members) FILLER_TO_ZONE[m] = z.id;
+}
+
+function hexToRgb(hex: string): [number, number, number] {
+  const h = hex.replace("#", "");
+  return [parseInt(h.slice(0, 2), 16) || 0, parseInt(h.slice(2, 4), 16) || 0, parseInt(h.slice(4, 6), 16) || 0];
+}
+
 export function SimulatorPanel({
   layout,
   activeWs,
@@ -69,6 +96,12 @@ export function SimulatorPanel({
 
   const [demo, setDemo] = useState(false);
   const [usbV, setUsbV] = useState(5.0);
+  const [selectedZone, setSelectedZone] = useState<string>("T");
+  const [zoneColors, setZoneColors] = useState<Record<string, string>>(() => {
+    const init: Record<string, string> = {};
+    for (const z of SECONDARY_ZONES) init[z.id] = "#7a5c32";
+    return init;
+  });
   const [hud, setHud] = useState({ moving: false, posMm: 0, hall: false, stepToggle: false });
 
   const cityRef = useRef<HTMLCanvasElement | null>(null);
@@ -87,7 +120,12 @@ export function SimulatorPanel({
     cpu,
     ram,
     demo,
+    zoneColors: {} as Record<string, string>,
   });
+
+  useEffect(() => {
+    simRef.current.zoneColors = zoneColors;
+  }, [zoneColors]);
 
   useEffect(() => {
     const target = stopS[activeWs] ?? 0;
@@ -187,17 +225,37 @@ export function SimulatorPanel({
         ctx.restore();
 
         for (const f of layout.fillers) {
-          ctx.fillStyle = f.kind === "tower" ? "#264653" : "#333946";
+          const zId = FILLER_TO_ZONE[f.label ?? f.name] ?? "";
+          const zCol = st.zoneColors[zId] ?? "#7a5c32";
+          ctx.save();
+          ctx.shadowColor = zCol;
+          ctx.shadowBlur = 10;
+          ctx.fillStyle = zCol;
           ctx.fillRect(toX(f.x), toY(f.y + f.d), f.w * sc, f.d * sc);
-          ctx.strokeStyle = "#5c533c";
+          ctx.strokeStyle = "#cbd5e166";
           ctx.lineWidth = 1;
           ctx.strokeRect(toX(f.x), toY(f.y + f.d), f.w * sc, f.d * sc);
+          ctx.restore();
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "bold 9px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(f.label ?? "", toX(f.x + f.w / 2), toY(f.y + f.d / 2) + 3);
         }
 
         for (const ld of layout.loads) {
-          ctx.fillStyle = "#5c4d35";
+          const isLe = ld.label === "LE";
+          const leCol = st.zoneColors["LE"] ?? "#7a5c32";
+          ctx.save();
+          if (isLe) {
+            ctx.shadowColor = leCol;
+            ctx.shadowBlur = 12;
+            ctx.fillStyle = leCol;
+          } else {
+            ctx.fillStyle = "#5c4d35";
+          }
           ctx.fillRect(toX(ld.x), toY(ld.y + ld.d), ld.w * sc, ld.d * sc);
-          ctx.fillStyle = "#e6ebf2";
+          ctx.restore();
+          ctx.fillStyle = isLe ? "#0f172a" : "#e6ebf2";
           ctx.font = "bold 12px sans-serif";
           ctx.textAlign = "center";
           ctx.fillText(ld.label, toX(ld.x + ld.w / 2), toY(ld.y + ld.d / 2) + 4);
@@ -208,8 +266,13 @@ export function SimulatorPanel({
         }
 
         const m = layout.monument;
-        ctx.fillStyle = "#7a3444";
+        const monCol = st.zoneColors["MON"] ?? "#7a5c32";
+        ctx.save();
+        ctx.shadowColor = monCol;
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = monCol;
         ctx.fillRect(toX(m.cx - m.platform_w / 2), toY(m.cy + m.platform_d / 2), m.platform_w * sc, m.platform_d * sc);
+        ctx.restore();
 
         for (const stop of layout.stops) {
           const isAct = stop.id === st.activeWs;
@@ -330,15 +393,21 @@ export function SimulatorPanel({
   const stepCol = hud.moving && hud.stepToggle ? "#fbbf24" : "#334155";
   const hallCol = hud.hall ? "#fde047" : "#475569";
 
-  // Real Ohm's-law single-USB 5 V power-rail model (ESP32 + 28BYJ-48 + ULN2003 + Displays + Dim LEDs)
+  // Real Ohm's-law single-USB 5 V power-rail model (ESP32 + 28BYJ-48 + ULN2003 + Displays + 24 WS2812B LEDs)
   const i3v3Ma = 90 + 45 + 15 + 5; // ESP32 Wi-Fi off + 2.0" ST7789 BL + 0.96" OLED + Hall = 155 mA (max 500 mA LDO)
-  const iLedsMa = 10 + 9 * 6 + 30 + 6 * 6; // Dim ambient 9 stops + bright active stop + 6 lamps = ~130 mA
+  const secMa = Object.values(zoneColors).reduce((acc, hex) => {
+    const [r, g, b] = hexToRgb(hex);
+    return acc + 1 + Math.round(((r + g + b) / 765) * 18); // subtle ambient scale
+  }, 0);
+  const iLedsRawMa = 10 + 9 * 6 + 32 + secMa; // 10 stops + 14 secondary zones
+  const iLedsMa = Math.min(250, iLedsRawMa); // Firmware 250 mA hard USB current cap
   const iMotorMa = hud.moving ? 200 : 0; // 28BYJ-48 (5V) half-step ~200 mA while hopping, 0 mA when parked
   const iUsbTotalMa = i3v3Ma + iLedsMa + iMotorMa;
   const vRailDroop = usbV - (iUsbTotalMa / 1000) * 0.45; // ~0.45 ohm USB cable + Micro-USB diode drop
   const usbBrownout = vRailDroop < 4.35;
   const usb2LimitWarn = iUsbTotalMa > 500;
   const totalWatts = (usbV * iUsbTotalMa) / 1000;
+  const [selR, selG, selB] = hexToRgb(zoneColors[selectedZone] ?? "#7a5c32");
 
   return (
     <div className="space-y-4">
@@ -432,6 +501,57 @@ export function SimulatorPanel({
               <div className="font-mono text-sm font-semibold text-sky-300">
                 {iUsbTotalMa} mA ({totalWatts.toFixed(2)} W)
               </div>
+            </div>
+          </div>
+
+          <div className="mt-3 rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Secondary Building RGB Mutator (14 Zones · 24 LEDs Total)
+              </span>
+              <code className="rounded bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-amber-300">
+                led {selectedZone} {selR} {selG} {selB}
+              </code>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {SECONDARY_ZONES.map((z) => (
+                <button
+                  key={z.id}
+                  type="button"
+                  onClick={() => setSelectedZone(z.id)}
+                  className={`flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium transition ${
+                    selectedZone === z.id
+                      ? "border-amber-400 bg-slate-800 text-slate-100"
+                      : "border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-600"
+                  }`}
+                >
+                  <span
+                    className="h-2.5 w-2.5 rounded-full border border-white/20"
+                    style={{ backgroundColor: zoneColors[z.id] ?? "#7a5c32" }}
+                  />
+                  {z.id}
+                </button>
+              ))}
+              <label className="ml-auto flex items-center gap-2 text-[11px] text-slate-300">
+                Color
+                <input
+                  type="color"
+                  value={zoneColors[selectedZone] ?? "#7a5c32"}
+                  onChange={(e) => setZoneColors((prev) => ({ ...prev, [selectedZone]: e.target.value }))}
+                  className="h-6 w-8 cursor-pointer rounded border border-slate-700 bg-transparent"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  const reset: Record<string, string> = {};
+                  for (const z of SECONDARY_ZONES) reset[z.id] = "#7a5c32";
+                  setZoneColors(reset);
+                }}
+                className="rounded border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] text-slate-300 hover:border-slate-500"
+              >
+                Warm Ambient
+              </button>
             </div>
           </div>
         </div>

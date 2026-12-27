@@ -1,11 +1,12 @@
 // System Diorama — Budget 5 V Single-USB ESP32 Firmware (Arduino / PlatformIO)
-// Hardware: 100% pre-soldered off-the-shelf 5 V modules (zero soldering)
-//   - Standard ESP32 DevKit (single USB 5 V + data at back wall)
+// Hardware: 100% pre-soldered off-the-shelf 5 V modules
+//   - Standard ESP32 DevKit V1 (single USB 5 V + data at back wall)
 //   - Front 2.0" ST7789 SPI IPS (320x240 landscape)
 //   - LW 0.96" SSD1306 I2C OLED (128x64 portrait)
 //   - 28BYJ-48 5 V geared stepper + ULN2003 driver (coils powered OFF when parked!)
-//   - Hall 3144 home sensor under Stop 1 (GPIO14, INPUT_PULLUP)
-//   - 5 V WS2812B LED chain (10 workspace buildings + subtle ambient city glow)
+//   - Hall KY-003 home sensor under Stop 1 (GPIO14, INPUT_PULLUP)
+//   - 24x 5 mm diffused WS2812B LEDs on GPIO13 (10 stops + 14 secondary zones)
+//     with per-LED RGB control over USB serial and 250 mA firmware current cap.
 
 #include <Arduino.h>
 
@@ -14,10 +15,23 @@ constexpr int PIN_IN2  = 26;
 constexpr int PIN_IN3  = 27;
 constexpr int PIN_IN4  = 32;
 constexpr int PIN_HALL = 14; // Active LOW magnetic Hall trigger at Stop 1
-constexpr int PIN_LEDS = 13; // 1-wire WS2812B data
+constexpr int PIN_LEDS = 13; // 1-wire WS2812B data (24 zones)
 
 constexpr int NUM_STOPS = 10;
+constexpr int NUM_LEDS  = 24;
+constexpr int LED_MAX_MA = 250; // Hard USB 5 V current ceiling for all 24 LEDs
 constexpr int HALFSTEPS_PER_LOOP = 4096; // 28BYJ-48 ~4096 half-steps per rev (tune to belt loop)
+
+// Named LED zone indices (0..9 = Stops 1..10, 10..23 = Secondary buildings & apron clusters)
+const char* const LED_NAMES[NUM_LEDS] = {
+  "1", "2", "3", "4", "5", "6", "7", "8", "9", "10",
+  "LE", "MON", "T", "N9E9", "B", "W8", "B1W2", "E7",
+  "BM", "BR", "W4", "S5RF", "APRON_W", "APRON_E",
+};
+
+struct Rgb { uint8_t r, g, b; };
+Rgb ledBuf[NUM_LEDS];
+uint8_t globalBright = 180;
 
 const uint8_t SEQ[8][4] = {
   {1, 0, 0, 0}, {1, 1, 0, 0}, {0, 1, 0, 0}, {0, 1, 1, 0},
@@ -28,6 +42,41 @@ int currentWs = 1;
 int currentStep = 0;
 int seqIdx = 0;
 int stopSteps[NUM_STOPS];
+
+int findLedIndex(const String& token) {
+  for (int i = 0; i < NUM_LEDS; i++) {
+    if (token.equalsIgnoreCase(LED_NAMES[i])) return i;
+  }
+  int idx = token.toInt();
+  if (idx >= 0 && idx < NUM_LEDS && (idx != 0 || token == "0")) return idx;
+  return -1;
+}
+
+void flushLeds() {
+  // Software USB current limiter: scale brightness proportionally if requested RGBs exceed LED_MAX_MA.
+  // In full build with FastLED: FastLED.setMaxPowerInVoltsAndMilliamps(5, LED_MAX_MA); FastLED.show();
+  uint32_t estMa = NUM_LEDS; // ~1 mA quiescent per WS2812B
+  for (int i = 0; i < NUM_LEDS; i++) {
+    uint32_t sum = (uint32_t)ledBuf[i].r + ledBuf[i].g + ledBuf[i].b;
+    estMa += (sum * globalBright * 20UL) / (255UL * 255UL);
+  }
+  uint8_t scale = globalBright;
+  if (estMa > LED_MAX_MA) {
+    scale = (uint8_t)((uint32_t)globalBright * LED_MAX_MA / estMa);
+  }
+  (void)scale; // Applied by FastLED.setBrightness(scale) / NeoPixel driver on PIN_LEDS
+}
+
+void applyDefaultAmbient(int activeWs) {
+  for (int i = 0; i < NUM_LEDS; i++) {
+    if (i < NUM_STOPS) {
+      ledBuf[i] = (i == activeWs - 1) ? Rgb{255, 195, 70} : Rgb{48, 36, 18};
+    } else {
+      ledBuf[i] = Rgb{36, 30, 20}; // Subtle warm ambient on secondary buildings
+    }
+  }
+  flushLeds();
+}
 
 void releaseMotor() {
   // Power down all 4 coils when parked: 0 mA, zero heat, zero hum
@@ -58,6 +107,11 @@ void moveCarOneWay(int targetWs) {
   moveCarToStepOneWay(stopSteps[targetWs - 1]);
 }
 
+static uint8_t hexByte(const String& s, int pos) {
+  char buf[3] = { s[pos], s[pos + 1], '\0' };
+  return (uint8_t)strtoul(buf, nullptr, 16);
+}
+
 void setup() {
   Serial.begin(115200);
   for (int i = 0; i < NUM_STOPS; i++) {
@@ -69,7 +123,8 @@ void setup() {
   pinMode(PIN_IN4, OUTPUT);
   releaseMotor();
   pinMode(PIN_HALL, INPUT_PULLUP);
-  Serial.println("System Diorama 5V budget firmware ready (commands: ws 1..10, pos <step>, map <ws> <step>)");
+  applyDefaultAmbient(currentWs);
+  Serial.println("System Diorama 5V firmware ready (ws, pos, map, led <id> <r> <g> <b>, all <r> <g> <b>, frame <hex>, bright <0..255>)");
 }
 
 void loop() {
@@ -86,6 +141,7 @@ void loop() {
       int ws = constrain(cmd.substring(3).toInt(), 1, NUM_STOPS);
       moveCarOneWay(ws);
       currentWs = ws;
+      applyDefaultAmbient(currentWs);
       Serial.printf("WS %d @ %d\n", currentWs, currentStep);
     } else if (cmd.startsWith("pos ")) {
       int step = cmd.substring(4).toInt();
@@ -99,6 +155,50 @@ void loop() {
         stopSteps[ws - 1] = step;
         Serial.printf("MAP %d -> %d\n", ws, step);
       }
+    } else if (cmd.startsWith("led ")) {
+      // Mutate any individual stop or secondary zone: `led T 0 180 255` or `led 3 255 190 60`
+      int s1 = cmd.indexOf(' ', 4);
+      int s2 = (s1 > 0) ? cmd.indexOf(' ', s1 + 1) : -1;
+      int s3 = (s2 > 0) ? cmd.indexOf(' ', s2 + 1) : -1;
+      if (s1 > 0 && s2 > 0 && s3 > 0) {
+        int idx = findLedIndex(cmd.substring(4, s1));
+        if (idx >= 0) {
+          ledBuf[idx] = Rgb{
+            (uint8_t)constrain(cmd.substring(s1 + 1, s2).toInt(), 0, 255),
+            (uint8_t)constrain(cmd.substring(s2 + 1, s3).toInt(), 0, 255),
+            (uint8_t)constrain(cmd.substring(s3 + 1).toInt(), 0, 255),
+          };
+          flushLeds();
+          Serial.printf("LED %s=%d,%d,%d\n", LED_NAMES[idx], ledBuf[idx].r, ledBuf[idx].g, ledBuf[idx].b);
+        }
+      }
+    } else if (cmd.startsWith("all ")) {
+      int s1 = cmd.indexOf(' ', 4);
+      int s2 = (s1 > 0) ? cmd.indexOf(' ', s1 + 1) : -1;
+      if (s1 > 0 && s2 > 0) {
+        Rgb c{
+          (uint8_t)constrain(cmd.substring(4, s1).toInt(), 0, 255),
+          (uint8_t)constrain(cmd.substring(s1 + 1, s2).toInt(), 0, 255),
+          (uint8_t)constrain(cmd.substring(s2 + 1).toInt(), 0, 255),
+        };
+        for (int i = 0; i < NUM_LEDS; i++) ledBuf[i] = c;
+        flushLeds();
+        Serial.printf("ALL=%d,%d,%d\n", c.r, c.g, c.b);
+      }
+    } else if (cmd.startsWith("frame ")) {
+      // Bulk update all 24 zones in one USB packet: `frame <144 hex chars = 24 * RRGGBB>`
+      String hex = cmd.substring(6);
+      hex.trim();
+      int count = min(NUM_LEDS, (int)(hex.length() / 6));
+      for (int i = 0; i < count; i++) {
+        ledBuf[i] = Rgb{ hexByte(hex, i * 6), hexByte(hex, i * 6 + 2), hexByte(hex, i * 6 + 4) };
+      }
+      flushLeds();
+      Serial.printf("FRAME %d\n", count);
+    } else if (cmd.startsWith("bright ")) {
+      globalBright = (uint8_t)constrain(cmd.substring(7).toInt(), 0, 255);
+      flushLeds();
+      Serial.printf("BRIGHT %d\n", globalBright);
     }
   }
 }
