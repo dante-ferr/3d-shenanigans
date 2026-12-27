@@ -361,7 +361,7 @@ def generate_plinth_scad() -> str:
     # ------------------------------------------------------------------
     tol = 0.30
 
-    # 1) ESP32 DevKit V1 cradle (x=5..33, y=14..69, raised center rails for downward header pins)
+    # 1) ESP32 DevKit V1 cradle (x=5..33, y=14..69, raised center rails + 4 gentle FR4 edge-grip ribs)
     internals.append(scad_box(esp_x + 5.5, esp_y0 + 1.0, floor_h - 0.1, 3.0, esp_d - 2.0, 6.2))
     internals.append(scad_box(esp_x + esp_w - 8.5, esp_y0 + 1.0, floor_h - 0.1, 3.0, esp_d - 2.0, 6.2))
     internals.append(scad_box(esp_x - tol - 1.5, esp_y0 + 4.0, floor_h - 0.1, 1.5, 14.0, 9.5))
@@ -370,8 +370,12 @@ def generate_plinth_scad() -> str:
     # Shared divider wall between ESP32 (x=33) and ULN2003 (x=36)
     internals.append(scad_box(esp_x + esp_w + tol, esp_y0 + 4.0, floor_h - 0.1, 2.4, 14.0, 9.5))
     internals.append(scad_box(esp_x + esp_w + tol, hw.ULN_Y + 3.0, floor_h - 0.1, 2.4, 28.0, 8.5))
+    # 0.25 mm PCB-edge friction grip ribs (stops ESP32 from rattling upside down; 0.05 mm clearance to PCB)
+    for ry_e in (esp_y0 + 10.5, esp_y0 + 42.5):
+        internals.append(scad_box(esp_x - tol - 0.1, ry_e, floor_h + 5.5, 0.35, 1.4, 4.0))
+        internals.append(scad_box(esp_x + esp_w + 0.05, ry_e, floor_h + 5.5, 0.35, 1.4, 4.0))
 
-    # 2) ULN2003 driver cradle (x=36..68, y=38..72.6; standoffs stop cleanly at z=3.55 below mod_z=3.6)
+    # 2) ULN2003 driver cradle (x=36..68, y=38..72.6; standoffs stop cleanly at z=3.55 below mod_z=3.6) + edge-grip ribs
     ux, uy, uw, ud = hw.ULN_X, hw.ULN_Y, hw.ULN_W, hw.ULN_D
     for sx_u in (ux + 0.5, ux + uw - 4.0):
         for sy_u in (uy + 0.5, uy + ud - 4.0):
@@ -380,6 +384,9 @@ def generate_plinth_scad() -> str:
     internals.append(scad_box(ux + 4.0, uy + ud + tol, floor_h - 0.1, uw - 8.0, 1.5, 6.0))
     internals.append(scad_box(ux + uw + tol, uy + 2.0, floor_h - 0.1, 1.5, 7.0, 6.0))
     internals.append(scad_box(ux + uw + tol, uy + ud - 9.0, floor_h - 0.1, 1.5, 7.0, 6.0))
+    for rx_u in (ux + 9.0, ux + uw - 10.4):
+        internals.append(scad_box(rx_u, uy - tol - 0.1, floor_h + 1.2, 1.4, 0.35, 4.4))
+        internals.append(scad_box(rx_u, uy + ud + 0.05, floor_h + 1.2, 1.4, 0.35, 4.4))
 
     # 3) 28BYJ-48 Stepper cradle (mx=91.0, my=50.82, R=14.0, wire box +X, 42 mm ears along Y)
     mx, my = drive["motor_x"], drive["motor_y"]
@@ -448,14 +455,36 @@ def generate_plinth_scad() -> str:
     internals.append(scad_box(stop1["cx"] + 3.0, hy0 - 1.9, hall_shelf_z - 1.8, 6.5, 1.6, 4.7))
     post_cuts.append(scad_box(hx0 + 4.5, hy0 + hw_d - 3.5, hall_shelf_z - 5.0, 10.0, 4.5, 6.0))
 
-    # 7) Snap-Fit Lid Detent Nubs (0.20 mm subtle friction nubs clearing 0.25 mm city_deck registration skirt!)
-    for nx, ny, nw, nd in [
-        (wall - 0.05, 38.0, 0.20, 6.0),
-        (pw - wall - 0.15, 38.0, 0.20, 6.0),
-        (100.0, pd - wall - 0.15, 6.0, 0.20),
-        (100.0, 3.75, 6.0, 0.20),
-    ]:
-        internals.append(scad_box(nx, ny, 37.4, nw, nd, 0.9))
+    # 7) 6x Real 45-deg Beveled Lid Snap-Click Nubs (0.45 mm proud -> engages 0.20 mm into city_deck skirt pockets!)
+    def _lid_nub_x(x_wall: float, sign_in: float, y0_n: float, y1_n: float) -> str:
+        zm, hh, d_out, emb = 37.85, 0.40, 0.45, 0.15
+        pts = [
+            (x_wall - sign_in * emb, zm - hh), (x_wall, zm - hh),
+            (x_wall + sign_in * d_out, zm), (x_wall, zm + hh),
+            (x_wall - sign_in * emb, zm + hh),
+        ]
+        vs = [[px, y0_n, pz] for px, pz in pts] + [[px, y1_n, pz] for px, pz in pts]
+        fs = [[0, 1, 2, 3, 4], [5, 9, 8, 7, 6], [0, 5, 6, 1], [1, 6, 7, 2], [2, 7, 8, 3], [3, 8, 9, 4], [4, 9, 5, 0]]
+        return scad_polyhedron(vs, fs)
+
+    def _lid_nub_y(y_wall: float, sign_in: float, x0_n: float, x1_n: float) -> str:
+        zm, hh, d_out, emb = 37.85, 0.40, 0.45, 0.15
+        pts = [
+            (y_wall - sign_in * emb, zm - hh), (y_wall, zm - hh),
+            (y_wall + sign_in * d_out, zm), (y_wall, zm + hh),
+            (y_wall - sign_in * emb, zm + hh),
+        ]
+        vs = [[x0_n, py, pz] for py, pz in pts] + [[x1_n, py, pz] for py, pz in pts]
+        fs = [[0, 4, 3, 2, 1], [5, 6, 7, 8, 9], [0, 1, 6, 5], [1, 2, 7, 6], [2, 3, 8, 7], [3, 4, 9, 8], [4, 0, 5, 9]]
+        return scad_polyhedron(vs, fs)
+
+    # 2 on left wall, 2 on right wall, 1 on back wall, 1 on front inner backing wall
+    internals.append(_lid_nub_x(wall, 1.0, 20.0, 26.0))
+    internals.append(_lid_nub_x(wall, 1.0, 54.0, 60.0))
+    internals.append(_lid_nub_x(pw - wall, -1.0, 20.0, 26.0))
+    internals.append(_lid_nub_x(pw - wall, -1.0, 54.0, 60.0))
+    internals.append(_lid_nub_y(pd - wall, -1.0, 100.0, 106.0))
+    internals.append(_lid_nub_y(3.8, 1.0, 92.0, 98.0))
 
     # 8) Subtle Engraved PCB Circuit-Trace Relief on Outer Plinth Walls
     left_trace = _side_wall_traces(pd, rim_z)

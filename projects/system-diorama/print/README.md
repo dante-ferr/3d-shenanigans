@@ -55,6 +55,8 @@ Flip `city_deck.stl` upside down, seat each cut 1-LED 5050 WS2812B strip segment
 
 ## Hardware Fit & Assembly Order
 
+> For the recommended **5-stage gradual print → bench-test workflow** (starting with ~2.5 g of mechanical test parts before printing the large plinth/deck), see **[TESTING.md](TESTING.md)**.
+
 1. **Dry-fit & deburr**:
    - Verify all 8 `corner_rollers.stl` spin freely on the `3.0 mm` pins in `plinth_base.stl` and `pulley_20t.stl` slips snugly onto the `28BYJ-48` double-flat shaft.
    - Dry-fit each `bldg_*.stl` into its keyed `1.2 mm` recessed pocket on `city_deck.stl` (every block has `0.25 mm` clearance and an asymmetric SW keying lug).
