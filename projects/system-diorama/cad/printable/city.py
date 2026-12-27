@@ -172,6 +172,88 @@ def _socket_params(w: float, d: float) -> tuple[float, float]:
     return 0.55, 0.80
 
 
+def _snap_dimple_geometry(
+    x: float, y: float, w: float, d: float, z_base: float, *, is_socket: bool,
+    inset_override: float | None = None,
+) -> list[str]:
+    """Option A side-dimple snap: 45-degree beveled nubs on two opposite peg walls + matching deck socket dimples.
+
+    Zero supports (45-deg slopes) and mathematically 0.000 mm^3 overlap when seated!
+    """
+    s_ins, p_ins = _socket_params(w, d)
+    ins = inset_override if inset_override is not None else (s_ins if is_socket else p_ins)
+    x0, y0 = x + ins, y + ins
+    bw, bd = w - 2.0 * ins, d - 2.0 * ins
+    z_mid = z_base - 0.55
+    small = min(w, d) < 9.0
+
+    # Nub protrudes 0.34 mm (0.30 mm on tiny buildings) from peg wall (0.05..0.09 mm past the 0.25 mm socket wall);
+    # matching socket dimple is cut 0.42 mm deep from socket wall so seated interference is 0.000 mm^3!
+    depth = 0.42 if is_socket else (0.30 if small else 0.34)
+    half_h = 0.34 if is_socket else 0.28
+    # Embed 0.15 mm back into the host wall for watertight manifold union/cut
+    embed = 0.15
+
+    def _wedge_y(cx_w: float, y_face: float, sign_out: float, length: float) -> str:
+        # Diamond-beveled horizontal prism along X, protruding along sign_out * Y
+        pts_yz = [
+            (y_face - sign_out * embed, z_mid - half_h),
+            (y_face, z_mid - half_h),
+            (y_face + sign_out * depth, z_mid),
+            (y_face, z_mid + half_h),
+            (y_face - sign_out * embed, z_mid + half_h),
+        ]
+        xa, xb = cx_w - length / 2.0, cx_w + length / 2.0
+        verts = [[xa, py, pz] for py, pz in pts_yz] + [[xb, py, pz] for py, pz in pts_yz]
+        faces = [
+            [0, 4, 3, 2, 1],
+            [5, 6, 7, 8, 9],
+            [0, 1, 6, 5],
+            [1, 2, 7, 6],
+            [2, 3, 8, 7],
+            [3, 4, 9, 8],
+            [4, 0, 5, 9],
+        ]
+        return scad_polyhedron(verts, faces)
+
+    def _wedge_x(x_face: float, cy_w: float, sign_out: float, length: float) -> str:
+        pts_xz = [
+            (x_face - sign_out * embed, z_mid - half_h),
+            (x_face, z_mid - half_h),
+            (x_face + sign_out * depth, z_mid),
+            (x_face, z_mid + half_h),
+            (x_face - sign_out * embed, z_mid + half_h),
+        ]
+        ya, yb = cy_w - length / 2.0, cy_w + length / 2.0
+        verts = [[px, ya, pz] for px, pz in pts_xz] + [[px, yb, pz] for px, pz in pts_xz]
+        faces = [
+            [0, 1, 2, 3, 4],
+            [5, 9, 8, 7, 6],
+            [0, 5, 6, 1],
+            [1, 6, 7, 2],
+            [2, 7, 8, 3],
+            [3, 8, 9, 4],
+            [4, 9, 5, 0],
+        ]
+        return scad_polyhedron(verts, faces)
+
+    if w >= d:
+        span = bw
+        nub_len = max(1.6, min(3.4, span * 0.32)) + (0.50 if is_socket else 0.0)
+        cx_w = x0 + bw / 2.0
+        return [
+            _wedge_y(cx_w, y0, -1.0, nub_len),
+            _wedge_y(cx_w, y0 + bd, 1.0, nub_len),
+        ]
+    span = bd
+    nub_len = max(1.6, min(3.4, span * 0.32)) + (0.50 if is_socket else 0.0)
+    cy_w = y0 + bd / 2.0
+    return [
+        _wedge_x(x0, cy_w, -1.0, nub_len),
+        _wedge_x(x0 + bw, cy_w, 1.0, nub_len),
+    ]
+
+
 # ---------------------------------------------------------------------------
 # Crisp 0.4 mm-Nozzle Vector Glyph Engine for Assembly Codes (Zero Font Deps!)
 # ---------------------------------------------------------------------------
@@ -293,7 +375,7 @@ def _led_and_label_layout(
     # For front-row buildings (y < 3.0) where the under-deck boss starts at y=4.2, keep the code
     # inside the thickened boss zone (y >= 5.2) so it never thins the 0.2 mm rim outside the boss!
     if y < 3.0 and w >= 12.0 and d >= 9.0:
-        return led, (x + 2.8, led["ly"], 2.35 if len(code) == 1 else 2.05)
+        return led, (x + 2.0, led["ly"], 2.15 if len(code) == 1 else 1.85)
     if d >= 9.0 and w >= 10.0:
         return led, (cx, y + 2.4, 2.35 if len(code) == 1 else 2.05)
     if w >= 9.0 and d >= 7.0:
@@ -472,6 +554,7 @@ def _build_keyed_peg_base(
     peg_parts = [scad_box(px0, py0, z_base - PEG_HEIGHT, pw, pd, PEG_HEIGHT + 0.1)]
     if add_key_tab and min(w, d) >= 7.5:
         peg_parts.append(scad_box(px0 - 0.35, py0 + 1.0, z_base - PEG_HEIGHT, 0.55, 1.8, PEG_HEIGHT + 0.1))
+    peg_parts.extend(_snap_dimple_geometry(x, y, w, d, z_base, is_socket=False))
     peg_solid = "union() {\n" + "\n".join(f"  {p}" for p in peg_parts) + "\n}"
 
     led, lbl_spec = _led_and_label_layout(bid, x, y, w, d, z_base, z_deck_bot, code)
@@ -536,10 +619,11 @@ def _build_deck_socket(
             else:
                 boss = scad_color(PLINTH_CHARCOAL, raw_boss)
 
-    # Recessed 1.2 mm socket floor + asymmetric SW keying notch
+    # Recessed 1.2 mm socket floor + asymmetric SW keying notch + Option A side-dimple snap recesses
     cuts: list[str] = [scad_box(sx0, sy0, z_base - SOCKET_DEPTH, sw, sd, SOCKET_DEPTH + 0.4)]
     if add_key_tab and min(w, d) >= 7.5:
         cuts.append(scad_box(sx0 - 0.35, sy0 + 0.75, z_base - SOCKET_DEPTH, 0.65, 2.30, SOCKET_DEPTH + 0.4))
+    cuts.extend(_snap_dimple_geometry(x, y, w, d, z_base, is_socket=True))
 
     # Flat 5050 WS2812B strip-segment mount (60 LEDs/m: 10.0 x 16.7 mm PCB, 5.0 x 5.0 mm LED chip)
     upward_collar = ""
@@ -551,8 +635,16 @@ def _build_deck_socket(
         # On the thinner main/apron deck, engrave 2 clean parallel alignment rails along the strip edges (zero nested booleans = 100% manifold!).
         sw_st = LED_STRIP_L if led["strip_along_x"] else LED_STRIP_W
         sd_st = LED_STRIP_W if led["strip_along_x"] else LED_STRIP_L
+        # On the thick 7.4 mm left terrace, orient strips along Y near the x=48 drop-off and clamp strictly inside x<=46.5!
         if (z_base - z_deck_bot) > 5.0:
-            cuts.append(scad_box(lx - sw_st / 2.0, ly - sd_st / 2.0, z_deck_bot - 0.4, sw_st, sd_st, 3.6))
+            t_along_x = led["strip_along_x"] and (lx + LED_STRIP_L / 2.0 <= 46.5)
+            tw = LED_STRIP_L if t_along_x else LED_STRIP_W
+            td = LED_STRIP_W if t_along_x else LED_STRIP_L
+            tx0 = max(lx - tw / 2.0, 4.2)
+            tx1 = min(lx + tw / 2.0, 46.5)
+            ty0 = max(ly - td / 2.0, 4.2)
+            ty1 = min(ly + td / 2.0, 75.8)
+            cuts.append(scad_box(tx0, ty0, z_deck_bot - 0.4, max(tx1 - tx0, 5.0), max(ty1 - ty0, 5.0), 3.6))
         else:
             def _strip_rails(z_bot_r: float) -> list[str]:
                 if led["strip_along_x"]:
@@ -566,9 +658,10 @@ def _build_deck_socket(
                     scad_box(lx - sw_st / 2.0, ry0, z_bot_r - 0.08, 0.70, max(ry1 - ry0, 1.0), 0.48),
                     scad_box(lx + sw_st / 2.0 - 0.70, ry0, z_bot_r - 0.08, 0.70, max(ry1 - ry0, 1.0), 0.48),
                 ]
-            cuts.extend(_strip_rails(z_deck_bot))
             if boss:
                 boss = f"difference() {{\n  {boss}\n  union() {{ {' '.join(_strip_rails(boss_z_bot))} }}\n}}"
+            elif (z_base - SOCKET_DEPTH) - z_deck_bot >= 0.70:
+                cuts.extend(_strip_rails(z_deck_bot))
 
         # Carve daisy-chain LED index (0..23) on the UNDERSIDE of city_deck.stl right beside the 5.2 mm hole!
         # Mirrored in X so it reads cleanly right-side-up when viewing city_deck.stl from underneath!
@@ -598,15 +691,16 @@ def _build_deck_socket(
             idx_x = min(max(idx_x, 5.5), 144.5)
             idx_y = min(max(idx_y, 5.5), 74.5)
         idx_2d = _assembly_code_2d(idx_str, 0.0, 0.0, char_h=2.5, stroke=0.62)
-        cuts.append(
-            f"translate([{fmt(idx_x)}, {fmt(idx_y)}, {fmt(z_deck_bot - 0.05)}]) "
-            f"mirror([1, 0, 0]) linear_extrude(height=0.45) {idx_2d}"
-        )
         if boss:
             boss = (
                 f"difference() {{\n  {boss}\n"
                 f"  translate([{fmt(idx_x)}, {fmt(idx_y)}, {fmt(boss_z_bot - 0.05)}]) "
                 f"mirror([1, 0, 0]) linear_extrude(height=0.45) {idx_2d}\n}}"
+            )
+        elif (z_base - SOCKET_DEPTH) - z_deck_bot >= 0.70:
+            cuts.append(
+                f"translate([{fmt(idx_x)}, {fmt(idx_y)}, {fmt(z_deck_bot - 0.05)}]) "
+                f"mirror([1, 0, 0]) linear_extrude(height=0.45) {idx_2d}"
             )
     else:
         # Annex/apron building without its own dedicated LED: light hole into shared cavity
@@ -810,9 +904,10 @@ def _build_lw_block(load: dict, z_base: float, hw) -> str:
         for cy_p in (y, y + d - 1.8):
             solids.append(scad_box(cx_p, cy_p, z_base, 1.8, 1.8, body_h))
 
-    # Keyed 1.0 mm perimeter registration skirt + SW keying lug
+    # Keyed 1.0 mm perimeter registration skirt + SW keying lug + Option A side-dimple snap nubs
     solids.append(scad_box(x + 0.80, y + 0.80, z_base - PEG_HEIGHT, w - 1.60, d - 1.60, PEG_HEIGHT + 0.15))
     solids.append(scad_box(x + 0.45, y + 3.0, z_base - PEG_HEIGHT, 0.55, 2.4, PEG_HEIGHT + 0.1))
+    solids.extend(_snap_dimple_geometry(x, y, w, d, z_base, is_socket=False, inset_override=0.80))
 
     win_w = float(load["display_w"]) + 0.4
     win_h = float(load["display_h"]) + 0.4
@@ -922,9 +1017,10 @@ def _build_monument_block(L) -> str:
           {scad_box(cx - pw / 2.0, cy - pd / 2.0, court_z, pw, pd, 0.65)}
           {scad_box(cx - pw / 2.0 + 1.0, cy - pd / 2.0 + 1.0, court_z + 0.55, pw - 2.0, pd - 2.0, 0.65)}
           {scad_cyl(cx, cy, court_z + 1.0, 3.2, 0.55, fn=28)}
-          // Flat solid 1.0 mm keyed base plate + SW keying lug
+          // Flat solid 1.0 mm keyed base plate + SW keying lug + Option A side-dimple snap nubs
           {scad_box(cx - pw / 2.0 + 0.90, cy - pd / 2.0 + 0.90, court_z - PEG_HEIGHT, pw - 1.80, pd - 1.80, PEG_HEIGHT + 0.15)}
           {scad_box(cx - pw / 2.0 + 0.55, cy - pd / 2.0 + 2.5, court_z - PEG_HEIGHT, 0.55, 2.2, PEG_HEIGHT + 0.1)}
+          {" ".join(_snap_dimple_geometry(cx - pw / 2.0, cy - pd / 2.0, pw, pd, court_z, is_socket=False, inset_override=0.90))}
         }}
         union() {{
           // Upper Ø 4.8 mm uplight aperture through rosette + wider 8.1 mm bottom recess over LED #11 collar!

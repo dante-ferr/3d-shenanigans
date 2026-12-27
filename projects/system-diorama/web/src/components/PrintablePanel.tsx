@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Eye, EyeOff, Layers, Paintbrush, Radio, RefreshCw, RotateCcw } from "lucide-react";
-import { lookAt, mulMat4, perspective } from "@/lib/webgl";
+import { Crosshair, Eye, EyeOff, Layers, Paintbrush, Radio, RefreshCw, RotateCcw } from "lucide-react";
+import { invertMat4, lookAt, mulMat4, perspective } from "@/lib/webgl";
 
 interface PrintableFile {
   name: string;
@@ -183,19 +183,122 @@ function parseStl(
   };
 }
 
+function rayIntersectsAabb(
+  ox: number, oy: number, oz: number,
+  dx: number, dy: number, dz: number,
+  min: [number, number, number],
+  max: [number, number, number],
+): number | null {
+  let tmin = -Infinity;
+  let tmax = Infinity;
+  const orig = [ox, oy, oz];
+  const dir = [dx, dy, dz];
+  for (let a = 0; a < 3; a++) {
+    if (Math.abs(dir[a]) < 1e-9) {
+      if (orig[a] < min[a] || orig[a] > max[a]) return null;
+    } else {
+      let t1 = (min[a] - orig[a]) / dir[a];
+      let t2 = (max[a] - orig[a]) / dir[a];
+      if (t1 > t2) {
+        const tmp = t1;
+        t1 = t2;
+        t2 = tmp;
+      }
+      if (t1 > tmin) tmin = t1;
+      if (t2 < tmax) tmax = t2;
+      if (tmin > tmax) return null;
+    }
+  }
+  if (tmax < 0) return null;
+  return tmin > 0 ? tmin : 0;
+}
+
+function pickStlPart(
+  ndcX: number,
+  ndcY: number,
+  mvp: Float32Array,
+  parts: ParsedStl[],
+): string | null {
+  const inv = invertMat4(mvp);
+  if (!inv) return null;
+  const unproj = (z: number): [number, number, number] => {
+    const x = inv[0] * ndcX + inv[4] * ndcY + inv[8] * z + inv[12];
+    const y = inv[1] * ndcX + inv[5] * ndcY + inv[9] * z + inv[13];
+    const zz = inv[2] * ndcX + inv[6] * ndcY + inv[10] * z + inv[14];
+    const w = inv[3] * ndcX + inv[7] * ndcY + inv[11] * z + inv[15];
+    return [x / w, y / w, zz / w];
+  };
+  const [ox, oy, oz] = unproj(-1);
+  const [fx, fy, fz] = unproj(1);
+  const dx = fx - ox;
+  const dy = fy - oy;
+  const dz = fz - oz;
+
+  const candidates: Array<{ part: ParsedStl; tMin: number }> = [];
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i];
+    if (p.triCount === 0) continue;
+    const t = rayIntersectsAabb(ox, oy, oz, dx, dy, dz, p.min, p.max);
+    if (t !== null) candidates.push({ part: p, tMin: t });
+  }
+  if (candidates.length === 0) return null;
+  candidates.sort((a, b) => a.tMin - b.tMin);
+
+  let bestT = Infinity;
+  let bestName: string | null = null;
+  const EPS = 1e-7;
+
+  for (let c = 0; c < candidates.length; c++) {
+    const { part, tMin } = candidates[c];
+    if (tMin >= bestT) break;
+    const v = part.verts;
+    for (let i = 0; i < v.length; i += 18) {
+      const ax = v[i], ay = v[i + 1], az = v[i + 2];
+      const e1x = v[i + 6] - ax, e1y = v[i + 7] - ay, e1z = v[i + 8] - az;
+      const e2x = v[i + 12] - ax, e2y = v[i + 13] - ay, e2z = v[i + 14] - az;
+      const px = dy * e2z - dz * e2y;
+      const py = dz * e2x - dx * e2z;
+      const pz = dx * e2y - dy * e2x;
+      const det = e1x * px + e1y * py + e1z * pz;
+      if (det > -EPS && det < EPS) continue;
+      const invDet = 1 / det;
+      const tx = ox - ax, ty = oy - ay, tz = oz - az;
+      const u = (tx * px + ty * py + tz * pz) * invDet;
+      if (u < 0 || u > 1) continue;
+      const qx = ty * e1z - tz * e1y;
+      const qy = tz * e1x - tx * e1z;
+      const qz = tx * e1y - ty * e1x;
+      const w = (dx * qx + dy * qy + dz * qz) * invDet;
+      if (w < 0 || u + w > 1) continue;
+      const t = (e2x * qx + e2y * qy + e2z * qz) * invDet;
+      if (t > EPS && t < bestT) {
+        bestT = t;
+        bestName = part.name;
+      }
+    }
+  }
+  return bestName;
+}
+
 export function PrintablePanel() {
   const [files, setFiles] = useState<PrintableFile[]>([]);
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
   const [exploded, setExploded] = useState(false);
   const [painted, setPainted] = useState(true);
+  const [hoverHighlight, setHoverHighlight] = useState(true);
+  const [hoveredPart, setHoveredPart] = useState<string | null>(null);
+  const [selectedPart, setSelectedPart] = useState<string | null>(null);
   const [live, setLive] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<string>("");
   const [parsed, setParsed] = useState<ParsedStl[]>([]);
   const revRef = useRef<string>("");
   const rawCacheRef = useRef<Map<string, { mtimeMs: number; buf: ArrayBuffer }>>(new Map());
+  const hoveredPartRef = useRef<string | null>(null);
+  const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const camRef = useRef({ yaw: 0.55, pitch: 0.48, dist: 280, dragging: false, lastX: 0, lastY: 0 });
+  const camRef = useRef({ yaw: 0.55, pitch: 0.48, dist: 280, dragging: false, lastX: 0, lastY: 0, downX: 0, downY: 0 });
+  const mvpRef = useRef<Float32Array | null>(null);
   const glRef = useRef<{ gl: WebGLRenderingContext; program: WebGLProgram; vbo: WebGLBuffer; count: number; center: [number, number, number] } | null>(null);
 
   const fetchPrintable = useCallback(async (force = false) => {
@@ -260,6 +363,29 @@ export function PrintablePanel() {
     const id = setInterval(() => fetchPrintable(false), 2500);
     return () => clearInterval(id);
   }, [live, fetchPrintable]);
+
+  useEffect(() => {
+    if (!hoverHighlight) {
+      hoveredPartRef.current = null;
+      setHoveredPart(null);
+    }
+  }, [hoverHighlight]);
+
+  useEffect(() => {
+    if (!hoverHighlight || !hoveredPart) return;
+    itemRefs.current[hoveredPart]?.scrollIntoView({ block: "nearest" });
+  }, [hoverHighlight, hoveredPart]);
+
+  useEffect(() => {
+    if (!selectedPart) return;
+    itemRefs.current[selectedPart]?.scrollIntoView({ block: "nearest" });
+  }, [selectedPart]);
+
+  const setHoveredIfChanged = useCallback((next: string | null) => {
+    if (hoveredPartRef.current === next) return;
+    hoveredPartRef.current = next;
+    setHoveredPart(next);
+  }, []);
 
   const visibleParts = useMemo(() => parsed.filter((p) => !hidden[p.name]), [parsed, hidden]);
   const totalTris = useMemo(() => visibleParts.reduce((s, p) => s + p.triCount, 0), [visibleParts]);
@@ -359,6 +485,7 @@ export function PrintablePanel() {
             perspective(0.72, canvas.width / Math.max(1, canvas.height), 2, 1200),
             lookAt(eye, [cx, cy, cz], [0, 0, 1]),
           );
+          mvpRef.current = mvp;
           gl.enable(gl.DEPTH_TEST);
           gl.useProgram(st.program);
           gl.uniformMatrix4fv(gl.getUniformLocation(st.program, "uMVP"), false, mvp);
@@ -397,6 +524,17 @@ export function PrintablePanel() {
             {lastUpdated && <span className="text-xs text-slate-500">Updated {lastUpdated}</span>}
           </div>
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setHoverHighlight((h) => !h)}
+              className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+                hoverHighlight ? "border-amber-400/70 bg-amber-400/15 text-amber-200" : "border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500"
+              }`}
+              title="Highlight the hovered 3D part in the sidebar list"
+            >
+              <Crosshair className="h-3.5 w-3.5" />
+              Hover Highlight
+            </button>
             <button
               type="button"
               onClick={() => setPainted((p) => !p)}
@@ -444,17 +582,39 @@ export function PrintablePanel() {
               camRef.current.dragging = true;
               camRef.current.lastX = e.clientX;
               camRef.current.lastY = e.clientY;
+              camRef.current.downX = e.clientX;
+              camRef.current.downY = e.clientY;
             }}
-            onPointerUp={() => {
-              camRef.current.dragging = false;
+            onPointerUp={(e) => {
+              const cam = camRef.current;
+              cam.dragging = false;
+              const moved = Math.hypot(e.clientX - cam.downX, e.clientY - cam.downY);
+              if (moved < 5 && mvpRef.current && visibleParts.length > 0) {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const ndcX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                const ndcY = 1 - ((e.clientY - rect.top) / rect.height) * 2;
+                const hit = pickStlPart(ndcX, ndcY, mvpRef.current, visibleParts);
+                setSelectedPart((prev) => (hit && prev === hit ? null : hit));
+              }
             }}
             onPointerMove={(e) => {
               const cam = camRef.current;
-              if (!cam.dragging) return;
-              cam.yaw -= (e.clientX - cam.lastX) * 0.008;
-              cam.pitch = Math.min(1.42, Math.max(-0.4, cam.pitch - (e.clientY - cam.lastY) * 0.008));
-              cam.lastX = e.clientX;
-              cam.lastY = e.clientY;
+              if (cam.dragging) {
+                cam.yaw -= (e.clientX - cam.lastX) * 0.008;
+                cam.pitch = Math.min(1.42, Math.max(-0.4, cam.pitch - (e.clientY - cam.lastY) * 0.008));
+                cam.lastX = e.clientX;
+                cam.lastY = e.clientY;
+                return;
+              }
+              if (hoverHighlight && mvpRef.current && visibleParts.length > 0) {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const ndcX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                const ndcY = 1 - ((e.clientY - rect.top) / rect.height) * 2;
+                setHoveredIfChanged(pickStlPart(ndcX, ndcY, mvpRef.current, visibleParts));
+              }
+            }}
+            onPointerLeave={() => {
+              setHoveredIfChanged(null);
             }}
             onWheel={(e) => {
               camRef.current.dist = Math.min(600, Math.max(60, camRef.current.dist + e.deltaY * 0.25));
@@ -472,6 +632,30 @@ export function PrintablePanel() {
             Drag to orbit · Scroll to zoom · {totalTris.toLocaleString()} triangles
             {visibleParts.length > 0 && ` · ${sizeX} × ${sizeY} × ${sizeZ} mm`}
           </div>
+          {(selectedPart || (hoverHighlight && hoveredPart)) && (
+            <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-2">
+              {selectedPart && (
+                <div className="flex items-center gap-1.5 rounded-lg border border-sky-400/60 bg-slate-950/90 px-3 py-1.5 font-mono text-xs text-sky-200 backdrop-blur">
+                  <span className="text-[10px] font-sans font-medium uppercase tracking-wide text-sky-400">Selected</span>
+                  <span>{selectedPart}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPart(null)}
+                    className="ml-1 rounded px-1 text-sky-400 transition hover:bg-sky-400/20 hover:text-sky-100"
+                    aria-label="Clear selection"
+                    title="Clear selection"
+                  >
+                    ×
+                  </button>
+                </div>
+              )}
+              {hoverHighlight && hoveredPart && hoveredPart !== selectedPart && (
+                <div className="pointer-events-none rounded-lg border border-amber-400/50 bg-slate-950/85 px-3 py-1.5 font-mono text-xs text-amber-200 backdrop-blur">
+                  {hoveredPart}
+                </div>
+              )}
+            </div>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -504,17 +688,26 @@ export function PrintablePanel() {
             files.map((f, idx) => {
               const p = parsed.find((x) => x.name === f.name);
               const isHidden = !!hidden[f.name];
+              const isSelected = selectedPart === f.name;
+              const isHovered = hoverHighlight && hoveredPart === f.name;
               const col = colorForPart(f.name, idx);
               const swatch = `rgb(${Math.round(col[0] * 255)}, ${Math.round(col[1] * 255)}, ${Math.round(col[2] * 255)})`;
               return (
                 <button
                   key={f.name}
+                  ref={(el) => {
+                    itemRefs.current[f.name] = el;
+                  }}
                   type="button"
                   onClick={() => setHidden((prev) => ({ ...prev, [f.name]: !prev[f.name] }))}
                   className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-xs transition ${
-                    isHidden
-                      ? "border-slate-800/60 bg-slate-950/30 text-slate-500 opacity-60"
-                      : "border-slate-800 bg-slate-950/70 text-slate-200 hover:border-amber-400/50"
+                    isSelected
+                      ? "border-sky-400 bg-sky-400/15 text-sky-100 ring-1 ring-sky-400/40"
+                      : isHovered
+                        ? "border-amber-400 bg-amber-400/15 text-amber-100 ring-1 ring-amber-400/40"
+                        : isHidden
+                          ? "border-slate-800/60 bg-slate-950/30 text-slate-500 opacity-60"
+                          : "border-slate-800 bg-slate-950/70 text-slate-200 hover:border-amber-400/50"
                   }`}
                 >
                   <div className="min-w-0 flex-1">
