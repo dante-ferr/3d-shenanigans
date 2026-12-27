@@ -123,9 +123,6 @@ column_h = 14
 span_x = 18
 span_y = 10
 roof_h = 4.2
-clock_w = 10
-clock_h = 10
-clock_d = 1.6
 
 [car]
 w = 12

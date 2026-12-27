@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Box, Cpu, Layers, RefreshCw, Sparkles } from "lucide-react";
+import { Box, Cpu, Layers, Printer, RefreshCw, Sparkles } from "lucide-react";
 import { HardwarePanel } from "./HardwarePanel";
+import { PrintablePanel } from "./PrintablePanel";
 import { Scene3DCanvas } from "./Scene3DCanvas";
 import { SimulatorPanel } from "./SimulatorPanel";
 import type { LayoutPayload, ScenePart, ScenePayload } from "@/lib/types";
 
-type Tab = "diorama" | "simulator" | "hardware";
+type Tab = "diorama" | "printable" | "simulator" | "hardware";
 type DioramaSubView = "3d" | "plan" | "front";
 
 export function StudioApp() {
@@ -82,6 +83,7 @@ export function StudioApp() {
           {(
             [
               ["diorama", "3D Diorama & Plans", Box],
+              ["printable", "Printable 3D (Live)", Printer],
               ["simulator", "Electronics & Motion Sim", Layers],
               ["hardware", "Hardware & BOM", Cpu],
             ] as const
@@ -175,6 +177,8 @@ export function StudioApp() {
               )}
             </div>
           )}
+
+          {tab === "printable" && <PrintablePanel />}
 
           {tab === "simulator" && (
             <SimulatorPanel

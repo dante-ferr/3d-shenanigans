@@ -170,7 +170,7 @@ class PlanDrawing:
 
     def _draw_masses(self) -> list[str]:
         L, c = self.layout, self.canvas
-        monument, display, clock = L.monument, L.display_pose, L.monument_pose
+        monument, display = L.monument, L.display_pose
         terrace, loads, sidewalk = L.data["terrace"], L.data["load"], L.sidewalk
 
         parts = [
@@ -201,7 +201,6 @@ class PlanDrawing:
             c.rect(display["x"] - 2.0, display["y"], 2.0, display["depth"], "#2c3138", "#111", 1.2),
             c.rect(display["x"], display["y"], display["w"], display["depth"], "#3a3834", "#c8c2b4", 1.2),
             c.rect(display["screen_x"], display["y"] + display["border"] * 0.5, display["screen_w"], display["screen_depth"], "#1a4f8a", "#7ec8ff", 1),
-            c.rect(clock["clock_x"], clock["clock_y"], clock["clock_w"], clock["clock_d"], "#ead9a0", "#6d5610", 1),
         ]
         for filler in list(L.data["filler"]) + list(L.data.get("apron_filler", [])):
             fill = "#b7c4b8" if filler.get("kind") == "tower" else "#c5b89a"
@@ -233,7 +232,7 @@ class PlanDrawing:
                 if "display_w" in load
             ],
             c.label(display["x"] + display["w"] / 2, display["y"] + display["depth"] / 2, "screen", 8, fill="#dcecff"),
-            c.label(monument["cx"], monument["cy"] - 0.6, "clock", 8, fill="#d7dde4"),
+            c.label(monument["cx"], monument["cy"] - 0.6, "plaza", 8, fill="#d7dde4"),
             c.label(car["cx"], car["cy"] - 0.4, "car", 9, fill="#222"),
             c.dim_h(0, plinth["w"], display["y"] - 4.0, "150 mm"),
             c.dim_v(-4.5, apron["y"], plinth["d"], f"{plinth['d'] - apron['y']:.0f} mm"),

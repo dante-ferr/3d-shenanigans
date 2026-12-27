@@ -394,7 +394,6 @@ class CityBuilder:
             for dy in (-m["span_y"] / 2, m["span_y"] / 2):
                 self.parts.append(cyl(m["cx"] + dx, m["cy"] + dy, court_z + 1.2, m["column_r"], m["column_h"], P.MONUMENT))
         self.parts.append(box(pose["roof_x"], pose["roof_y"], pose["roof_z"], pose["roof_w"], pose["roof_d"], m["roof_h"], P.MONUMENT))
-        self.parts.append(box(pose["clock_x"], pose["clock_y"], pose["clock_z"], pose["clock_w"], pose["clock_d"], pose["clock_h"], P.CLOCK))
 
     def _add_buildings_and_street_furniture(self) -> None:
         L = self.layout

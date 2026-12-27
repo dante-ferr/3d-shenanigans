@@ -157,9 +157,6 @@ class DioramaLayout:
         roof_z = court_z + 1.2 + monument["column_h"]
         roof_w = monument["span_x"] + 2 * monument["column_r"] + 2.4
         roof_d = monument["span_y"] + 2 * monument["column_r"] + 2.4
-        clock_w = monument["clock_w"]
-        clock_h = monument["clock_h"]
-        clock_d = monument["clock_d"]
         return {
             "court_z": court_z,
             "roof_z": roof_z,
@@ -167,12 +164,6 @@ class DioramaLayout:
             "roof_d": roof_d,
             "roof_x": monument["cx"] - roof_w / 2,
             "roof_y": monument["cy"] - roof_d / 2,
-            "clock_x": monument["cx"] - clock_w / 2,
-            "clock_y": monument["cy"] - roof_d / 2 - clock_d,
-            "clock_z": roof_z + (monument["roof_h"] - clock_h) / 2,
-            "clock_w": clock_w,
-            "clock_h": clock_h,
-            "clock_d": clock_d,
             "top": roof_z + monument["roof_h"],
         }
 
