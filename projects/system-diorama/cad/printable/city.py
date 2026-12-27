@@ -669,12 +669,19 @@ def _build_deck_socket(
     boss = ""
     boss_z_bot = z_deck_bot
     if reinforce_under and (z_base - z_deck_bot) < 1.8:
-        bx0 = max(x + 0.2, 4.2)
-        by0 = max(y + 0.2, 4.2)
-        bx1 = min(x + w - 0.2, 145.8)
-        by1 = min(y + d - 0.2, 75.8)
-        if bx0 < 31.0 and by1 > 68.0:
-            by1 = min(by1, 68.0)
+        if y < 0.0 and z_base > 25.0:
+            # East high apron terrace (F4): clamp strictly inside east apron hollow cavity (x=135.8..147.8, y=-17.8..-2.2)
+            bx0 = max(x + 0.2, 135.8)
+            by0 = max(y + 0.2, -17.8)
+            bx1 = min(x + w - 0.2, 147.8)
+            by1 = min(y + d - 0.2, -2.2)
+        else:
+            bx0 = max(x + 0.2, 4.2)
+            by0 = max(y + 0.2, 4.2)
+            bx1 = min(x + w - 0.2, 145.8)
+            by1 = min(y + d - 0.2, 75.8)
+            if bx0 < 31.0 and by1 > 68.0:
+                by1 = min(by1, 68.0)
         if bx1 - bx0 >= 2.0 and by1 - by0 >= 2.0:
             boss_z_bot = z_deck_bot - 1.1
             raw_boss = scad_box(bx0, by0, boss_z_bot, bx1 - bx0, by1 - by0, 1.25)
@@ -1190,7 +1197,7 @@ def _build_apron_ramp_and_roads(L) -> tuple[str, str]:
     road_plus_exit_2d = (
         f"union() {{ {scad_poly2d(road_poly)} "
         f"translate([{fmt(re['x'])}, {fmt(curve_y - 0.5)}]) "
-        f"square([{fmt(re['w'])}, {fmt(re['y'] + re['d'] - (curve_y - 0.5))}]); }}"
+        f"square([{fmt(re['w'])}, {fmt(re['y'] + re['d'] + 0.5 - (curve_y - 0.5))}]); }}"
     )
     ramp_road_cuts.append(
         f"intersection() {{\n"
@@ -1465,7 +1472,7 @@ def _build_street_props(L) -> tuple[list[str], list[str]]:
     props.append(_prop_balustrade(134.8, -19.1, z_main, 13.6, along_y=False))
     props.append(_prop_planter_hedge(136.5, -16.2, z_main, w=2.8, d=1.8))
     props.append(_prop_planter_hedge(145.5, -16.2, z_main, w=2.8, d=1.8))
-    props.append(_prop_balustrade(17.0, -19.1, z_apron, 3.8, along_y=False))
+    props.append(_prop_balustrade(15.2, -19.1, z_apron, 3.6, along_y=False))
 
     # 4 chunky cybernetic telemetry pylons in open, 100% car-clear plaza corners
     props.append(_prop_cyber_pylon(53.5, 6.5, z_main, height=3.8))

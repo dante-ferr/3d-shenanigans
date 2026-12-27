@@ -94,12 +94,14 @@ translate([{fmt(sx)}, {fmt(sy)}, {fmt(z_bot)}])
       translate([0, 0, {fmt(flange_h + groove_h - 0.05)}])
         cylinder(h={fmt(flange_h + 0.05)}, r={fmt(r_flange)});
     }}
-    // 28BYJ-48 5.0 x 3.0 mm double-flat bore (+0.15 mm clearance)
+    // 28BYJ-48 5.0 x 3.0 mm double-flat bore (+0.15 mm clearance) + bottom 2.1 mm round counterbore for lower round shank!
     translate([0, 0, -0.5])
+      cylinder(h=2.6, r={fmt(bore_r + 0.025)}, $fn=40);
+    translate([0, 0, 1.9])
       intersection() {{
-        cylinder(h={fmt(2 * flange_h + groove_h + 1.0)}, r={fmt(bore_r)}, $fn=40);
+        cylinder(h={fmt(2 * flange_h + groove_h - 1.4)}, r={fmt(bore_r)}, $fn=40);
         translate([-{fmt(flat_w / 2.0)}, -4.0, 0])
-          cube([{fmt(flat_w)}, 8.0, {fmt(2 * flange_h + groove_h + 1.0)}]);
+          cube([{fmt(flat_w)}, 8.0, {fmt(2 * flange_h + groove_h - 1.4)}]);
       }}
   }}
 """
@@ -163,14 +165,17 @@ def _generate_bogie_scad() -> str:
     sled_r = sled_w / 2.0                           # 2.9 mm rounded ends (total length 11.8 mm)
     mag_sep = 6.0                                   # 6.0 mm center-to-center (bx - 3, bx + 3)
     mag_r = 2.10                                    # 4.2 mm Ø pocket for 4x2 mm N35 magnet
-    mag_depth = 2.20                                # 2.2 mm deep
+    mag_depth = 2.05                                # 2.05 mm deep -> magnet sits flush at z=38.5 for max coupling!
 
-    # Belt clasp descends to grip the 6.0 mm tall x 1.4 mm thick GT2 belt at y = belt_y, z = 26.5..32.5
-    belt_z_mid = hw.BELT_Z0 + hw.BELT_H / 2.0       # 29.5
-    clasp_z0 = hw.BELT_Z0 + 0.8                     # 27.3
-    clasp_h = z_sled_bot - clasp_z0 + 0.4
+    # Outer-only belt backing saddle: stays strictly OUTSIDE belt (y >= 57.88) and clears pulley flange (y <= 58.22 at z=32.7..33.5)
+    # and all 8 corner roller flanges (y <= 57.5) across the entire 360-deg loop!
+    clasp_z0 = hw.BELT_Z0 + 0.8                     # 27.3 (inside 6 mm belt groove z=26.5..32.5)
+    clasp_z1 = hw.BELT_Z0 + hw.BELT_H - 0.3         # 32.2 (strictly below top pulley/roller flanges z=32.7..33.5!)
+    arm_y0 = belt_y + 1.28                          # 58.47 (0.25 mm clear of pulley top flange y_max=58.22!)
+    arm_t = 1.45                                    # 1.45 mm sturdy outer arm (y=58.47..59.92)
+    pad_y0 = belt_y + 0.72                          # 57.91 (contacts smooth outer back of 1.4 mm GT2 belt!)
 
-    return f"""// System Diorama - Single-Point Pivoted Tangent Bogie (2x 4.2x2.2 mm pockets for 4x2 mm N35 magnets)
+    return f"""// System Diorama - Single-Point Pivoted Tangent Bogie (Outer-Only Belt Saddle, Zero Pulley/Roller Collision)
 $fn = 36;
 
 color([{BOGIE_RED[0]:.3f}, {BOGIE_RED[1]:.3f}, {BOGIE_RED[2]:.3f}])
@@ -181,25 +186,23 @@ difference() {{
       {scad_cyl(bx - mag_sep / 2.0, by, z_sled_bot, sled_r, sled_h, fn=32)}
       {scad_cyl(bx + mag_sep / 2.0, by, z_sled_bot, sled_r, sled_h, fn=32)}
     }}
-    // Single-point pivot neck bridging horizontally from road centerline (y={fmt(by)}) to belt line (y={fmt(belt_y)})
-    hull() {{
-      {scad_cyl(bx, by, z_sled_bot, 2.1, 2.2, fn=24)}
-      {scad_cyl(bx, belt_y, z_sled_bot - 0.8, 2.1, 2.8, fn=24)}
-    }}
-    // Vertical U-shaped belt-clasp fork gripping the 200 mm GT2 belt at y = {fmt(belt_y)}
-    translate([{fmt(bx - 2.3)}, {fmt(belt_y - 1.85)}, {fmt(clasp_z0)}])
-      cube([4.6, 3.7, {fmt(clasp_h)}]);
+    // Outer-only vertical arm descending strictly outside pulley/roller flanges (y = {fmt(arm_y0)}..{fmt(arm_y0 + arm_t)})
+    translate([{fmt(bx - 2.3)}, {fmt(arm_y0)}, {fmt(clasp_z0)}])
+      cube([4.6, {fmt(arm_t)}, {fmt(z_sled_bot - clasp_z0 + 0.8)}]);
+    // Flat belt-backing saddle pad contacting smooth outer face of belt ONLY inside groove height (z = {fmt(clasp_z0)}..{fmt(clasp_z1)})
+    translate([{fmt(bx - 2.3)}, {fmt(pad_y0)}, {fmt(clasp_z0)}])
+      cube([4.6, {fmt(arm_y0 - pad_y0 + 0.3)}, {fmt(clasp_z1 - clasp_z0)}]);
   }}
   union() {{
-    // Two 4.2 x 2.2 mm top magnet pockets (6.0 mm center-to-center, alternating N/S polarity)
+    // Two 4.2 x 2.05 mm flush top magnet pockets (6.0 mm center-to-center, alternating N/S polarity)
     {scad_cyl(bx - mag_sep / 2.0, by, z_sled_top - mag_depth, mag_r, mag_depth + 0.5, fn=36)}
     {scad_cyl(bx + mag_sep / 2.0, by, z_sled_top - mag_depth, mag_r, mag_depth + 0.5, fn=36)}
     // Small 1.3 mm underside knockout holes (helpful if magnet polarity needs flipping)
     {scad_cyl(bx - mag_sep / 2.0, by, z_sled_bot - 0.5, 0.65, 2.0, fn=16)}
     {scad_cyl(bx + mag_sep / 2.0, by, z_sled_bot - 0.5, 0.65, 2.0, fn=16)}
-    // Belt clasp slot (1.50 mm wide for 1.40 mm GT2 belt, with 0.35 mm tooth grip ribs kept via 2 grooves)
-    translate([{fmt(bx - 2.8)}, {fmt(belt_y - 0.78)}, {fmt(clasp_z0 - 0.5)}])
-      cube([5.6, 1.56, {fmt(hw.BELT_H + 0.5)}]);
+    // Horizontal thread/tie slot through outer arm for optional mechanical stitch to belt backing
+    translate([{fmt(bx - 3.0)}, {fmt(arm_y0 + 0.35)}, {fmt((clasp_z0 + clasp_z1) / 2.0 - 0.6)}])
+      cube([6.0, 0.75, 1.2]);
   }}
 }}
 """
@@ -214,7 +217,7 @@ def _generate_car_scad() -> str:
     # Local car coordinates: X in [-6, +6] (nose at -6, tail at +6), Y in [-3, +3], Z in [0, 5.0]
     mag_sep = 6.0
     mag_r = 2.10                                    # 4.2 mm Ø pocket for 4x2 mm N35 magnets
-    mag_depth = 2.25                                # 2.25 mm deep from underside
+    mag_depth = 2.05                                # 2.05 mm flush underside pocket for max magnetic coupling!
 
     # 2D side silhouette (X, Z) extruded across main body width (5.4 mm)
     # Charming rounded vintage European coupe/sedan (hood -X, cabin center, sloped fastback +X)
@@ -428,30 +431,33 @@ difference() {{
 
 # Single source of truth for LED wire-routing rails & group-LED diffuser supports
 # (consumed by BOTH _generate_led_harness_scad() AND led_wiring_topology() for the Hardware graph!)
+# Rails sit at z=32.5..35.5 (below all 24 underside 5050 LED strips at z>=36.2 AND overlapping all 6 plinth ledges by >= 3.9 mm!)
 HARNESS_RAIL_W = 4.4
 HARNESS_RAILS: list[dict] = [
-    {"id": "west", "label": "West Rail", "axis": "y", "x": 7.0, "y": 7.0, "w": HARNESS_RAIL_W, "d": 66.0},
-    {"id": "south", "label": "South Rail", "axis": "x", "x": 7.0, "y": 7.0, "w": 136.0, "d": HARNESS_RAIL_W},
-    {"id": "east", "label": "East Rail", "axis": "y", "x": 138.6, "y": 7.0, "w": HARNESS_RAIL_W, "d": 66.0},
-    {"id": "north-w", "label": "North-W Rail", "axis": "x", "x": 7.0, "y": 68.6, "w": 45.0, "d": HARNESS_RAIL_W},
-    {"id": "north-e", "label": "North-E Rail", "axis": "x", "x": 77.5, "y": 68.6, "w": 65.5, "d": HARNESS_RAIL_W},
+    {"id": "west", "label": "West Rail", "axis": "y", "x": 4.6, "y": 4.6, "w": HARNESS_RAIL_W, "d": 70.8},
+    {"id": "south", "label": "South Rail", "axis": "x", "x": 4.6, "y": 4.6, "w": 140.8, "d": HARNESS_RAIL_W},
+    {"id": "east", "label": "East Rail", "axis": "y", "x": 141.0, "y": 4.6, "w": HARNESS_RAIL_W, "d": 70.8},
+    {"id": "north-w", "label": "North-W Rail", "axis": "x", "x": 4.6, "y": 71.0, "w": 47.4, "d": HARNESS_RAIL_W},
+    {"id": "north-e", "label": "North-E Rail", "axis": "x", "x": 77.5, "y": 71.0, "w": 67.9, "d": HARNESS_RAIL_W},
 ]
 
+# All 5 group-LED diffuser shelves sized >= 17.4 x 10.4 mm clear interior (fits real 16.7 x 10.0 mm cut WS2812B strip!)
 HARNESS_SUPPORTS: list[dict] = [
-    {"idx": 16, "id": "sup-b1w2", "label": "LED #16 Shelf (B1+W2)", "kind": "tray", "cx": 84.5, "cy": 67.6, "w": 13.0, "d": 6.4, "along_x": True},
-    {"idx": 21, "id": "sup-s5rf", "label": "LED #21 Shelf (S5+RF)", "kind": "tray", "cx": 138.0, "cy": 18.5, "w": 6.4, "d": 14.0, "along_x": False},
-    {"idx": 13, "id": "sup-n9e9", "label": "LED #13 Pedestal (N9+E9)", "kind": "pedestal", "cx": 67.8, "cy": 46.0, "w": 12.0, "d": 8.0, "along_x": True, "col_x": 70.0, "col_y": 44.0, "col_w": 3.5, "col_d": 4.0},
-    {"idx": 22, "id": "sup-apron-w", "label": "LED #22 Cradle (A1: P1-P3)", "kind": "cradle", "cx": 11.5, "cy": -10.5, "w": 12.0, "d": 10.5, "along_x": True},
-    {"idx": 23, "id": "sup-apron-e", "label": "LED #23 Cradle (A2/A3: P4-P8)", "kind": "cradle", "cx": 109.5, "cy": -13.8, "w": 22.0, "d": 6.2, "along_x": True},
+    {"idx": 16, "id": "sup-b1w2", "label": "LED #16 Shelf (B1+W2)", "kind": "tray", "cx": 86.5, "cy": 69.0, "w": 17.6, "d": 12.6, "along_x": True},
+    {"idx": 21, "id": "sup-s5rf", "label": "LED #21 Shelf (S5+RF)", "kind": "tray", "cx": 139.2, "cy": 18.5, "w": 12.6, "d": 17.6, "along_x": False},
+    {"idx": 13, "id": "sup-n9e9", "label": "LED #13 Pedestal (N9+E9)", "kind": "pedestal", "cx": 66.2, "cy": 40.2, "w": 17.6, "d": 12.6, "along_x": True, "col_x": 70.0, "col_y": 44.0, "col_w": 3.5, "col_d": 4.0},
+    {"idx": 22, "id": "sup-apron-w", "label": "LED #22 Cradle (A1: P1-P3)", "kind": "cradle", "cx": 11.0, "cy": -10.5, "w": 17.4, "d": 12.4, "along_x": True},
+    {"idx": 23, "id": "sup-apron-e", "label": "LED #23 Cradle (A2/A3: P4-P8)", "kind": "cradle", "cx": 109.5, "cy": -10.0, "w": 18.0, "d": 12.6, "along_x": True},
 ]
 
+# Exact match to plinth.py's 6 inner wall ledges (wall=2.0, proj=6.5 -> x=2.0..8.5, x=141.5..148.0, y=71.5..78.0)
 HARNESS_LEDGES: list[dict] = [
-    {"x": 4.0, "y": 14.0, "w": 4.8, "d": 8.0},
-    {"x": 4.0, "y": 54.0, "w": 4.8, "d": 8.0},
-    {"x": 141.2, "y": 14.0, "w": 4.8, "d": 8.0},
-    {"x": 141.2, "y": 54.0, "w": 4.8, "d": 8.0},
-    {"x": 20.0, "y": 71.2, "w": 8.0, "d": 4.8},
-    {"x": 104.0, "y": 71.2, "w": 8.0, "d": 4.8},
+    {"x": 2.0, "y": 14.0, "w": 6.5, "d": 8.0},
+    {"x": 2.0, "y": 54.0, "w": 6.5, "d": 8.0},
+    {"x": 141.5, "y": 14.0, "w": 6.5, "d": 8.0},
+    {"x": 141.5, "y": 54.0, "w": 6.5, "d": 8.0},
+    {"x": 32.0, "y": 71.5, "w": 8.0, "d": 6.5},
+    {"x": 104.0, "y": 71.5, "w": 8.0, "d": 6.5},
 ]
 
 
@@ -657,9 +663,9 @@ def _generate_led_harness_scad() -> str:
       3. Apron-West LED #22 (P1+P2+P3) floor-standing cradle (stands on apron floor z=3.2 mm).
       4. Apron-East LED #23 (P4+P5+P7+P8) floor-standing cradle (stands on apron floor z=3.2 mm).
     """
-    z_bot = 34.6          # Rests cleanly on the 6 plinth inner ledges (z=34.4, +0.20 mm clearance)
-    plate_t = 1.2         # 1.2 mm flat trough floor (z=34.6..35.8)
-    rail_h = 2.0          # 2.0 mm upright U-channel walls (z=35.8..37.8, clears 38.2 bosses by 0.4 mm!)
+    z_bot = 32.5          # Rests solidly on the 6 plinth inner ledges (z=32.3, +0.20 mm clearance, >= 3.9 mm overlap!)
+    plate_t = 1.2         # 1.2 mm flat trough floor (z=32.5..33.7)
+    rail_h = 1.8          # 1.8 mm upright U-channel walls (z=33.7..35.5, strictly below all underside 5050 LED strips at z>=36.2!)
     ch_w = 2.4            # 2.4 mm open-top wire channel width
     wall_t = 1.0          # 1.0 mm U-channel side walls (total rail width = 4.4 mm)
     rail_w = ch_w + 2.0 * wall_t  # 4.4 mm
@@ -721,16 +727,34 @@ def _generate_led_harness_scad() -> str:
             parts.append(scad_box(x0 + sw - lip_t, y0, z_shelf + shelf_t - 0.05, lip_t, sd, lip_h))
         return "union() {\n" + "\n".join(f"  {p}" for p in parts) + "\n}"
 
-    # 1. Main perimeter OPEN-TOP wire-routing frame (generated directly from HARNESS_RAILS & HARNESS_SUPPORTS)
-    perimeter_parts: list[str] = []
+    # 1. Main perimeter OPEN-TOP wire-routing frame (solid rail bodies minus continuous open-top wire channel -> zero corner dams!)
+    perimeter_solids: list[str] = []
+    channel_cuts: list[str] = []
     for r in HARNESS_RAILS:
+        perimeter_solids.append(scad_box(r["x"], r["y"], z_bot, r["w"], r["d"], plate_t + rail_h))
         if r["axis"] == "x":
-            perimeter_parts.append(_u_rail_x(r["x"], r["x"] + r["w"], r["y"]))
+            # Stop channel cut 1.0 mm short of outer end wall ONLY at dead ends (not at connected corners!)
+            cx0 = r["x"] + (wall_t if r["id"] in ("south", "north-w") else 0.0)
+            cx1 = r["x"] + r["w"] - (wall_t if r["id"] in ("south", "north-e") else 0.0)
+            channel_cuts.append(scad_box(cx0, r["y"] + wall_t, z_bot + plate_t, cx1 - cx0, ch_w, rail_h + 0.6))
         else:
-            perimeter_parts.append(_u_rail_y(r["x"], r["y"], r["y"] + r["d"]))
+            cy0 = r["y"] + wall_t
+            cy1 = r["y"] + r["d"] - wall_t
+            channel_cuts.append(scad_box(r["x"] + wall_t, cy0, z_bot + plate_t, ch_w, cy1 - cy0, rail_h + 0.6))
     for s in HARNESS_SUPPORTS:
         if s["kind"] == "tray":
-            perimeter_parts.append(_tray_shelf(s["cx"], s["cy"], s["w"], s["d"], along_x=s["along_x"]))
+            perimeter_solids.append(_tray_shelf(s["cx"], s["cy"], s["w"], s["d"], along_x=s["along_x"]))
+
+    perimeter_frame = (
+        "difference() {\n"
+        "    union() {\n"
+        + "\n".join(f"      {p}" for p in perimeter_solids)
+        + "\n    }\n"
+        "    union() {\n"
+        + "\n".join(f"      {c}" for c in channel_cuts)
+        + "\n    }\n"
+        "  }"
+    )
 
     # 2. Courtyard Group-LED #13 (N9+E9) Standing Pedestal (drops into plinth floor collar at x=70..73.5, y=44..48!)
     ped = next(s for s in HARNESS_SUPPORTS if s["kind"] == "pedestal")
@@ -739,9 +763,9 @@ def _generate_led_harness_scad() -> str:
         scad_box(ped["col_x"], ped["col_y"], 3.15, ped["col_w"], ped["col_d"], 29.35),
         scad_polyhedron(
             [
-                [ped["col_x"], ped["col_y"], 24.4], [ped["col_x"], ped["col_y"] + ped["col_d"], 24.4],
-                [ped["col_x"], ped["col_y"] + ped["col_d"], 32.4], [ped["col_x"], ped["col_y"], 32.4],
-                [px0 + 0.2, ped["col_y"], 32.4], [px0 + 0.2, ped["col_y"] + ped["col_d"], 32.4],
+                [ped["col_x"], ped["col_y"], 24.4], [ped["col_x"], py0 + ped["d"], 24.4],
+                [ped["col_x"], py0 + ped["d"], 32.4], [ped["col_x"], ped["col_y"], 32.4],
+                [px0 + 0.2, ped["col_y"], 32.4], [px0 + 0.2, py0 + ped["d"], 32.4],
             ],
             [[0, 1, 2, 3], [0, 3, 4], [1, 5, 2], [0, 4, 5, 1], [3, 2, 5, 4]],
         ),
@@ -763,9 +787,7 @@ def _generate_led_harness_scad() -> str:
         "",
         f"color([{col[0]:.3f}, {col[1]:.3f}, {col[2]:.3f}]) union() {{",
         "  // 1. Main perimeter open-top wire-routing frame + LED #16 (B1+W2) & LED #21 (S5+RF) shelves",
-        "  union() {",
-        *[f"    {p}" for p in perimeter_parts],
-        "  }",
+        f"  {perimeter_frame}",
         "  // 2. Courtyard LED #13 (N9+E9) floor-standing pedestal (locks into plinth floor collar)",
         f"  {courtyard_pedestal}",
         "  // 3. Apron-West LED #22 (P1+P2+P3) floor-standing cradle",

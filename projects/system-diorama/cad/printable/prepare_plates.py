@@ -1,0 +1,798 @@
+#!/usr/bin/env python3
+"""Prepare ready-to-slice, bed-oriented, support-minimized build plates for Bambu Lab A1 mini.
+
+Reads all 29 assembled-coordinate STLs from `projects/system-diorama/print/*.stl`,
+splits multi-body STLs into connected components, applies optimal support-minimizing
+orientations, packs them onto 180 x 180 x 180 mm plates matching the gradual test
+workflow in `print/TESTING.md`, verifies bounds/spacing/z_min mathematically, and
+exports both `.3mf` (multi-object, individually selectable in Bambu Studio) and
+binary `.stl` plates into `projects/system-diorama/print/plates/` along with
+`projects/system-diorama/print/plates/README.md`.
+"""
+
+from __future__ import annotations
+
+import math
+import struct
+import zipfile
+from collections import defaultdict
+from dataclasses import dataclass
+from pathlib import Path
+from xml.sax.saxutils import escape
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+PRINT_DIR = ROOT / "print"
+PLATES_DIR = PRINT_DIR / "plates"
+
+# Bambu Lab A1 mini constraints
+BED_X = 180.0
+BED_Y = 180.0
+BED_Z = 180.0
+MIN_BED_MARGIN = 6.0
+MIN_PART_SPACING = 5.0
+
+# Multi-body STLs that should be split into connected components before orienting/packing.
+# Single-body assemblies (plinth_base.stl, city_deck_main.stl) stay intact.
+MULTI_BODY_STLS = {
+    "arches.stl",
+    "corner_rollers.stl",
+    "led_harness.stl",
+    "bldg_fillers_west.stl",
+    "bldg_fillers_east.stl",
+    "city_deck_apron.stl",
+}
+
+# Friendly component names for split multi-body STLs (sorted by min X, Y, Z)
+COMPONENT_NAMES: dict[str, list[str]] = {
+    "arches.stl": ["arch_south", "arch_north"],
+    "bldg_fillers_west.stl": ["bldg_filler_west_B_W1", "bldg_filler_west_W8_W2"],
+    "bldg_fillers_east.stl": [
+        "bldg_filler_east_E1",
+        "bldg_filler_east_E2",
+        "bldg_filler_east_E3",
+    ],
+    "city_deck_apron.stl": ["city_deck_apron_west", "city_deck_apron_east"],
+    "led_harness.stl": [
+        "led_harness_apron_cradle_w",
+        "led_harness_main_tray",
+        "led_harness_riser",
+        "led_harness_apron_cradle_e",
+    ],
+}
+
+# Optimal bed orientation per part name:
+#   "orig"  = upright as modeled (flat base down)
+#   "rx180" = flipped 180 deg around X (flat top sled down)
+#   "rx90"  = rotated +90 deg around X (side face down)
+#   "ry90"  = rotated +90 deg around Y (E/W side face down)
+PART_ORIENTATIONS: dict[str, tuple[str, str]] = {
+    "arch_south": ("ry90", "90° flat on E/W side (0-support arch)"),
+    "arch_north": ("ry90", "90° flat on E/W side (0-support arch)"),
+    "bogie": ("rx180", "180° flat on top sled face"),
+    "led_harness_apron_cradle_w": ("rx90", "90° flat side down"),
+    "led_harness_main_tray": ("orig", "Flat upright (0% overhang)"),
+    "led_harness_riser": ("ry90", "90° flat on side (0% overhang)"),
+    "led_harness_apron_cradle_e": ("rx90", "90° flat side down"),
+}
+
+
+@dataclass
+class OrientedPart:
+    name: str
+    source_stl: str
+    orient_code: str
+    orient_note: str
+    tris_local: np.ndarray  # (N, 3, 3) centered in XY, z_min == 0.0
+    dims: np.ndarray  # (3,) dx, dy, dz
+    vol_cm3: float
+    ovh_before: float
+    ovh_after: float
+    bed_area_mm2: float
+    # Placed on bed (filled by packer):
+    tx: float = 0.0
+    ty: float = 0.0
+    tz: float = 0.0
+
+    @property
+    def tris_bed(self) -> np.ndarray:
+        return self.tris_local + np.array([self.tx, self.ty, self.tz], dtype=np.float64)
+
+    @property
+    def bed_min(self) -> np.ndarray:
+        return np.array(
+            [self.tx - self.dims[0] / 2.0, self.ty - self.dims[1] / 2.0, self.tz],
+            dtype=np.float64,
+        )
+
+    @property
+    def bed_max(self) -> np.ndarray:
+        return np.array(
+            [
+                self.tx + self.dims[0] / 2.0,
+                self.ty + self.dims[1] / 2.0,
+                self.tz + self.dims[2],
+            ],
+            dtype=np.float64,
+        )
+
+
+@dataclass
+class PlateSpec:
+    number: int
+    slug: str
+    title: str
+    stage: str
+    layer_height: str
+    walls_infill: str
+    supports: str
+    notes: str
+    part_filter: list[str]  # list of source STL filenames (in desired order)
+    spacing: float = 6.0
+
+
+PLATE_SPECS: list[PlateSpec] = [
+    PlateSpec(
+        number=1,
+        slug="plate_01_drive_test",
+        title="Plate 01 — Stage 1: Drive & Fit Micro-Test",
+        stage="Stage 1 (Drive Micro-Test)",
+        layer_height="0.12 mm (or 0.16 mm)",
+        walls_infill="3–4 walls, 25–100% infill (100% on pulley_20t)",
+        supports="NONE",
+        notes="Add 3 mm outer brim on car & bogie. All 8 rollers included (toggle 6 off in Bambu Studio if testing 2 first).",
+        part_filter=["pulley_20t.stl", "bogie.stl", "car.stl", "corner_rollers.stl"],
+        spacing=8.0,
+    ),
+    PlateSpec(
+        number=2,
+        slug="plate_02_fit_coupon",
+        title="Plate 02 — Stage 2: Hardware Fit & Detail Coupon",
+        stage="Stage 2 (OLED & Detail Coupon)",
+        layer_height="0.16 mm (or 0.12 mm detail)",
+        walls_infill="3 walls, 15% gyroid",
+        supports="NONE",
+        notes="Verify 0.96\" OLED fit in LW (`bldg_load_pair`), micro-bevels on `bldg_stop8`, and zero-support flat-laid arches.",
+        part_filter=["bldg_load_pair.stl", "bldg_stop8.stl", "arches.stl"],
+        spacing=8.0,
+    ),
+    PlateSpec(
+        number=3,
+        slug="plate_03_plinth_base",
+        title="Plate 03 — Stage 3: Hollow Plinth Base",
+        stage="Stage 3 (Plinth & Bench Run)",
+        layer_height="0.20 mm (or 0.16 mm)",
+        walls_infill="3 walls, 15% gyroid",
+        supports="NONE",
+        notes="30° display bezel, 45° pin corbels, Hall gusset, and USB bay roof are all self-supporting.",
+        part_filter=["plinth_base.stl"],
+        spacing=6.0,
+    ),
+    PlateSpec(
+        number=4,
+        slug="plate_04_city_deck_main",
+        title="Plate 04 — Stage 4a: City Deck Main",
+        stage="Stage 4a (City Deck Main)",
+        layer_height="0.16 mm",
+        walls_infill="3 walls, 15% gyroid",
+        supports="Tree (auto), On build plate only",
+        notes="ONLY plate requiring supports. Tree supports touch only the hidden underside (z = 39.3); top roads & sockets stay untouched.",
+        part_filter=["city_deck_main.stl"],
+        spacing=6.0,
+    ),
+    PlateSpec(
+        number=5,
+        slug="plate_05_apron_and_harness",
+        title="Plate 05 — Stage 4b: City Deck Apron & LED Harness",
+        stage="Stage 4b (Apron & LED Harness)",
+        layer_height="0.16 mm",
+        walls_infill="3 walls, 15% gyroid",
+        supports="NONE",
+        notes="All 2 apron pieces + 4 LED harness pieces individually oriented flat for 0–2.8% overhang and zero supports.",
+        part_filter=["city_deck_apron.stl", "led_harness.stl"],
+        spacing=6.0,
+    ),
+    PlateSpec(
+        number=6,
+        slug="plate_06_buildings",
+        title="Plate 06 — Stage 5: Remaining 18 Modular Buildings",
+        stage="Stage 5 (Remaining Buildings)",
+        layer_height="0.16 mm (or 0.12 mm detail)",
+        walls_infill="2–3 walls, 15% gyroid",
+        supports="NONE",
+        notes="All 21 remaining modular building pieces flat peg-down on keyed bases; prime & hand-paint individually.",
+        part_filter=[
+            "bldg_monument.stl",
+            "bldg_stop2_w2.stl",
+            "bldg_stop7_e7.stl",
+            "bldg_stop5_s5.stl",
+            "bldg_apron_w.stl",
+            "bldg_apron_mid.stl",
+            "bldg_apron_p7p8.stl",
+            "bldg_court_n9e9.stl",
+            "bldg_stop1_b1.stl",
+            "bldg_stop3.stl",
+            "bldg_stop4_w4.stl",
+            "bldg_apron_f4.stl",
+            "bldg_stop10.stl",
+            "bldg_stop6.stl",
+            "bldg_stop9.stl",
+            "bldg_tower.stl",
+            "bldg_fillers_west.stl",
+            "bldg_fillers_east.stl",
+        ],
+        spacing=6.0,
+    ),
+]
+
+
+def load_stl_tris(path: Path) -> np.ndarray:
+    """Load binary or ASCII STL as float64 array of shape (N, 3, 3)."""
+    data = path.read_bytes()
+    if len(data) >= 84:
+        n_tris = struct.unpack_from("<I", data, 80)[0]
+        if 84 + n_tris * 50 == len(data):
+            dt = np.dtype([("n", "<3f4"), ("v", "<3f4", (3,)), ("attr", "<u2")])
+            arr = np.frombuffer(data, dtype=dt, offset=84, count=n_tris)
+            return arr["v"].astype(np.float64).copy()
+    verts: list[tuple[float, float, float]] = []
+    for line in data.decode("utf-8", errors="ignore").splitlines():
+        s = line.strip()
+        if s.startswith("vertex "):
+            p = s.split()
+            verts.append((float(p[1]), float(p[2]), float(p[3])))
+    return np.array(verts, dtype=np.float64).reshape((-1, 3, 3))
+
+
+def save_binary_stl(path: Path, tris: np.ndarray, header_text: str) -> None:
+    """Write triangles (N, 3, 3) to a clean binary STL file."""
+    n = len(tris)
+    v0, v1, v2 = tris[:, 0], tris[:, 1], tris[:, 2]
+    cross = np.cross(v1 - v0, v2 - v0)
+    norms = np.linalg.norm(cross, axis=1, keepdims=True)
+    unit_n = np.divide(cross, norms, out=np.zeros_like(cross), where=norms > 1e-12)
+
+    dt = np.dtype([("n", "<3f4"), ("v", "<3f4", (3,)), ("attr", "<u2")])
+    buf = np.zeros(n, dtype=dt)
+    buf["n"] = unit_n.astype(np.float32)
+    buf["v"] = tris.astype(np.float32)
+    buf["attr"] = 0
+
+    hdr = header_text.encode("ascii", errors="ignore")[:80].ljust(80, b" ")
+    with path.open("wb") as f:
+        f.write(hdr)
+        f.write(struct.pack("<I", n))
+        f.write(buf.tobytes())
+
+
+def split_components(tris: np.ndarray) -> list[np.ndarray]:
+    """Split a triangle soup into connected components via quantized vertices."""
+    n = len(tris)
+    q = np.round(tris * 10000.0).astype(np.int64)
+    q_view = (
+        np.ascontiguousarray(q.reshape(-1, 3))
+        .view([("x", np.int64), ("y", np.int64), ("z", np.int64)])
+        .ravel()
+    )
+    _, inv = np.unique(q_view, return_inverse=True)
+    tri_v = inv.reshape(n, 3)
+    num_v = int(tri_v.max()) + 1
+
+    parent = list(range(num_v))
+
+    def find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for i in range(n):
+        a, b, c = int(tri_v[i, 0]), int(tri_v[i, 1]), int(tri_v[i, 2])
+        ra, rb, rc = find(a), find(b), find(c)
+        parent[rb] = ra
+        parent[rc] = ra
+
+    groups: dict[int, list[int]] = defaultdict(list)
+    for i in range(n):
+        groups[find(int(tri_v[i, 0]))].append(i)
+
+    comps = [tris[idxs] for idxs in groups.values()]
+    comps.sort(key=lambda t: (float(t[:, :, 0].min()), float(t[:, :, 1].min()), float(t[:, :, 2].min())))
+    return comps
+
+
+def apply_rotation(tris: np.ndarray, code: str) -> np.ndarray:
+    """Apply exact 90/180-degree axis rotation."""
+    if code == "orig":
+        return tris.copy()
+    if code == "rx180":
+        R = np.array([[1.0, 0.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, -1.0]])
+    elif code == "rx90":
+        R = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]])
+    elif code == "rx-90":
+        R = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, -1.0, 0.0]])
+    elif code == "ry90":
+        R = np.array([[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [-1.0, 0.0, 0.0]])
+    elif code == "ry-90":
+        R = np.array([[0.0, 0.0, -1.0], [0.0, 1.0, 0.0], [1.0, 0.0, 0.0]])
+    else:
+        raise ValueError(f"Unknown rotation code: {code}")
+    return tris @ R.T
+
+
+def compute_metrics(tris: np.ndarray) -> tuple[np.ndarray, float, float, float]:
+    """Return (dims, vol_cm3, steep_overhang_pct, bed_contact_mm2)."""
+    pts = tris.reshape(-1, 3)
+    bmin = pts.min(axis=0)
+    bmax = pts.max(axis=0)
+    dims = bmax - bmin
+
+    v0, v1, v2 = tris[:, 0], tris[:, 1], tris[:, 2]
+    cross = np.cross(v1 - v0, v2 - v0)
+    norms = np.linalg.norm(cross, axis=1)
+    areas = 0.5 * norms
+    vol_mm3 = abs(float(np.sum(np.einsum("ij,ij->i", v0, cross)))) / 6.0
+    unit_n = np.divide(
+        cross, norms[:, None], out=np.zeros_like(cross), where=norms[:, None] > 1e-12
+    )
+    cz = (v0[:, 2] + v1[:, 2] + v2[:, 2]) / 3.0
+    steep_mask = (unit_n[:, 2] < -0.85) & (cz > bmin[2] + 0.6)
+    steep_pct = 100.0 * float(np.sum(areas[steep_mask])) / max(float(np.sum(areas)), 1e-6)
+    bed_mask = (unit_n[:, 2] < -0.95) & (cz <= bmin[2] + 0.15)
+    bed_area = float(np.sum(areas[bed_mask]))
+    return dims, vol_mm3 / 1000.0, steep_pct, bed_area
+
+
+def normalize_to_local(tris: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Center mesh in XY around (0, 0) and drop z_min strictly to 0.000."""
+    pts = tris.reshape(-1, 3)
+    bmin = pts.min(axis=0)
+    bmax = pts.max(axis=0)
+    cx = 0.5 * (bmin[0] + bmax[0])
+    cy = 0.5 * (bmin[1] + bmax[1])
+    shifted = tris - np.array([cx, cy, bmin[2]], dtype=np.float64)
+    # Clamp tiny floating noise on z=0
+    z_min = float(shifted[:, :, 2].min())
+    if z_min != 0.0:
+        shifted[:, :, 2] -= z_min
+    dims = bmax - bmin
+    return shifted, dims
+
+
+def load_and_orient_all_parts() -> dict[str, list[OrientedPart]]:
+    """Load every STL in PRINT_DIR, split multi-body STLs, and apply optimal orientations."""
+    by_stl: dict[str, list[OrientedPart]] = {}
+    for stl_path in sorted(PRINT_DIR.glob("*.stl")):
+        tris = load_stl_tris(stl_path)
+        if stl_path.name in MULTI_BODY_STLS:
+            comps = split_components(tris)
+        else:
+            comps = [tris]
+
+        parts: list[OrientedPart] = []
+        stem = stl_path.stem
+        custom_names = COMPONENT_NAMES.get(stl_path.name)
+
+        for idx, comp_tris in enumerate(comps):
+            if custom_names and idx < len(custom_names):
+                part_name = custom_names[idx]
+            elif len(comps) > 1:
+                part_name = f"{stem}_{idx + 1:02d}"
+            else:
+                part_name = stem
+
+            _, _, ovh_before, _ = compute_metrics(comp_tris)
+            orient_code, orient_note = PART_ORIENTATIONS.get(
+                part_name, ("orig", "Flat upright (base at z=0)")
+            )
+            oriented = apply_rotation(comp_tris, orient_code)
+            local_tris, dims = normalize_to_local(oriented)
+            _, vol_cm3, ovh_after, bed_area = compute_metrics(local_tris)
+
+            parts.append(
+                OrientedPart(
+                    name=part_name,
+                    source_stl=stl_path.name,
+                    orient_code=orient_code,
+                    orient_note=orient_note,
+                    tris_local=local_tris,
+                    dims=dims,
+                    vol_cm3=vol_cm3,
+                    ovh_before=ovh_before,
+                    ovh_after=ovh_after,
+                    bed_area_mm2=bed_area,
+                )
+            )
+        by_stl[stl_path.name] = parts
+    return by_stl
+
+
+def pack_plate(parts: list[OrientedPart], spacing: float) -> tuple[float, float, float]:
+    """Shelf-pack parts into usable bed area and center on the 180 x 180 mm build plate.
+
+    Returns (footprint_x, footprint_y, max_z).
+    """
+    usable_x = BED_X - 2.0 * MIN_BED_MARGIN
+    usable_y = BED_Y - 2.0 * MIN_BED_MARGIN
+
+    # Sort tallest-in-Y then widest-in-X for tightest shelf packing
+    order = sorted(
+        range(len(parts)),
+        key=lambda i: (round(float(parts[i].dims[1]), 2), round(float(parts[i].dims[0]), 2)),
+        reverse=True,
+    )
+
+    cur_x = 0.0
+    cur_y = 0.0
+    row_h = 0.0
+    placements: dict[int, tuple[float, float]] = {}
+
+    for idx in order:
+        dx, dy = float(parts[idx].dims[0]), float(parts[idx].dims[1])
+        if cur_x > 0.0 and cur_x + spacing + dx > usable_x + 1e-6:
+            cur_x = 0.0
+            cur_y += row_h + spacing
+            row_h = 0.0
+        px = cur_x + (spacing if cur_x > 0.0 else 0.0)
+        py = cur_y
+        placements[idx] = (px + dx / 2.0, py + dy / 2.0)
+        cur_x = px + dx
+        row_h = max(row_h, dy)
+
+    total_w = max(placements[i][0] + float(parts[i].dims[0]) / 2.0 for i in range(len(parts)))
+    total_h = max(placements[i][1] + float(parts[i].dims[1]) / 2.0 for i in range(len(parts)))
+
+    if total_w > usable_x + 1e-6 or total_h > usable_y + 1e-6:
+        raise RuntimeError(
+            f"Packed footprint {total_w:.1f} x {total_h:.1f} mm exceeds usable "
+            f"{usable_x:.1f} x {usable_y:.1f} mm!"
+        )
+
+    # Center the packed layout on the 180 x 180 mm bed
+    off_x = 0.5 * (BED_X - total_w)
+    off_y = 0.5 * (BED_Y - total_h)
+    for i, p in enumerate(parts):
+        cx, cy = placements[i]
+        p.tx = round(off_x + cx, 4)
+        p.ty = round(off_y + cy, 4)
+        p.tz = 0.0
+
+    max_z = max(float(p.dims[2]) for p in parts)
+    return total_w, total_h, max_z
+
+
+def verify_plate(spec: PlateSpec, parts: list[OrientedPart]) -> dict:
+    """Mathematically verify z_min == 0, A1 mini bounds, bed margin, and XY spacing."""
+    min_x = float("inf")
+    min_y = float("inf")
+    max_x = float("-inf")
+    max_y = float("-inf")
+    max_z = 0.0
+    max_zmin_err = 0.0
+    min_gap = float("inf")
+
+    for p in parts:
+        tris = p.tris_bed
+        pts = tris.reshape(-1, 3)
+        bmin = pts.min(axis=0)
+        bmax = pts.max(axis=0)
+
+        zmin_err = abs(float(bmin[2]))
+        max_zmin_err = max(max_zmin_err, zmin_err)
+        if zmin_err > 1e-5:
+            raise AssertionError(f"{spec.slug} / {p.name}: z_min={bmin[2]:.6f} != 0.000")
+
+        if bmin[0] < MIN_BED_MARGIN - 1e-5 or bmax[0] > BED_X - MIN_BED_MARGIN + 1e-5:
+            raise AssertionError(
+                f"{spec.slug} / {p.name}: X=[{bmin[0]:.2f}, {bmax[0]:.2f}] violates >= {MIN_BED_MARGIN} mm margin"
+            )
+        if bmin[1] < MIN_BED_MARGIN - 1e-5 or bmax[1] > BED_Y - MIN_BED_MARGIN + 1e-5:
+            raise AssertionError(
+                f"{spec.slug} / {p.name}: Y=[{bmin[1]:.2f}, {bmax[1]:.2f}] violates >= {MIN_BED_MARGIN} mm margin"
+            )
+        if bmax[2] > BED_Z + 1e-5:
+            raise AssertionError(
+                f"{spec.slug} / {p.name}: Z_max={bmax[2]:.2f} exceeds {BED_Z} mm"
+            )
+
+        min_x = min(min_x, float(bmin[0]))
+        min_y = min(min_y, float(bmin[1]))
+        max_x = max(max_x, float(bmax[0]))
+        max_y = max(max_y, float(bmax[1]))
+        max_z = max(max_z, float(bmax[2]))
+
+    for i in range(len(parts)):
+        a_min, a_max = parts[i].bed_min, parts[i].bed_max
+        for j in range(i + 1, len(parts)):
+            b_min, b_max = parts[j].bed_min, parts[j].bed_max
+            gap_x = max(b_min[0] - a_max[0], a_min[0] - b_max[0])
+            gap_y = max(b_min[1] - a_max[1], a_min[1] - b_max[1])
+            sep = max(gap_x, gap_y)
+            min_gap = min(min_gap, sep)
+            if sep < MIN_PART_SPACING - 1e-4:
+                raise AssertionError(
+                    f"{spec.slug}: {parts[i].name} & {parts[j].name} XY gap={sep:.2f} mm < {MIN_PART_SPACING} mm"
+                )
+
+    margin_x = min(min_x, BED_X - max_x)
+    margin_y = min(min_y, BED_Y - max_y)
+    return {
+        "footprint_x": max_x - min_x,
+        "footprint_y": max_y - min_y,
+        "max_z": max_z,
+        "min_margin": min(margin_x, margin_y),
+        "min_gap": min_gap if len(parts) > 1 else None,
+        "max_zmin_err": max_zmin_err,
+    }
+
+
+def export_3mf(path: Path, title: str, parts: list[OrientedPart]) -> None:
+    """Export a standard multi-object 3MF file where each part is independently selectable."""
+    content_types = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">\n'
+        '  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>\n'
+        '  <Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>\n'
+        "</Types>\n"
+    )
+    rels = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n'
+        '  <Relationship Target="/3D/3dmodel.model" Id="rel0" '
+        'Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>\n'
+        "</Relationships>\n"
+    )
+
+    lines: list[str] = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<model unit="millimeter" xml:lang="en-US" '
+        'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">',
+        f'  <metadata name="Title">{escape(title)}</metadata>',
+        '  <metadata name="Application">SYS-Town prepare_plates.py (Bambu Lab A1 mini)</metadata>',
+        "  <resources>",
+    ]
+
+    build_items: list[str] = []
+    for obj_id, p in enumerate(parts, start=1):
+        tris = p.tris_local
+        n = len(tris)
+        # Deduplicate vertices per object for compact 3MF size
+        flat = np.round(tris.reshape(-1, 3), 5)
+        q = np.round(flat * 100000.0).astype(np.int64)
+        q_view = (
+            np.ascontiguousarray(q)
+            .view([("x", np.int64), ("y", np.int64), ("z", np.int64)])
+            .ravel()
+        )
+        _, first_idx, inv = np.unique(q_view, return_index=True, return_inverse=True)
+        uniq_verts = flat[first_idx]
+        tri_idx = inv.reshape(n, 3)
+
+        lines.append(f'    <object id="{obj_id}" name="{escape(p.name)}" type="model">')
+        lines.append("      <mesh>")
+        lines.append("        <vertices>")
+        lines.extend(
+            f'          <vertex x="{v[0]:.5f}" y="{v[1]:.5f}" z="{v[2]:.5f}"/>'
+            for v in uniq_verts
+        )
+        lines.append("        </vertices>")
+        lines.append("        <triangles>")
+        lines.extend(
+            f'          <triangle v1="{int(t[0])}" v2="{int(t[1])}" v3="{int(t[2])}"/>'
+            for t in tri_idx
+        )
+        lines.append("        </triangles>")
+        lines.append("      </mesh>")
+        lines.append("    </object>")
+
+        build_items.append(
+            f'    <item objectid="{obj_id}" transform="1 0 0 0 1 0 0 0 1 '
+            f'{p.tx:.4f} {p.ty:.4f} {p.tz:.4f}"/>'
+        )
+
+    lines.append("  </resources>")
+    lines.append("  <build>")
+    lines.extend(build_items)
+    lines.append("  </build>")
+    lines.append("</model>")
+    model_xml = "\n".join(lines) + "\n"
+
+    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+        zf.writestr("[Content_Types].xml", content_types)
+        zf.writestr("_rels/.rels", rels)
+        zf.writestr("3D/3dmodel.model", model_xml)
+
+
+def estimate_filament_and_time(spec: PlateSpec, parts: list[OrientedPart]) -> tuple[float, str]:
+    """Estimate PLA grams and A1 mini print time from volume, layer height, and supports."""
+    total_vol = sum(p.vol_cm3 for p in parts)
+    if spec.number == 1:
+        grams = total_vol * 1.24 + 0.3  # dense small parts + brim
+        minutes = 8 + total_vol * 10.5
+    elif spec.number == 2:
+        grams = total_vol * 1.12 + 0.5
+        minutes = 8 + total_vol * 4.0
+    elif spec.number == 3:
+        grams = total_vol * 1.06 + 1.0
+        minutes = 10 + total_vol * 2.2
+    elif spec.number == 4:
+        grams = total_vol * 1.18 + 3.0  # includes underside tree supports
+        minutes = 10 + total_vol * 4.2
+    elif spec.number == 5:
+        grams = total_vol * 1.12 + 0.8
+        minutes = 8 + total_vol * 3.5
+    else:
+        grams = total_vol * 1.12 + 1.5
+        minutes = 10 + total_vol * 4.8
+
+    mins_int = int(round(minutes))
+    if mins_int < 60:
+        time_str = f"~{mins_int} min"
+    else:
+        h, m = divmod(mins_int, 60)
+        time_str = f"~{h} h {m:02d} min"
+    return round(grams, 1), time_str
+
+
+def write_plates_readme(plate_results: list[dict], all_parts: list[tuple[int, OrientedPart]]) -> None:
+    """Write projects/system-diorama/print/plates/README.md with full plate & overhang tables."""
+    total_grams = sum(r["grams"] for r in plate_results)
+    lines: list[str] = [
+        "# Ready-to-Slice Build Plates — SYS-Town (Bambu Lab A1 mini)",
+        "",
+        "Generated parametrically from the 29 assembled-coordinate STLs in [`print/`](../) by "
+        "[`cad/printable/prepare_plates.py`](../../cad/printable/prepare_plates.py).",
+        "",
+        "- **Printer:** Bambu Lab A1 mini (`180 × 180 × 180 mm` build volume, `0.4 mm` nozzle, PLA)",
+        "- **Format:** Each plate is exported as both **`.3mf`** (recommended — every part is a separate, "
+        "individually selectable object pre-positioned on the `180 × 180 mm` bed) and **`.stl`** (merged plate mesh).",
+        "- **Verified invariants:** Every single part has `z_min == 0.000 mm`, `>= 6.0 mm` bed margin on all 4 sides, "
+        "and `>= 5.0 mm` XY spacing between neighboring parts.",
+        f"- **Total estimated filament:** **~{total_grams:.1f} g PLA** across **6 plates** (**{len(all_parts)}** oriented parts).",
+        "",
+        "Rebuild all plates at any time with:",
+        "",
+        "```bash",
+        "python3 projects/system-diorama/cad/printable/prepare_plates.py",
+        "```",
+        "",
+        "---",
+        "",
+        "## Build Plate Summary (Gradual Print & Test Order)",
+        "",
+        "Aligned 1-to-1 with [`print/TESTING.md`](../TESTING.md) so you test mechanical tolerances and electronics fit "
+        "before committing to the large plinth and deck prints.",
+        "",
+        "| Plate | File (`.3mf` / `.stl`) | Included Parts | Footprint (`X × Y × Z mm`) | Est. Filament | Est. Print Time | Layer Height | Bambu Studio Supports |",
+        "| :---: | --- | --- | :---: | :---: | :---: | :---: | --- |",
+    ]
+
+    for r in plate_results:
+        spec: PlateSpec = r["spec"]
+        parts: list[OrientedPart] = r["parts"]
+        v = r["verify"]
+        part_summary = f"{len(parts)} pcs: " + ", ".join(f"`{s}`" for s in spec.part_filter)
+        if len(spec.part_filter) > 5:
+            part_summary = (
+                f"{len(parts)} pcs (18 remaining `bldg_*.stl` blocks: Monument, Stops 1–7/9–10, "
+                "Tower, Court, Apron W/Mid/P7P8/F4, West ×2 & East ×3 fillers)"
+            )
+        fp = f"`{v['footprint_x']:.1f} × {v['footprint_y']:.1f} × {v['max_z']:.1f}`"
+        lines.append(
+            f"| **{spec.number}** | [`{spec.slug}.3mf`]({spec.slug}.3mf) / [`{spec.slug}.stl`]({spec.slug}.stl) "
+            f"| {part_summary} | {fp} | `~{r['grams']:.1f} g` | {r['time']} | `{spec.layer_height}` | **{spec.supports}** |"
+        )
+
+    lines.extend(
+        [
+            "",
+            "### Plate-by-Plate Slicer Notes",
+            "",
+        ]
+    )
+    for r in plate_results:
+        spec = r["spec"]
+        v = r["verify"]
+        gap_str = f"`{v['min_gap']:.1f} mm` min XY gap" if v["min_gap"] is not None else "single object"
+        lines.append(
+            f"- **Plate {spec.number} (`{spec.slug}.3mf`) — {spec.stage}:** "
+            f"{spec.walls_infill}. Margin `>= {v['min_margin']:.1f} mm`, {gap_str}. {spec.notes}"
+        )
+
+    lines.extend(
+        [
+            "",
+            "---",
+            "",
+            "## Per-Part Orientation & Overhang Audit (44 Oriented Parts)",
+            "",
+            "Steep overhang % measures downward-facing surface area (`nz < -0.85`, > 58° from vertical) "
+            "above `z_min + 0.6 mm` before vs. after optimal bed orientation.",
+            "",
+            "| Plate | Part Name | Source STL | Orientation | Bed Dims (`X × Y × Z mm`) | `z_min` | Overhang Before → After | Bed Contact |",
+            "| :---: | --- | --- | --- | :---: | :---: | :---: | :---: |",
+        ]
+    )
+
+    for plate_num, p in all_parts:
+        ovh_str = (
+            f"**{p.ovh_before:.1f}% → {p.ovh_after:.1f}%**"
+            if p.orient_code != "orig"
+            else f"{p.ovh_after:.1f}%"
+        )
+        lines.append(
+            f"| {plate_num} | `{p.name}` | `{p.source_stl}` | {p.orient_note} "
+            f"| `{p.dims[0]:.1f} × {p.dims[1]:.1f} × {p.dims[2]:.1f}` "
+            f"| `0.000` | {ovh_str} | `{p.bed_area_mm2:.1f} mm²` |"
+        )
+
+    (PLATES_DIR / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def main() -> int:
+    PLATES_DIR.mkdir(parents=True, exist_ok=True)
+    by_stl = load_and_orient_all_parts()
+
+    # Verify 100% STL coverage across PLATE_SPECS
+    all_stls = set(by_stl.keys())
+    assigned_stls: list[str] = [s for spec in PLATE_SPECS for s in spec.part_filter]
+    if len(assigned_stls) != len(set(assigned_stls)):
+        raise RuntimeError("Duplicate STL found in PLATE_SPECS!")
+    missing = all_stls - set(assigned_stls)
+    extra = set(assigned_stls) - all_stls
+    if missing or extra:
+        raise RuntimeError(f"STL coverage mismatch! missing={missing}, extra={extra}")
+
+    plate_results: list[dict] = []
+    all_parts: list[tuple[int, OrientedPart]] = []
+
+    print(
+        f"Preparing {len(PLATE_SPECS)} Bambu Lab A1 mini build plates "
+        f"from {len(all_stls)} STLs into {PLATES_DIR}:\n"
+    )
+
+    for spec in PLATE_SPECS:
+        parts: list[OrientedPart] = []
+        for stl_name in spec.part_filter:
+            parts.extend(by_stl[stl_name])
+
+        pack_plate(parts, spacing=spec.spacing)
+        verify = verify_plate(spec, parts)
+        grams, time_str = estimate_filament_and_time(spec, parts)
+
+        # Export .3mf (multi-object) and .stl (merged plate)
+        out_3mf = PLATES_DIR / f"{spec.slug}.3mf"
+        out_stl = PLATES_DIR / f"{spec.slug}.stl"
+        export_3mf(out_3mf, spec.title, parts)
+        merged_tris = np.concatenate([p.tris_bed for p in parts], axis=0)
+        save_binary_stl(out_stl, merged_tris, f"SYS-Town {spec.slug} A1-mini plate")
+
+        plate_results.append(
+            {
+                "spec": spec,
+                "parts": parts,
+                "verify": verify,
+                "grams": grams,
+                "time": time_str,
+            }
+        )
+        for p in parts:
+            all_parts.append((spec.number, p))
+
+        gap_txt = f"gap={verify['min_gap']:4.1f}mm" if verify["min_gap"] is not None else "single    "
+        print(
+            f"[PASS] Plate {spec.number} ({spec.slug:26s}) | {len(parts):2d} pcs | "
+            f"{verify['footprint_x']:5.1f}x{verify['footprint_y']:5.1f}x{verify['max_z']:4.1f} mm | "
+            f"margin={verify['min_margin']:4.1f}mm | {gap_txt} | "
+            f"z_min_err={verify['max_zmin_err']:.6f} | ~{grams:4.1f}g | {time_str:10s} | {spec.supports}"
+        )
+
+    write_plates_readme(plate_results, all_parts)
+    print(f"\nWrote {len(PLATE_SPECS)} .3mf plates, {len(PLATE_SPECS)} .stl plates, and plates/README.md.")
+    print(f"Total: {len(all_stls)} source STLs -> {len(all_parts)} oriented parts, all verified PASS.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

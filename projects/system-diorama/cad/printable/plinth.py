@@ -178,10 +178,10 @@ def _display_bezel_solid_and_cuts(pose: dict) -> tuple[str, str]:
     ]
     trace_2d = "\n".join(_trace_2d_segments(t, width=0.70, pad_r=0.85) for t in bezel_traces)
 
-    # Rear PCB recess pocket intersected with z >= 2.0 so the bottom desk floor stays solid!
+    # Rear-insert PCB recess pocket (keeps top bezel cap 100% solid & seamless; 51x35 mm PCB slides in from inside plinth!)
     rear_bay_cut = f"""
     intersection() {{
-      {scad_box(x - 2.0, y0 - 8.0, 2.0, w + 4.0, 30.0, 36.0)}
+      {scad_box(x - 2.0, y0 - 8.0, 2.0, w + 4.0, 30.0, 34.8)}
       translate([{fmt(x)}, {fmt(y0)}, {fmt(z0)}])
         rotate([-{fmt(tilt_deg)}, 0, 0])
           translate([{fmt(pcb_x)}, -{fmt(t_frame - 1.8)}, {fmt(pcb_z)}])
@@ -297,8 +297,8 @@ def generate_plinth_scad() -> str:
         # Front wall recessed slide-in slots for city_lid apron back-tie plates (y=0..1.8, z=14.8..39.3)
         scad_box(2.0, -0.2, apron_rim_z, 19.5, 2.0, rim_z - apron_rim_z + 1.0),
         scad_box(77.5, -0.2, apron_rim_z, terrace_x - 77.5, 2.0, rim_z - apron_rim_z + 1.0),
-        # Front display header pass-through slot (x=24..75, z=8..34)
-        scad_box(hw.FRONT_SLOT_X0, -1.0, hw.FRONT_SLOT_Z0, hw.FRONT_SLOT_X1 - hw.FRONT_SLOT_X0, 5.0, hw.FRONT_SLOT_Z1 - hw.FRONT_SLOT_Z0),
+        # Front display PCB & 8-pin header pass-through slot (52.0 mm wide x 34.5 mm tall -> zero collision!)
+        scad_box(hw.FRONT_SLOT_X0 - 0.5, -1.0, 3.0, (hw.FRONT_SLOT_X1 - hw.FRONT_SLOT_X0) + 1.0, 5.0, 34.5),
     ]
 
     # Tilted front 2.0" display bezel added to shell, cut by bezel window & PCB pocket
@@ -351,8 +351,8 @@ def generate_plinth_scad() -> str:
         [usb_bay_x1, py, pz] for py, pz in bay_cut_pts
     ]
     post_cuts.append(scad_polyhedron(bverts, afaces))
-    # Micro-USB port opening through inner alcove wall (y=68.5..71.5, centered on ESP32 jack x=19, z=11.2)
-    post_cuts.append(scad_box(12.5, usb_bay_y0 - 2.5, 8.0, 13.0, 3.5, 8.0))
+    # Micro-USB port opening through inner alcove wall (aligned for pins-up ESP32 jack at z=5.6..11.6)
+    post_cuts.append(scad_box(12.5, usb_bay_y0 - 2.5, 4.2, 13.0, 3.5, 8.5))
     # Smooth bottom desk-level cable-exit slot (x=15.5..22.5, y=71..82, z=-0.5..8.5)
     post_cuts.append(scad_box(15.5, usb_bay_y0, -0.5, 7.0, pd - usb_bay_y0 + 2.0, 9.0))
 
@@ -361,19 +361,19 @@ def generate_plinth_scad() -> str:
     # ------------------------------------------------------------------
     tol = 0.30
 
-    # 1) ESP32 DevKit V1 cradle (x=5..33, y=14..69, raised center rails + 4 gentle FR4 edge-grip ribs)
-    internals.append(scad_box(esp_x + 5.5, esp_y0 + 1.0, floor_h - 0.1, 3.0, esp_d - 2.0, 6.2))
-    internals.append(scad_box(esp_x + esp_w - 8.5, esp_y0 + 1.0, floor_h - 0.1, 3.0, esp_d - 2.0, 6.2))
-    internals.append(scad_box(esp_x - tol - 1.5, esp_y0 + 4.0, floor_h - 0.1, 1.5, 14.0, 9.5))
-    internals.append(scad_box(esp_x - tol - 1.5, esp_y0 + 36.0, floor_h - 0.1, 1.5, 14.0, 9.5))
-    internals.append(scad_box(esp_x + 4.0, esp_y0 - tol - 1.6, floor_h - 0.1, 20.0, 1.6, 9.5))
+    # 1) ESP32 DevKit V1 cradle — PINS-UP mount (x=5..33, y=14..69; 3.6 mm RF-shield recess below PCB, 25+ mm above for female DuPonts!)
+    internals.append(scad_box(esp_x + 0.2, esp_y0 + 1.0, floor_h - 0.1, 2.2, esp_d - 2.0, 3.7))
+    internals.append(scad_box(esp_x + esp_w - 2.4, esp_y0 + 1.0, floor_h - 0.1, 2.2, esp_d - 2.0, 3.7))
+    internals.append(scad_box(esp_x - tol - 1.5, esp_y0 + 4.0, floor_h - 0.1, 1.5, 14.0, 7.2))
+    internals.append(scad_box(esp_x - tol - 1.5, esp_y0 + 36.0, floor_h - 0.1, 1.5, 14.0, 7.2))
+    internals.append(scad_box(esp_x + 4.0, esp_y0 - tol - 1.6, floor_h - 0.1, 20.0, 1.6, 7.2))
     # Shared divider wall between ESP32 (x=33) and ULN2003 (x=36)
-    internals.append(scad_box(esp_x + esp_w + tol, esp_y0 + 4.0, floor_h - 0.1, 2.4, 14.0, 9.5))
+    internals.append(scad_box(esp_x + esp_w + tol, esp_y0 + 4.0, floor_h - 0.1, 2.4, 14.0, 7.2))
     internals.append(scad_box(esp_x + esp_w + tol, hw.ULN_Y + 3.0, floor_h - 0.1, 2.4, 28.0, 8.5))
     # 0.25 mm PCB-edge friction grip ribs (stops ESP32 from rattling upside down; 0.05 mm clearance to PCB)
     for ry_e in (esp_y0 + 10.5, esp_y0 + 42.5):
-        internals.append(scad_box(esp_x - tol - 0.1, ry_e, floor_h + 5.5, 0.35, 1.4, 4.0))
-        internals.append(scad_box(esp_x + esp_w + 0.05, ry_e, floor_h + 5.5, 0.35, 1.4, 4.0))
+        internals.append(scad_box(esp_x - tol - 0.1, ry_e, floor_h + 3.0, 0.35, 1.4, 4.0))
+        internals.append(scad_box(esp_x + esp_w + 0.05, ry_e, floor_h + 3.0, 0.35, 1.4, 4.0))
 
     # 2) ULN2003 driver cradle (x=36..68, y=38..72.6; standoffs stop cleanly at z=3.55 below mod_z=3.6) + edge-grip ribs
     ux, uy, uw, ud = hw.ULN_X, hw.ULN_Y, hw.ULN_W, hw.ULN_D
@@ -430,13 +430,12 @@ def generate_plinth_scad() -> str:
     # Back-left pair (pillar at x=72.0 clear of ULN x<=68 & motor x>=77; corbel starts above ULN top z=13.6!)
     internals.append(_corbel_pin_assembly(guides[6:8], (72.0, 51.5), floor_h, z_roller_deck, z_pin_top, min_corbel_z=15.0))
 
-    # 6) Hall KY-003 Bracket behind Stop 1 (PCB at x=55.5..74.5, y=60.5..75.5, z=34.0..35.6)
+    # 6) Hall KY-003 Bracket behind Stop 1 (lowered to z=31.2 -> PCB z=31.5..33.1, 1.8 mm below bogie sled z>=34.9!)
     stop1 = next(s for s in L.data["stop"] if s["id"] == 1)
     hx0 = stop1["cx"] - hw.HALL_W / 2.0
     hy0 = stop1["cy"] + 2.0
     hw_w, hw_d = hw.HALL_W, hw.HALL_D
-    hz0 = hw.HALL_Z0                         # 32.0 (PCB bottom at 34.0 -> shelf top at 33.7 gives 0.3 mm gap!)
-    hall_shelf_z = hz0 + 1.7                 # 33.7 mm (cleanly below PCB bottom 34.0)
+    hall_shelf_z = 31.2                      # PCB bottom sits at z=31.5, top at 33.1 (clears bogie sled z>=34.9!)
     hall_gusset_yz = [
         (hy0 + 0.5, hall_shelf_z - 1.8),
         (pd - wall + 0.2, hall_shelf_z - 1.8 - 15.0),
@@ -447,12 +446,9 @@ def generate_plinth_scad() -> str:
         [hx0 + hw_w + 1.8, py, pz] for py, pz in hall_gusset_yz
     ]
     internals.append(scad_polyhedron(hverts, afaces))
-    # Side clip rails strictly outside PCB X bounds (0.30 mm clearance per side)
-    internals.append(scad_box(hx0 - tol - 1.5, hy0 + 0.5, hall_shelf_z - 0.1, 1.5, hw_d - 0.5, 3.0))
-    internals.append(scad_box(hx0 + hw_w + tol, hy0 + 0.5, hall_shelf_z - 0.1, 1.5, hw_d - 0.5, 3.0))
-    # Front stop tabs strictly IN FRONT of PCB front edge (y = 58.6..60.2 -> 0.30 mm clear of y=60.5!)
-    internals.append(scad_box(hx0 - tol - 1.5, hy0 - 1.9, hall_shelf_z - 1.8, 6.5, 1.6, 4.7))
-    internals.append(scad_box(stop1["cx"] + 3.0, hy0 - 1.9, hall_shelf_z - 1.8, 6.5, 1.6, 4.7))
+    # Side clip rails strictly outside PCB X bounds (0.30 mm clearance/side, top at z=33.3 strictly below bogie!)
+    internals.append(scad_box(hx0 - tol - 1.5, hy0 + 0.5, hall_shelf_z - 0.1, 1.5, hw_d - 0.5, 2.2))
+    internals.append(scad_box(hx0 + hw_w + tol, hy0 + 0.5, hall_shelf_z - 0.1, 1.5, hw_d - 0.5, 2.2))
     post_cuts.append(scad_box(hx0 + 4.5, hy0 + hw_d - 3.5, hall_shelf_z - 5.0, 10.0, 4.5, 6.0))
 
     # 7) 6x Real 45-deg Beveled Lid Snap-Click Nubs (0.45 mm proud -> engages 0.20 mm into city_deck skirt pockets!)
@@ -486,9 +482,9 @@ def generate_plinth_scad() -> str:
     internals.append(_lid_nub_y(pd - wall, -1.0, 100.0, 106.0))
     internals.append(_lid_nub_y(3.8, 1.0, 92.0, 98.0))
 
-    # 8) 6x 45-deg Self-Supporting Inner Wall Ledges (z_top=34.4) for Drop-In Open-Top LED Wire Harness (zero supports, zero glue!)
+    # 8) 6x 45-deg Self-Supporting Inner Wall Ledges (z_top=32.3, proj=6.5 -> >= 2.5 mm overlap under harness rails!)
     def _harness_ledge_x(x_wall: float, sign_in: float, y0_l: float, y1_l: float) -> str:
-        z_top, proj, thick, emb = 34.4, 4.8, 1.4, 0.2
+        z_top, proj, thick, emb = 32.3, 6.5, 1.4, 0.2
         pts = [
             (x_wall - sign_in * emb, z_top - thick - proj),
             (x_wall, z_top - thick - proj),
@@ -501,7 +497,7 @@ def generate_plinth_scad() -> str:
         return scad_polyhedron(vs, fs)
 
     def _harness_ledge_y(y_wall: float, sign_in: float, x0_l: float, x1_l: float) -> str:
-        z_top, proj, thick, emb = 34.4, 4.8, 1.4, 0.2
+        z_top, proj, thick, emb = 32.3, 6.5, 1.4, 0.2
         pts = [
             (y_wall - sign_in * emb, z_top - thick - proj),
             (y_wall, z_top - thick - proj),
@@ -517,7 +513,7 @@ def generate_plinth_scad() -> str:
     internals.append(_harness_ledge_x(wall, 1.0, 54.0, 62.0))
     internals.append(_harness_ledge_x(pw - wall, -1.0, 14.0, 22.0))
     internals.append(_harness_ledge_x(pw - wall, -1.0, 54.0, 62.0))
-    internals.append(_harness_ledge_y(pd - wall, -1.0, 20.0, 28.0))
+    internals.append(_harness_ledge_y(pd - wall, -1.0, 32.0, 40.0))   # Strictly east of USB bay (x=10..28)!
     internals.append(_harness_ledge_y(pd - wall, -1.0, 104.0, 112.0))
 
     # 9) Courtyard LED #13 (N9+E9) Standing Pedestal Locator Collar on Plinth Floor (x=69.8..73.7, y=43.8..48.2)

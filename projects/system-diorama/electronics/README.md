@@ -23,7 +23,7 @@ Open **`http://127.0.0.1:3000`** for the 3D diorama viewer, live 2D plans, inter
 | **Correia GT2 200 mm (6 mm)** | [NADIACOMPONENTES FULL](https://www.mercadolivre.com.br/correia-gt2-200mm-fechada-100-dentes-6mm-200-2gt-6/p/MLB2082340827) | `200-2GT-6` closed loop; pulley & corner guides 3D-printed (R$ 0) | 19,00 |
 | **Sensor Hall KY-003 (3144)** | [ARDUINOECIA FULL](https://www.mercadolivre.com.br/sensor-hall-ky-003-keyes-para-arduino-e-raspberry-pi/p/MLB32625503) | 5 V, **3-pin pre-soldered** | 23,90 |
 | **LEDs WS2812B 5 V** | [THEVIBEZ 50 cm ARGB FULL](https://www.mercadolivre.com.br/fita-led-argb-3-pinos-5v-placa-mae-gabinete-pc-gamer/up/MLBU1424119547) *(R$ 0 frete)* or [OFICINA INCOMUM 100× 5 mm Difuso FULL](https://www.mercadolivre.com.br/100-unidades-led-rgb-enderecavel-5mm-ws2812b-opaco-difuso/up/MLBU4179002033) *(R$ 45,77)* | ~30 LEDs + 3-pin lead (or 100× easy-solder 5 mm diffused LEDs for hollow building shafts) | 34,92 |
-| **Ímãs Neodímio 3×2 mm (50 pcs)** | [FSABSTORE](https://www.mercadolivre.com.br/ima-de-neodimio-disco-3mm-x-2mm-50-pecas-3x2-mm-3-x-2-mm/p/MLB2111988131) | Axial N35 `3 × 2 mm` *(R$ 1,42 under R$ 19 free-shipping floor)* | 17,58 |
+| **Ímãs Neodímio 4×2 mm (50 pcs)** | [Castejon Store FULL](https://www.mercadolivre.com.br/ima-neodimio-4x2-mm-n35-50-unidades/p/MLB36711008) | Axial N35 `4 × 2 mm` (flush `2.05 mm` pockets in car & bogie) | 22,00 |
 | **Mini Protoboard 170 pts** | [Montimport FULL](https://www.mercadolivre.com.br/mini-protoboard-breadboard-170-pontos-furos-pinos-arduino/up/MLBU730490510) | `45 × 34.5 × 8.5 mm` solderless power bus | 10,90 |
 | **Kit 60 Jumpers DuPont** | [W M COMPONENTES FULL](https://www.mercadolivre.com.br/kit-jumper-20cm-60-pecas-mxf-mxm-fxf-arduino-cabinho-wire/up/MLBU1089452647) | 20× M-M + 20× M-F + 20× F-F (20 cm) | 23,70 |
 
@@ -37,5 +37,5 @@ Open **`http://127.0.0.1:3000`** for the 3D diorama viewer, live 2D plans, inter
 | Front 2.0" ST7789 (`CS / DC / RST / SCK / MOSI`) | `5 / 16 / 17 / 18 / 23` | Front 2.0" IPS SPI header |
 | LW 0.96" OLED (`SDA / SCL`) | `21 / 22` | Portrait 0.96" I2C OLED inside LW |
 | Stepper (`IN1 / IN2 / IN3 / IN4`) | `25 / 26 / 27 / 32` | ULN2003 driver (all LOW when parked = 0 mA) |
-| Hall Home Sensor (`S`) | `14` | KY-003 under Stop 1 (`INPUT_PULLUP`) |
+| Hall Home Sensor (`S`) | `14` | KY-003 under Stop 1 (`INPUT_PULLUP`; use `10 kΩ / 15 kΩ` voltage divider on 5 V KY-003 `S`!) |
 | City & Workspace LEDs (`DIN`) | `13` | WS2812B 5 V strip (10 stops + ambient + fiber-optic lamps) |

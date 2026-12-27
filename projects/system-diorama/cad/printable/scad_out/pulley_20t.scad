@@ -19,11 +19,13 @@ translate([83, 50.8159, 25.5])
       translate([0, 0, 7.15])
         cylinder(h=0.85, r=7.4);
     }
-    // 28BYJ-48 5.0 x 3.0 mm double-flat bore (+0.15 mm clearance)
+    // 28BYJ-48 5.0 x 3.0 mm double-flat bore (+0.15 mm clearance) + bottom 2.1 mm round counterbore for lower round shank!
     translate([0, 0, -0.5])
+      cylinder(h=2.6, r=2.6, $fn=40);
+    translate([0, 0, 1.9])
       intersection() {
-        cylinder(h=9, r=2.575, $fn=40);
+        cylinder(h=6.6, r=2.575, $fn=40);
         translate([-1.575, -4.0, 0])
-          cube([3.15, 8.0, 9]);
+          cube([3.15, 8.0, 6.6]);
       }
   }

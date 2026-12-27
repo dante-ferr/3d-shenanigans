@@ -107,8 +107,8 @@ def main() -> int:
 
     # Purchased hardware envelopes (shrunk by 0.05 mm to ignore exact face-touching tangent contacts)
     eps = 0.05
-    # plinth.py seats ESP32 forward (y=14..69) in front of the 9 mm sunken USB bay (y=71..80)
-    esp_env = box_scad(hw.ESP_X + eps, 14.0 + eps, 8.2 + eps, hw.ESP_W - 2 * eps, hw.ESP_D - 2 * eps, 8.0 - 2 * eps)
+    # plinth.py mounts ESP32 DevKit V1 PINS-UP on rails at z=5.6 (y=14..69) in front of the sunken USB bay (y=71..80)
+    esp_env = box_scad(hw.ESP_X + eps, 14.0 + eps, 5.6 + eps, hw.ESP_W - 2 * eps, hw.ESP_D - 2 * eps, 8.0 - 2 * eps)
     uln_env = box_scad(hw.ULN_X + eps, hw.ULN_Y + eps, mod_z + eps, hw.ULN_W - 2 * eps, hw.ULN_D - 2 * eps, hw.ULN_H - 2 * eps)
     bb_env = box_scad(hw.BB_X + eps, hw.BB_Y + eps, hw.FLOOR_H + eps, hw.BB_W - 2 * eps, hw.BB_D - 2 * eps, hw.BB_H - 2 * eps)
     motor_env = "\n".join([
@@ -119,7 +119,8 @@ def main() -> int:
     ])
     hall_x0 = stop1["cx"] - hw.HALL_W / 2.0
     hall_y0 = stop1["cy"] + 2.0
-    hall_env = box_scad(hall_x0 + eps, hall_y0 + eps, hw.HALL_Z0 + 2.0 + eps, hw.HALL_W - 2 * eps, hw.HALL_D - 2 * eps, 1.6 - 2 * eps)
+    # Lowered Hall KY-003 shelf (z=31.2 -> PCB sits at z=31.5..33.1, 1.8 mm strictly below bogie sled z>=34.9!)
+    hall_env = box_scad(hall_x0 + eps, hall_y0 + eps, 31.5 + eps, hw.HALL_W - 2 * eps, hw.HALL_D - 2 * eps, 1.6 - 2 * eps)
     front_hdr_env = box_scad(hw.FRONT_SLOT_X0 + 14.0 + eps, hw.WALL + 2.0 + eps, 26.0 + eps, 21.0 - 2 * eps, hw.FRONT_HDR_Y1 - (hw.WALL + 2.0) - 2 * eps, 3.0 - 2 * eps)
 
     # 200 mm GT2 belt envelope (4 straights + 4 corner arcs)
@@ -179,6 +180,11 @@ def main() -> int:
         ("harness_vs_pulley", imp("led_harness.stl"), imp("pulley_20t.stl")),
         ("harness_vs_uln2003", imp("led_harness.stl"), uln_env),
         ("harness_vs_28byj48", imp("led_harness.stl"), motor_env),
+        # Swept bogie collision checks at pulley (x=83.0), Stop 1 / Hall (x=65.0), and corner rollers!
+        ("bogie_sweep_vs_pulley", f'translate([{sx - car["cx"]:.3f}, 0, 0]) {imp("bogie.stl")}', imp("pulley_20t.stl")),
+        ("bogie_sweep_vs_hall_pcb", f'translate([{stop1["cx"] - car["cx"]:.3f}, 0, 0]) {imp("bogie.stl")}', hall_env),
+        ("bogie_sweep_vs_plinth_s1", f'translate([{stop1["cx"] - car["cx"]:.3f}, 0, 0]) {imp("bogie.stl")}', imp("plinth_base.stl")),
+        ("bogie_sweep_vs_rollers", f'translate([{g["guides"][6][0] - car["cx"]:.3f}, 0, 0]) {imp("bogie.stl")}', imp("corner_rollers.stl")),
     ]
 
     failures = 0

@@ -9,18 +9,29 @@
 //     with per-LED RGB control over USB serial and 250 mA firmware current cap.
 
 #include <Arduino.h>
+#if __has_include(<Adafruit_NeoPixel.h>)
+  #include <Adafruit_NeoPixel.h>
+  #define HAS_NEOPIXEL 1
+#else
+  #define HAS_NEOPIXEL 0
+#endif
 
 constexpr int PIN_IN1  = 25;
 constexpr int PIN_IN2  = 26;
 constexpr int PIN_IN3  = 27;
 constexpr int PIN_IN4  = 32;
-constexpr int PIN_HALL = 14; // Active LOW magnetic Hall trigger at Stop 1
+constexpr int PIN_HALL = 14; // Active LOW magnetic Hall trigger at Stop 1 (use 10k/15k divider on 5V KY-003 S!)
 constexpr int PIN_LEDS = 13; // 1-wire WS2812B data (24 zones)
 
 constexpr int NUM_STOPS = 10;
 constexpr int NUM_LEDS  = 24;
-constexpr int LED_MAX_MA = 250; // Hard USB 5 V current ceiling for all 24 LEDs
-constexpr int HALFSTEPS_PER_LOOP = 4096; // 28BYJ-48 ~4096 half-steps per rev (tune to belt loop)
+constexpr int LED_MAX_MA = 250;          // Hard USB 5 V current ceiling for all 24 LEDs
+// 200 mm (100T) GT2 belt / 20T pulley = 5.0 shaft revs; 28BYJ-48 gear ratio = 63.68395:1 -> 4075.77 * 5 = 20379 half-steps!
+constexpr int HALFSTEPS_PER_LOOP = 20379;
+
+#if HAS_NEOPIXEL
+Adafruit_NeoPixel strip(NUM_LEDS, PIN_LEDS, NEO_GRB + NEO_KHZ800);
+#endif
 
 // Named LED zone indices (0..9 = Stops 1..10, 10..23 = Secondary buildings & apron clusters)
 const char* const LED_NAMES[NUM_LEDS] = {
@@ -64,7 +75,15 @@ void flushLeds() {
   if (estMa > LED_MAX_MA) {
     scale = (uint8_t)((uint32_t)globalBright * LED_MAX_MA / estMa);
   }
-  (void)scale; // Applied by FastLED.setBrightness(scale) / NeoPixel driver on PIN_LEDS
+#if HAS_NEOPIXEL
+  strip.setBrightness(scale);
+  for (int i = 0; i < NUM_LEDS; i++) {
+    strip.setPixelColor(i, strip.Color(ledBuf[i].r, ledBuf[i].g, ledBuf[i].b));
+  }
+  strip.show();
+#else
+  (void)scale;
+#endif
 }
 
 void applyDefaultAmbient(int activeWs) {
@@ -86,18 +105,42 @@ void releaseMotor() {
   digitalWrite(PIN_IN4, LOW);
 }
 
+bool hallLatched = false;
+
+void stepOnce() {
+  seqIdx = (seqIdx + 1) % 8;
+  digitalWrite(PIN_IN1, SEQ[seqIdx][0]);
+  digitalWrite(PIN_IN2, SEQ[seqIdx][1]);
+  digitalWrite(PIN_IN3, SEQ[seqIdx][2]);
+  digitalWrite(PIN_IN4, SEQ[seqIdx][3]);
+  delayMicroseconds(1100);
+}
+
+void homeCar() {
+  // Advance up to 1.1 full loops until Hall sensor triggers LOW at Stop 1
+  int maxSteps = (HALFSTEPS_PER_LOOP * 11) / 10;
+  for (int i = 0; i < maxSteps; i++) {
+    if (digitalRead(PIN_HALL) == LOW) {
+      currentStep = 0;
+      currentWs = 1;
+      hallLatched = true;
+      releaseMotor();
+      Serial.println("HOME: Stop 1");
+      return;
+    }
+    stepOnce();
+  }
+  releaseMotor();
+  Serial.println("HOME: timeout");
+}
+
 void moveCarToStepOneWay(int targetStep) {
   targetStep = ((targetStep % HALFSTEPS_PER_LOOP) + HALFSTEPS_PER_LOOP) % HALFSTEPS_PER_LOOP;
   int delta = (targetStep - currentStep + HALFSTEPS_PER_LOOP) % HALFSTEPS_PER_LOOP;
   if (delta == 0) return;
 
   for (int i = 0; i < delta; i++) {
-    seqIdx = (seqIdx + 1) % 8;
-    digitalWrite(PIN_IN1, SEQ[seqIdx][0]);
-    digitalWrite(PIN_IN2, SEQ[seqIdx][1]);
-    digitalWrite(PIN_IN3, SEQ[seqIdx][2]);
-    digitalWrite(PIN_IN4, SEQ[seqIdx][3]);
-    delayMicroseconds(1100);
+    stepOnce();
   }
   releaseMotor();
   currentStep = targetStep;
@@ -123,21 +166,29 @@ void setup() {
   pinMode(PIN_IN4, OUTPUT);
   releaseMotor();
   pinMode(PIN_HALL, INPUT_PULLUP);
+#if HAS_NEOPIXEL
+  strip.begin();
+#endif
   applyDefaultAmbient(currentWs);
-  Serial.println("System Diorama 5V firmware ready (ws, pos, map, led <id> <r> <g> <b>, all <r> <g> <b>, frame <hex>, bright <0..255>)");
+  Serial.println("System Diorama 5V firmware ready (home, ws, pos, map, led <id> <r> <g> <b>, all <r> <g> <b>, frame <hex>, bright <0..255>)");
 }
 
 void loop() {
-  if (digitalRead(PIN_HALL) == LOW) {
+  bool hallNow = (digitalRead(PIN_HALL) == LOW);
+  if (hallNow && !hallLatched) {
+    hallLatched = true;
     currentStep = 0;
     currentWs = 1;
     Serial.println("HOME: Stop 1");
-    delay(250);
+  } else if (!hallNow) {
+    hallLatched = false;
   }
   if (Serial.available()) {
     String cmd = Serial.readStringUntil('\n');
     cmd.trim();
-    if (cmd.startsWith("ws ")) {
+    if (cmd == "home") {
+      homeCar();
+    } else if (cmd.startsWith("ws ")) {
       int ws = constrain(cmd.substring(3).toInt(), 1, NUM_STOPS);
       moveCarOneWay(ws);
       currentWs = ws;

@@ -262,9 +262,9 @@ def build_car() -> dict:
     # Exact flat bottom trim at z = 0.00 (glides smoothly on road deck at z = 40.30!)
     cut_parts.append(make_box_obj("bottom_trim", -8.0, -5.0, -3.0, 8.0, 5.0, 0.0))
 
-    # Exact two 4.24 x 2.30 mm underside pockets for 4 x 2 mm N35 magnets (6.0 mm center-to-center!)
+    # Exact two 4.24 x 2.05 mm flush underside pockets for 4 x 2 mm N35 magnets (6.0 mm center-to-center!)
     mag_r = 2.12
-    mag_depth = 2.30
+    mag_depth = 2.05
     cut_parts.append(make_cyl_obj("mag_pocket_front", -3.0, 0.0, -0.10, mag_depth + 0.10, mag_r, segs=40))
     cut_parts.append(make_cyl_obj("mag_pocket_rear", 3.0, 0.0, -0.10, mag_depth + 0.10, mag_r, segs=40))
 
