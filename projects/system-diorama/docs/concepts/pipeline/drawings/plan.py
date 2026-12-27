@@ -11,6 +11,32 @@ MARGIN = 56
 LEFT_MARGIN = 100
 
 
+# Unified convenient assembly codes shared with 3D carved sockets (cad/printable/city.py)
+PLAN_CONVENIENT_LABELS: dict[str, str] = {
+    "T": "T",
+    "N9": "C",
+    "E9": "C",
+    "B": "W1",
+    "W8": "W2",
+    "BM": "E1",
+    "BR": "E2",
+    "RF": "E3",
+    "B1": "1",
+    "W2": "2",
+    "W4": "4",
+    "S5": "5",
+    "E7": "7",
+    "P1": "A1",
+    "P2": "A1",
+    "P3": "A1",
+    "P4": "A2",
+    "P5": "A2",
+    "P7": "A3",
+    "P8": "A3",
+    "F4": "A4",
+}
+
+
 class PlanDrawing:
     """Renders plan.svg from a DioramaLayout."""
 
@@ -204,8 +230,10 @@ class PlanDrawing:
         ]
         for filler in list(L.data["filler"]) + list(L.data.get("apron_filler", [])):
             fill = "#b7c4b8" if filler.get("kind") == "tower" else "#c5b89a"
+            raw_lbl = filler.get("label", filler["name"])
+            disp_lbl = PLAN_CONVENIENT_LABELS.get(raw_lbl, raw_lbl)
             parts.append(c.rect(filler["x"], filler["y"], filler["w"], filler["d"], fill, "#5c5346", 1))
-            parts.append(c.label(filler["x"] + filler["w"] / 2, filler["y"] + filler["d"] / 2 - 0.6, filler.get("label", filler["name"]), 7, fill="#243028"))
+            parts.append(c.label(filler["x"] + filler["w"] / 2, filler["y"] + filler["d"] / 2 - 0.6, disp_lbl, 7, fill="#243028"))
         for stop in L.data["stop"]:
             parts.append(c.rect(stop["x"], stop["y"], stop["w"], stop["d"], "#e2d3b0", "#3a2f22", 1.2))
             parts.append(c.label(stop["x"] + stop["w"] / 2, stop["y"] + stop["d"] / 2 - 1.2, str(stop["id"]), 10, fill="#3a2f22"))
@@ -232,7 +260,7 @@ class PlanDrawing:
                 if "display_w" in load
             ],
             c.label(display["x"] + display["w"] / 2, display["y"] + display["depth"] / 2, "screen", 8, fill="#dcecff"),
-            c.label(monument["cx"], monument["cy"] - 0.6, "plaza", 8, fill="#d7dde4"),
+            c.label(monument["cx"], monument["cy"] - 0.6, "M", 10, fill="#d7dde4"),
             c.label(car["cx"], car["cy"] - 0.4, "car", 9, fill="#222"),
             c.dim_h(0, plinth["w"], display["y"] - 4.0, "150 mm"),
             c.dim_v(-4.5, apron["y"], plinth["d"], f"{plinth['d'] - apron['y']:.0f} mm"),

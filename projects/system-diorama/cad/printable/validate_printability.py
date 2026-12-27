@@ -183,6 +183,11 @@ def main() -> int:
             f"nm={r['nm']:2d} | comp={r['components']:2d} | ovh={r['steep_pct']:4.1f}%{note}"
         )
 
+    print("\nRunning automated label & socket clearance test suite...")
+    lbl_proc = subprocess.run([sys.executable, str(Path(__file__).with_name("test_labels.py"))])
+    if lbl_proc.returncode != 0:
+        fails += 1
+
     print("\nRunning 3D CSG hardware collision validator...")
     hw_proc = subprocess.run([sys.executable, str(Path(__file__).with_name("validate_hardware_fit.py"))])
     if hw_proc.returncode != 0:

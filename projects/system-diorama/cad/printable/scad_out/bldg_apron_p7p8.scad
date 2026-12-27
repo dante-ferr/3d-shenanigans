@@ -27,7 +27,7 @@ union() {
 }
     color([0.150, 0.180, 0.220]) {
 union() {
-  translate([119.1, -16, 15.3]) cylinder(h=2.2, r=1.95, $fn=20);
+  translate([119.1, -16, 15.3]) cylinder(h=2.2, r=2.05, $fn=20);
   translate([117.05, -18.55, 16.75]) cube([4.1, 5.1, 4.59]);
   translate([119.1, -17.95, 17.1]) rotate([90, 0, 0]) linear_extrude(height=2.65) union() { translate([-1.15, 0]) square([2.3, 1.6148]); translate([0, 1.6148]) circle(r=1.15, $fn=16); }
   translate([119.1, -11.4, 18.1]) rotate([90, 0, 0]) linear_extrude(height=2.65) translate([-1.05, 0]) square([2.1, 2.1504]);
@@ -112,8 +112,8 @@ union() {
 }
     color([0.150, 0.180, 0.220]) {
 union() {
-  translate([128.1, -12.5, 15.3]) cylinder(h=2.2, r=1.95, $fn=20);
-  translate([128.1, -12.5, 15.65]) mirror([1, 0, 0]) linear_extrude(height=0.50) union() { hull() { translate([-1.7995, -1.2]) circle(r=0.31, $fn=10); translate([-1.0315, 1.2]) circle(r=0.31, $fn=10); } hull() { translate([-1.0315, 1.2]) circle(r=0.31, $fn=10); translate([-0.2635, -1.2]) circle(r=0.31, $fn=10); } hull() { translate([-1.4923, -0.36]) circle(r=0.31, $fn=10); translate([-0.5707, -0.36]) circle(r=0.31, $fn=10); } hull() { translate([0.2635, 1.2]) circle(r=0.31, $fn=10); translate([1.7995, 1.2]) circle(r=0.31, $fn=10); } hull() { translate([1.7995, 1.2]) circle(r=0.31, $fn=10); translate([1.7995, -1.2]) circle(r=0.31, $fn=10); } hull() { translate([1.7995, -1.2]) circle(r=0.31, $fn=10); translate([0.2635, -1.2]) circle(r=0.31, $fn=10); } hull() { translate([0.5707, 0]) circle(r=0.31, $fn=10); translate([1.7995, 0]) circle(r=0.31, $fn=10); } }
+  translate([130.55, -12.5, 15.3]) cylinder(h=2.2, r=1.8, $fn=20);
+  translate([125.96, -12.5, 15.65]) mirror([1, 0, 0]) linear_extrude(height=0.50) union() { hull() { translate([-1.7675, -1.175]) circle(r=0.31, $fn=10); translate([-1.0155, 1.175]) circle(r=0.31, $fn=10); } hull() { translate([-1.0155, 1.175]) circle(r=0.31, $fn=10); translate([-0.2635, -1.175]) circle(r=0.31, $fn=10); } hull() { translate([-1.4667, -0.3525]) circle(r=0.31, $fn=10); translate([-0.5643, -0.3525]) circle(r=0.31, $fn=10); } hull() { translate([0.2635, 1.175]) circle(r=0.31, $fn=10); translate([1.7675, 1.175]) circle(r=0.31, $fn=10); } hull() { translate([1.7675, 1.175]) circle(r=0.31, $fn=10); translate([1.7675, -1.175]) circle(r=0.31, $fn=10); } hull() { translate([1.7675, -1.175]) circle(r=0.31, $fn=10); translate([0.2635, -1.175]) circle(r=0.31, $fn=10); } hull() { translate([0.5643, 0]) circle(r=0.31, $fn=10); translate([1.7675, 0]) circle(r=0.31, $fn=10); } }
   translate([124.05, -14.55, 16.75]) cube([8.1, 4.1, 23.55]);
   translate([125.95, -13.95, 18.1]) rotate([90, 0, 0]) linear_extrude(height=2.65) union() { translate([-0.989, 0]) square([1.978, 1.561]); translate([0, 1.561]) circle(r=0.989, $fn=16); }
   translate([130.25, -13.95, 17.1]) rotate([90, 0, 0]) linear_extrude(height=2.65) union() { translate([-1.15, 0]) square([2.3, 1.75]); translate([0, 1.75]) circle(r=1.15, $fn=16); }

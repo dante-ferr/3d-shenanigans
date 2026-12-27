@@ -49,6 +49,10 @@ PULLEY_BRASS: RGB = (0.34, 0.64, 0.76)       # Anodized cyber-cyan pulley
 ROLLER_STEEL: RGB = (0.68, 0.73, 0.79)       # Brushed steel rollers
 BOGIE_RED: RGB = (0.24, 0.48, 0.58)          # Cool slate-teal bogie
 
+# Engraved assembly label colors (high contrast on socket floors & building undersides)
+LABEL_DECK_INK: RGB = (0.09, 0.12, 0.17)     # Crisp deep carbon-ink inside recessed socket floors
+LABEL_BLDG_INK: RGB = (0.90, 0.70, 0.34)     # High-contrast warm amber-gold inside building peg undersides
+
 # Cool, slightly tech-y architectural building wall colors (contrasted across neighbors)
 W_STEEL_BLUE: RGB = (0.28, 0.42, 0.56)       # Cool steel blue
 W_SLATE_TEAL: RGB = (0.23, 0.45, 0.49)       # Crisp slate teal
@@ -133,7 +137,14 @@ def _roof_height_for(b) -> float:
 
 def generate_preview_colors_json(out_path: Path | None = None) -> Path:
     """Build file-scoped last-match-wins color rules and write print/preview_colors.json atomically."""
-    from .city import BUILDING_GROUPS, _city_building_specs
+    from .city import (
+        ASSEMBLY_CODES,
+        BUILDING_GROUPS,
+        PEG_HEIGHT,
+        SOCKET_DEPTH,
+        _city_building_specs,
+        _led_and_label_layout,
+    )
 
     L, _hw, drive = load_context()
     target = out_path or (PRINT_DIR / "preview_colors.json")
@@ -172,7 +183,7 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
     # ------------------------------------------------------------------
     deck = "city_deck_main.stl"
     # Base fallback: deep carbon-slate for retaining walls, under-deck skirt & socket interiors
-    add_rule("deck-retaining-base", deck, [-5, -25, -5], [155, 85, 39.35], PLINTH_CHARCOAL)
+    add_rule("deck-retaining-base", deck, [-5, -25, -5], [155, 85, 39.15], PLINTH_CHARCOAL)
     # Lower apron horizontal decks
     add_rule("deck-apron-left", deck, [-0.5, -20.5, 14.7], [pose["x"] + 0.1, -0.02, 16.9], SIDEWALK_STONE)
     add_rule("deck-apron-right", deck, [pose["x"] + pose["w"] - 0.1, -20.5, 14.7], [L.apron_terrace_x + 0.1, -0.02, 16.9], SIDEWALK_STONE)
@@ -185,7 +196,7 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
     # Level curved upper terrace sidewalk cap (x=122..133.4, y=-9.5..0.0, z=40.0..40.8)
     add_rule("deck-ramp-top-walk", deck, [curve_x - 0.05, -9.5, 39.95], [L.apron_terrace_x + 0.2, 0.1, 41.0], SIDEWALK_STONE)
     # Main city deck, left terrace & east high apron ground/sidewalks
-    add_rule("deck-sidewalks-ground", deck, [-0.5, -20.5, 39.35], [150.5, 80.5, 47.5], SIDEWALK_STONE)
+    add_rule("deck-sidewalks-ground", deck, [-0.5, -20.5, 39.15], [150.5, 80.5, 47.5], SIDEWALK_STONE)
     # Keep level curved upper ramp support wall dark charcoal below z=39.95
     add_rule("deck-ramp-top-support", deck, [curve_x - 0.05, -9.5, 16.85], [L.apron_terrace_x - 0.1, -0.02, 39.95], PLINTH_CHARCOAL)
 
@@ -284,12 +295,39 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
     add_rule("balustrade-apron-w", deck, [16.2, -19.9, z_apron + 0.05], [21.6, -18.3, z_apron + 2.0], PLANTER_STONE)
     add_rule("sys-town-letters-top", deck, [78.4, -1.15, 33.55], [113.8, -0.05, 40.05], SYS_TOWN_BRASS)
     add_rule("sys-town-bottom-rails", deck, [78.4, -1.05, 30.30], [106.8, -0.05, 33.55], SYS_TOWN_BRASS)
+
+    # Paint ALL engraved deck socket assembly codes (main deck, left terrace, and apron!) in crisp dark ink
+    spec_by_id = {b.bid: b for b in _city_building_specs(L)}
+
+    def _lbl_xy_box(code_str: str, cx_l: float, cy_l: float, ch_l: float, stroke_l: float) -> tuple[float, float, float, float]:
+        tw = len(code_str) * (ch_l * 0.64) + max(0, len(code_str) - 1) * (stroke_l * 0.85) + stroke_l
+        th = ch_l + stroke_l
+        return (cx_l - tw / 2.0 - 0.10, cy_l - th / 2.0 - 0.10, cx_l + tw / 2.0 + 0.10, cy_l + th / 2.0 + 0.10)
+
+    # Monument 'M' socket label
+    mon_d = L.monument
+    z_mon_sock = z_main - SOCKET_DEPTH
+    mx0, my0, mx1, my1 = _lbl_xy_box("M", float(mon_d["cx"]), float(mon_d["cy"]) - 5.2, 3.0, 0.68)
+    add_rule("deck-label-M", deck, [mx0, my0, z_mon_sock - 0.72], [mx1, my1, z_mon_sock - 0.18], LABEL_DECK_INK)
+
+    for bid, code in ASSEMBLY_CODES.items():
+        if bid == "MON" or bid not in spec_by_id:
+            continue
+        b = spec_by_id[bid]
+        _led, lbl_spec = _led_and_label_layout(b.bid, b.x, b.y, b.w, b.d, b.z_base, b.z_deck_bot, code)
+        if not lbl_spec:
+            continue
+        tcx, tcy, ch = lbl_spec
+        st_w = 0.46 if ch < 1.30 else 0.62
+        lx0, ly0, lx1, ly1 = _lbl_xy_box(code, tcx, tcy, ch, st_w)
+        z_sock = b.z_base - SOCKET_DEPTH
+        add_rule(f"deck-label-{bid}", deck, [lx0, ly0, z_sock - 0.72], [lx1, ly1, z_sock - 0.18], LABEL_DECK_INK)
+
     rules.extend([{**rule, "file": "city_deck_apron.stl"} for rule in list(rules) if rule.get("file") == deck])
 
     # ------------------------------------------------------------------
     # 3. Modular bldg_*.stl Blocks (strictly file-scoped! Zero diagonal bleed or dark apron frames!)
     # ------------------------------------------------------------------
-    spec_by_id = {b.bid: b for b in _city_building_specs(L)}
     lw = L.load_west
     lw_z = L.walk_z(lw["x"] + lw["w"] / 2.0)
 
@@ -300,6 +338,8 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
             mp = L.monument_pose
             add_rule("monument-stone", stl_file, [-5, -25, 0], [155, 85, mp["roof_z"] + 2.12], MONUMENT_STONE)
             add_rule("monument-roof", stl_file, [-5, -25, mp["roof_z"] + 2.12], [155, 85, mp["top"] + 2.0], MONUMENT_ROOF)
+            z_mon_peg = z_main - PEG_HEIGHT
+            add_rule("monument-label-M", stl_file, [mx0, my0, z_mon_peg + 0.18], [mx1, my1, z_mon_peg + 0.72], LABEL_BLDG_INK)
             continue
 
         # For single-building blocks, use generous full-file wall fallback + strict Z roof cutoff above cornice.
@@ -324,6 +364,16 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
                 else:
                     add_rule(f"{bid}-walls", stl_file, [b.x, b.y, b.z_base - 2.0], [b.x + b.w, b.y + b.d, roof_split], w_col)
                     add_rule(f"{bid}-roof", stl_file, [b.x, b.y, roof_split], [b.x + b.w, b.y + b.d, b.z_base + b.h + 1.0], r_col)
+                # Paint engraved underside peg label in crisp high-contrast amber-gold!
+                code = ASSEMBLY_CODES.get(bid)
+                if code:
+                    _led, lbl_spec = _led_and_label_layout(b.bid, b.x, b.y, b.w, b.d, b.z_base, b.z_deck_bot, code)
+                    if lbl_spec:
+                        tcx, tcy, ch = lbl_spec
+                        st_w = 0.46 if ch < 1.30 else 0.62
+                        lx0, ly0, lx1, ly1 = _lbl_xy_box(code, tcx, tcy, ch, st_w)
+                        z_peg = b.z_base - PEG_HEIGHT
+                        add_rule(f"{bid}-label-{code}", stl_file, [lx0, ly0, z_peg + 0.18], [lx1, ly1, z_peg + 0.72], LABEL_BLDG_INK)
 
     # ------------------------------------------------------------------
     # 4. Separate Mechanical & Architectural Parts (file-scoped)

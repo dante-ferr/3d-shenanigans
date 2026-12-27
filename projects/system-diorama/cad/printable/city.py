@@ -308,41 +308,60 @@ def _assembly_code_2d(code: str, cx: float, cy: float, char_h: float = 2.8, stro
 def _led_collar_spec(
     bid: str, x: float, y: float, w: float, d: float, z_base: float, z_deck_bot: float,
 ) -> dict | None:
-    """Compute exact 5.2 mm ID press-fit LED collar & underside index placement for one of the 24 LED zones."""
+    """Compute exact 5050 WS2812B LED aperture & placement for one of the 24 LED zones (guaranteed clear of label)."""
     if bid not in LED_CHAIN_BY_BID:
         return None
     led_idx, _fw_name = LED_CHAIN_BY_BID[bid]
     code = ASSEMBLY_CODES.get(bid)
+    _s_ins, p_ins = _socket_params(w, d)
+    px0, py0 = x + p_ins, y + p_ins
+    px1, py1 = x + w - p_ins, y + d - p_ins
+    pw, pd = px1 - px0, py1 - py0
     cx, cy = x + w / 2.0, y + d / 2.0
     m = min(w, d)
 
-    # Choose LED center cleanly offset from the building's engraved assembly code when both exist
+    # Size the square 5050 LED uplight aperture so there is always clean room beside it for the engraved assembly code
+    if bid == "MON":
+        chip_sz = LED_CHIP_HOLE
+    elif code:
+        if min(pw, pd) >= 10.5:
+            chip_sz = 5.4
+        elif max(pw, pd) >= 9.0:
+            chip_sz = min(5.0, min(pw, pd) - 1.2)
+        elif min(pw, pd) >= 5.2:
+            chip_sz = 2.8 if len(code) == 1 else 2.4
+        else:
+            chip_sz = 1.9  # compact 6x6 mm BM (E1) still lets 5050 LED shine cleanly beside the code!
+    else:
+        chip_sz = LED_CHIP_HOLE if m >= 9.0 else max(3.4, min(4.8, m - 2.6))
+
+    # Position the LED aperture on the opposite side of the peg from the assembly code
+    margin = 0.45
     if bid == "MON":
         lx, ly = cx, cy
     elif bid == "stop-2":
-        lx, ly = cx, y + d - 5.3  # keeps 5.2 mm bore 0.5 mm clear of clamped under-deck boss y<=75.8!
-    elif code and d >= 11.0 and w >= 10.0:
-        lx, ly = cx, y + d - 4.8
-    elif code and d >= 9.0 and w >= 10.0:
-        lx, ly = cx, y + d - 4.2
-    elif code and w >= 9.0 and d >= 7.0:
-        lx, ly = x + w - 4.0, cy
+        lx, ly = cx, min(py1 - chip_sz / 2.0 - margin, 75.8 - chip_sz / 2.0 - 0.5)
+    elif code:
+        if pw >= pd and pw >= 7.0:
+            # Wide building: push LED hole east, label goes west!
+            lx = px1 - chip_sz / 2.0 - margin
+            ly = cy
+        else:
+            # Deep or ultra-compact (6x6) building: push LED hole north, label goes south!
+            lx = cx
+            ly = py1 - chip_sz / 2.0 - 0.30
     else:
         lx, ly = cx, cy
 
-    # Clamp LED center slightly inward from plinth outer walls so 5.2 mm hole & collar stay inside cavity
+    # Keep LED hole strictly inside plinth/apron wall margins
     if z_base > 25.0:
-        lx = min(max(lx, 5.2), 144.8)
-        ly = min(max(ly, 5.2), 74.8)
+        lx = min(max(lx, 4.5 + chip_sz / 2.0), 145.5 - chip_sz / 2.0)
+        ly = min(max(ly, 4.5 + chip_sz / 2.0), 75.5 - chip_sz / 2.0)
     else:
-        lx = min(max(lx, 5.0), 130.0)
-        ly = min(max(ly, -16.5), -4.2)
+        lx = min(max(lx, 4.5 + chip_sz / 2.0), 131.0 - chip_sz / 2.0)
+        ly = min(max(ly, -17.5 + chip_sz / 2.0), -3.5 - chip_sz / 2.0)
 
-    # Square 5050 LED chip uplight aperture (5.8 x 5.8 mm for wide buildings, 4.4 x 4.4 mm for compact 6..8 mm buildings)
-    # Strip segment (10.0 x 16.7 mm) mounts flat face-up against the underside of city_deck.stl (zero upward collar!).
-    chip_sz = LED_CHIP_HOLE if m >= 9.0 else max(3.6, min(4.8, m - 2.6))
     strip_along_x = (w >= d)
-
     return {
         "idx": led_idx,
         "lx": lx,
@@ -356,10 +375,28 @@ def _led_collar_spec(
     }
 
 
+def _annex_light_hole(bid: str, x: float, y: float, w: float, d: float, code: str | None) -> tuple[float, float, float] | None:
+    """Return (hx, hy, hr) for a non-LED building's passive light hole, offset cleanly from any assembly code."""
+    _s_ins, p_ins = _socket_params(w, d)
+    px0, py0 = x + p_ins, y + p_ins
+    px1, py1 = x + w - p_ins, y + d - p_ins
+    pw, pd = px1 - px0, py1 - py0
+    lr = min(1.8 if code else 2.2, min(pw, pd) / 2.0 - 0.65)
+    if code and min(pw, pd) < 5.0:
+        lr = 0.95  # compact 7x6 RF: clean 1.9 mm passive vent at north edge leaves room for 'E3' on south!
+    if lr < 0.90:
+        return None
+    if not code:
+        return (x + w / 2.0, y + d / 2.0, lr)
+    if pw >= pd and pw >= 7.0:
+        return (px1 - lr - 0.45, y + d / 2.0, lr)
+    return (x + w / 2.0, py1 - lr - 0.30, lr)
+
+
 def _led_and_label_layout(
     bid: str, x: float, y: float, w: float, d: float, z_base: float, z_deck_bot: float, code: str | None,
 ) -> tuple[dict | None, tuple[float, float, float] | None]:
-    """Compute non-overlapping LED collar spec and (lbl_cx, lbl_cy, char_h) assembly code inside a socket."""
+    """Compute guaranteed non-overlapping LED hole spec and (lbl_cx, lbl_cy, char_h) assembly code inside a socket."""
     led = _led_collar_spec(bid, x, y, w, d, z_base, z_deck_bot)
     cx, cy = x + w / 2.0, y + d / 2.0
     if not code:
@@ -367,23 +404,53 @@ def _led_and_label_layout(
 
     if bid == "MON":
         return led, (cx, cy - 5.2, 3.0)
-    if led is None:
-        # Building without its own LED (e.g. P3 = A1, P8 = A3, F4 = A4, RF = E3)
-        return None, (cx, cy, 2.4 if min(w, d) >= 7.0 else 1.85)
 
-    # Place assembly code on the opposite side of the socket from the LED collar!
-    # For front-row buildings (y < 3.0) where the under-deck boss starts at y=4.2, keep the code
-    # inside the thickened boss zone (y >= 5.2) so it never thins the 0.2 mm rim outside the boss!
-    if y < 3.0 and w >= 12.0 and d >= 9.0:
-        return led, (x + 2.0, led["ly"], 2.15 if len(code) == 1 else 1.85)
-    if d >= 9.0 and w >= 10.0:
-        return led, (cx, y + 2.4, 2.35 if len(code) == 1 else 2.05)
-    if w >= 9.0 and d >= 7.0:
-        return led, (x + 2.4, cy, 2.2 if len(code) == 1 else 1.95)
-    if min(w, d) >= 7.5:
-        return led, (cx, y + 1.85, 1.85)
-    # Compact 6..7 mm footprints (BM=E1, BR=E2, W4): tiny crisp code tucked on south margin
-    return led, (cx, y + 1.55, 1.55)
+    _s_ins, p_ins = _socket_params(w, d)
+    px0, py0 = x + p_ins, y + p_ins
+    px1, py1 = x + w - p_ins, y + d - p_ins
+
+    # Determine the light hole bounding box to place the label cleanly in the largest free region beside it
+    if led is not None:
+        cs = led["chip_sz"]
+        hx0, hy0, hx1, hy1 = led["lx"] - cs / 2.0, led["ly"] - cs / 2.0, led["lx"] + cs / 2.0, led["ly"] + cs / 2.0
+    else:
+        ah = _annex_light_hole(bid, x, y, w, d, code)
+        if ah is None:
+            ch = min(2.4, min(px1 - px0, py1 - py0) * 0.45)
+            return None, (cx, cy, ch)
+        hx, hy, hr = ah
+        hx0, hy0, hx1, hy1 = hx - hr, hy - hr, hx + hr, hy + hr
+
+    # Candidate free strips inside peg [px0..px1, py0..py1] keeping >= 0.45 mm from hole & >= 0.20 mm from peg walls
+    wall_m = 0.25 if min(px1 - px0, py1 - py0) < 5.5 else 0.30
+    hole_m = 0.48
+    stroke = 0.46 if min(px1 - px0, py1 - py0) < 4.9 else 0.62
+    n = len(code)
+    gap = stroke * 0.85
+
+    candidates = [
+        (px0 + wall_m, py0 + wall_m, hx0 - hole_m, py1 - wall_m),  # West of hole
+        (hx1 + hole_m, py0 + wall_m, px1 - wall_m, py1 - wall_m),  # East of hole
+        (px0 + wall_m, py0 + wall_m, px1 - wall_m, hy0 - hole_m),  # South of hole
+        (px0 + wall_m, hy1 + hole_m, px1 - wall_m, py1 - wall_m),  # North of hole
+    ]
+    best: tuple[float, float, float] | None = None
+    best_h = 0.0
+    for rx0, ry0, rx1, ry1 in candidates:
+        aw, ah = rx1 - rx0, ry1 - ry0
+        if aw <= stroke + 0.35 or ah <= stroke + 0.35:
+            continue
+        # Max char_h that fits both aw (n * 0.64 * ch + (n-1)*gap + stroke <= aw) and ah (ch + stroke <= ah)
+        max_h_w = (aw - stroke - max(0, n - 1) * gap) / (n * 0.64)
+        max_h_h = ah - stroke
+        ch = min(2.35, max_h_w, max_h_h)
+        if ch > best_h:
+            best_h = ch
+            best = ((rx0 + rx1) / 2.0, (ry0 + ry1) / 2.0, round(ch, 2))
+
+    if best is not None and best_h >= 0.85:
+        return led, best
+    return led, (cx, py0 + 1.2, 1.1)
 
 
 def _faces_touching(b: BuildingSpec, all_b: list[BuildingSpec]) -> dict[str, float]:
@@ -571,14 +638,15 @@ def _build_keyed_peg_base(
             if light_r >= 1.1:
                 peg_cuts.append(scad_cyl(led["lx"], led["ly"], z_base - PEG_HEIGHT - 0.4, light_r, PEG_HEIGHT + 1.2, fn=24))
     else:
-        # Secondary annex/apron building without its own dedicated LED (shares zone glow via light hole)
-        lr = min(2.2, min(w, d) / 2.0 - 1.55)
-        if lr >= 1.1:
-            peg_cuts.append(scad_cyl(x + w / 2.0, y + d / 2.0, z_base - PEG_HEIGHT - 0.4, lr, PEG_HEIGHT + 1.2, fn=20))
+        # Secondary annex/apron building without its own dedicated LED (offset cleanly from assembly code!)
+        ah = _annex_light_hole(bid, x, y, w, d, code)
+        if ah is not None:
+            peg_cuts.append(scad_cyl(ah[0], ah[1], z_base - PEG_HEIGHT - 0.4, ah[2], PEG_HEIGHT + 1.2, fn=20))
 
     if lbl_spec and code:
         tcx, tcy, ch = lbl_spec
-        g2d = _assembly_code_2d(code, 0.0, 0.0, char_h=ch, stroke=0.62)
+        st_w = 0.46 if ch < 1.30 else 0.62
+        g2d = _assembly_code_2d(code, 0.0, 0.0, char_h=ch, stroke=st_w)
         peg_cuts.append(
             f"translate([{fmt(tcx)}, {fmt(tcy)}, {fmt(z_base - PEG_HEIGHT - 0.05)}]) "
             f"mirror([1, 0, 0]) linear_extrude(height=0.50) {g2d}"
@@ -703,15 +771,16 @@ def _build_deck_socket(
                 f"mirror([1, 0, 0]) linear_extrude(height=0.45) {idx_2d}"
             )
     else:
-        # Annex/apron building without its own dedicated LED: light hole into shared cavity
-        lr = min(2.2, min(w, d) / 2.0 - 1.55)
-        if lr >= 1.1:
-            cuts.append(scad_cyl(x + w / 2.0, y + d / 2.0, boss_z_bot - 0.5, lr, (z_base - boss_z_bot) + 1.0, fn=20))
+        # Annex/apron building without its own dedicated LED: offset cleanly from assembly code!
+        ah = _annex_light_hole(bid, x, y, w, d, code)
+        if ah is not None:
+            cuts.append(scad_cyl(ah[0], ah[1], boss_z_bot - 0.5, ah[2], (z_base - boss_z_bot) + 1.0, fn=20))
 
     # Engraved assembly code (0.45 mm deep) on the TOP of the recessed socket floor!
     if lbl_spec and code:
         tcx, tcy, ch = lbl_spec
-        g2d = _assembly_code_2d(code, tcx, tcy, char_h=ch, stroke=0.62)
+        st_w = 0.46 if ch < 1.30 else 0.62
+        g2d = _assembly_code_2d(code, tcx, tcy, char_h=ch, stroke=st_w)
         cuts.append(f"translate([0, 0, {fmt(z_base - SOCKET_DEPTH - 0.45)}]) linear_extrude(height=0.55) {g2d}")
 
     cut_scad = scad_color(PLINTH_CHARCOAL, "union() {\n" + "\n".join(f"  {c}" for c in cuts) + "\n}")
@@ -1663,6 +1732,7 @@ def generate_city_deck_scad() -> str:
         scad_box(lw_x + 0.20, lw_y + 2.75, lw_z - SOCKET_DEPTH, 0.65, 2.90, SOCKET_DEPTH + 0.4),
         scad_box(pcb_slot_x, lw_y + 1.55, deck_bot - 0.6, pcb_slot_w, 2.2, (lw_z - deck_bot) + 1.0),
         scad_box(rear_x, lw_y + 3.4, deck_bot - 0.6, rear_w, lw_d - 5.4, (lw_z - deck_bot) + 1.0),
+        *_snap_dimple_geometry(lw_x, lw_y, lw_w, lw_d, lw_z, is_socket=True, inset_override=0.55),
     ]
     cuts.append(scad_color(PLINTH_CHARCOAL, "union() {\n" + "\n".join(lw_sock_cuts) + "\n}"))
 
@@ -1698,6 +1768,7 @@ def generate_city_deck_scad() -> str:
         scad_box(mcx - mpw / 2.0 + 0.30, mcy - mpd / 2.0 + 2.25, z_mon_sock, 0.65, 2.70, SOCKET_DEPTH + 0.4),
         scad_cyl(mcx, mcy, mon_boss_z - 0.5, LED_BORE_R, 3.5, fn=28),
         m_deck_code,
+        *_snap_dimple_geometry(mcx - mpw / 2.0, mcy - mpd / 2.0, mpw, mpd, z0 + curb, is_socket=True, inset_override=0.65),
     ]
     cuts.append(scad_color(PLINTH_CHARCOAL, "union() {\n" + "\n".join(mon_sock_cuts) + "\n}"))
 
