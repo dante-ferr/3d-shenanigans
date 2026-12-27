@@ -168,9 +168,9 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
     )
 
     # ------------------------------------------------------------------
-    # 2. city_deck.stl (roads, sidewalks, retaining walls, props, SYS-TOWN plaque)
+    # 2. city_deck_main.stl & city_deck_apron.stl (roads, sidewalks, retaining walls, props, SYS-TOWN plaque)
     # ------------------------------------------------------------------
-    deck = "city_deck.stl"
+    deck = "city_deck_main.stl"
     # Base fallback: deep carbon-slate for retaining walls, under-deck skirt & socket interiors
     add_rule("deck-retaining-base", deck, [-5, -25, -5], [155, 85, 39.35], PLINTH_CHARCOAL)
     # Lower apron horizontal decks
@@ -284,6 +284,7 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
     add_rule("balustrade-apron-w", deck, [16.2, -19.9, z_apron + 0.05], [21.6, -18.3, z_apron + 2.0], PLANTER_STONE)
     add_rule("sys-town-letters-top", deck, [78.4, -1.15, 33.55], [113.8, -0.05, 40.05], SYS_TOWN_BRASS)
     add_rule("sys-town-bottom-rails", deck, [78.4, -1.05, 30.30], [106.8, -0.05, 33.55], SYS_TOWN_BRASS)
+    rules.extend([{**rule, "file": "city_deck_apron.stl"} for rule in list(rules) if rule.get("file") == deck])
 
     # ------------------------------------------------------------------
     # 3. Modular bldg_*.stl Blocks (strictly file-scoped! Zero diagonal bleed or dark apron frames!)

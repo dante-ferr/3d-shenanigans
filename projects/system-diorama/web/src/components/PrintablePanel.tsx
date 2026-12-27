@@ -25,18 +25,38 @@ interface ParsedStl {
   triCount: number;
   volCm3: number;
   grams: number;
+  minutes: number;
   min: [number, number, number];
   max: [number, number, number];
 }
 
-// Realistic PLA estimate for Bambu Lab A1 mini (0.4 mm nozzle, 3 walls, 15% gyroid infill):
-// Thin-walled hollow parts (~1.4-2.0 mm walls) print ~88% solid; city_deck adds ~15% for underside tree supports.
+// Realistic PLA & print-time estimates for Bambu Lab A1 mini (0.4 mm nozzle, 3 walls, 15% gyroid):
+// Thin-walled hollow parts (~1.4-2.0 mm walls) print ~86-92% solid; A1 mini averages ~2.4-3.8 cm^3/hr at 0.12 mm
+// and ~5.5-7.5 cm^3/hr at 0.16 mm including retractions, travel, bed leveling (~6 min/plate), and detail moves.
 const PLA_DENSITY_G_CM3 = 1.24;
 function estimateFilamentGrams(name: string, volCm3: number): number {
   const n = name.toLowerCase();
-  const fillFactor = n.includes("pulley") ? 1.0 : n.includes("deck") ? 0.92 : 0.86;
-  const supportAndBrim = n.includes("deck") ? 1.15 : n.includes("car") || n.includes("bogie") ? 1.12 : 1.05;
+  const fillFactor = n.includes("pulley") ? 1.0 : n.includes("deck") ? 0.90 : 0.86;
+  const supportAndBrim = n.includes("car") || n.includes("bogie") ? 1.12 : 1.05;
   return volCm3 * PLA_DENSITY_G_CM3 * fillFactor * supportAndBrim;
+}
+
+function estimatePrintMinutes(name: string, volCm3: number, heightMm: number): number {
+  const n = name.toLowerCase();
+  const is016 = n.includes("plinth") || n.includes("deck_main") || n.includes("deck_apron");
+  // Effective throughput on A1 mini for detailed miniature walls: ~0.42 g/min at 0.16 mm, ~0.24 g/min at 0.12 mm
+  const grams = estimateFilamentGrams(name, volCm3);
+  const gPerMin = is016 ? 0.42 : 0.24;
+  const layerOverhead = heightMm * (is016 ? 0.12 : 0.22);
+  return Math.max(3, grams / gPerMin + layerOverhead);
+}
+
+function formatDuration(totalMin: number): string {
+  const rounded = Math.round(totalMin);
+  if (rounded < 60) return `${rounded}m`;
+  const h = Math.floor(rounded / 60);
+  const m = rounded % 60;
+  return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
 
 const PART_PALETTE: Array<[number, number, number]> = [
@@ -148,7 +168,17 @@ function parseStl(
       minZ = Math.min(minZ, az, bz, cz); maxZ = Math.max(maxZ, az, bz, cz);
     }
     const volCm3 = Math.abs(vol6) / 6000;
-    return { name, verts: out, triCount, volCm3, grams: estimateFilamentGrams(name, volCm3), min: [minX, minY, minZ], max: [maxX, maxY, maxZ] };
+    const heightMm = triCount ? Math.max(0, maxZ - minZ) : 0;
+    return {
+      name,
+      verts: out,
+      triCount,
+      volCm3,
+      grams: estimateFilamentGrams(name, volCm3),
+      minutes: estimatePrintMinutes(name, volCm3, heightMm),
+      min: [minX, minY, minZ],
+      max: [maxX, maxY, maxZ],
+    };
   }
 
   // ASCII STL parser
@@ -192,12 +222,14 @@ function parseStl(
     minZ = Math.min(minZ, az, bz, cz); maxZ = Math.max(maxZ, az, bz, cz);
   }
   const volCm3 = Math.abs(vol6) / 6000;
+  const heightMm = triCount ? Math.max(0, maxZ - minZ) : 0;
   return {
     name,
     verts: out,
     triCount,
     volCm3,
     grams: estimateFilamentGrams(name, volCm3),
+    minutes: estimatePrintMinutes(name, volCm3, heightMm),
     min: triCount ? [minX, minY, minZ] : [0, 0, 0],
     max: triCount ? [maxX, maxY, maxZ] : [0, 0, 0],
   };
@@ -411,6 +443,7 @@ export function PrintablePanel() {
   const totalTris = useMemo(() => visibleParts.reduce((s, p) => s + p.triCount, 0), [visibleParts]);
   const totalGrams = useMemo(() => visibleParts.reduce((s, p) => s + p.grams, 0), [visibleParts]);
   const totalVolCm3 = useMemo(() => visibleParts.reduce((s, p) => s + p.volCm3, 0), [visibleParts]);
+  const totalMinutes = useMemo(() => visibleParts.reduce((s, p) => s + p.minutes, 0), [visibleParts]);
 
   const bounds = useMemo(() => {
     if (visibleParts.length === 0) return { min: [0, 0, 0] as [number, number, number], max: [150, 80, 80] as [number, number, number] };
@@ -703,9 +736,9 @@ export function PrintablePanel() {
 
         <div className="mb-3 rounded-lg border border-amber-400/25 bg-slate-950/80 p-2.5">
           <div className="flex items-baseline justify-between">
-            <span className="text-[11px] font-medium text-slate-400">Est. PLA Filament</span>
-            <span className="font-mono text-base font-bold text-amber-300">
-              {totalGrams.toFixed(1)} g
+            <span className="text-[11px] font-medium text-slate-400">Est. PLA / Time</span>
+            <span className="font-mono text-sm font-bold text-amber-300">
+              {totalGrams.toFixed(1)} g · ~{formatDuration(totalMinutes)}
             </span>
           </div>
           <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-slate-500">
@@ -751,7 +784,7 @@ export function PrintablePanel() {
                       <span className="truncate font-mono text-[11px] font-medium">{f.name}</span>
                     </div>
                     <div className="mt-0.5 pl-4 text-[10px] text-slate-500">
-                      {p ? `${p.grams.toFixed(1)} g · ${p.triCount.toLocaleString()} tris` : "loading…"} · {(f.size / 1024).toFixed(0)} KB
+                      {p ? `${p.grams.toFixed(1)} g · ~${formatDuration(p.minutes)}` : "loading…"} · {(f.size / 1024).toFixed(0)} KB
                     </div>
                   </div>
                   {isHidden ? <EyeOff className="h-3.5 w-3.5 shrink-0" /> : <Eye className="h-3.5 w-3.5 shrink-0 text-amber-400" />}

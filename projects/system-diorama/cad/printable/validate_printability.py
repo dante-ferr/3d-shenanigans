@@ -136,13 +136,13 @@ def analyze_stl(path: Path) -> dict:
     if vol_mm3 < 10.0:
         errors.append(f"near-zero volume ({vol_mm3:.2f} mm^3)")
     if non_manifold > 0:
-        if path.name == "city_deck.stl" and non_manifold <= 12:
+        if path.name in ("city_deck.stl", "city_deck_main.stl", "city_deck_apron.stl") and non_manifold <= 12:
             warnings.append(f"nm={non_manifold} (auto-repaired by slicer)")
         else:
             errors.append(f"non-manifold edges={non_manifold}")
     if tiny_islands > 0:
         warnings.append(f"{tiny_islands} tiny island(s) < 15 mm^3")
-    if steep_pct > 18.0 and path.name not in ("city_deck.stl", "plinth_base.stl", "arches.stl", "bogie.stl"):
+    if steep_pct > 18.0 and path.name not in ("city_deck.stl", "city_deck_main.stl", "city_deck_apron.stl", "plinth_base.stl", "arches.stl", "bogie.stl"):
         warnings.append(f"steep overhang area={steep_pct:.1f}%")
 
     return {

@@ -1728,8 +1728,10 @@ def generate_city_deck_scad() -> str:
         cuts.append(scad_color(ROAD_MARKING, "union() {\n" + "\n".join(road_mark_cuts) + "\n}"))
     cuts.extend(_build_plaza_circuit_traces(L))
 
-    # Ensure screen bay stays 100% open & clean
+    # Ensure screen bay stays 100% open & clean + matching pockets for plinth_base's 2 apron snap-nubs (z=25.0)
     cuts.append(scad_color(PLINTH_CHARCOAL, scad_box(pose["x"] - 0.1, ay0 - 5.0, -5.0, pose["w"] + 0.2, -ay0 + 5.0, 50.0)))
+    cuts.append(scad_color(PLINTH_CHARCOAL, scad_box(7.6, 1.10, 24.45, 6.8, 0.55, 1.10)))
+    cuts.append(scad_color(PLINTH_CHARCOAL, scad_box(101.6, 1.10, 24.45, 6.8, 0.55, 1.10)))
 
     post_union.extend([_build_sys_town_plaque(), *street_props])
 
@@ -1752,6 +1754,51 @@ def generate_city_deck_scad() -> str:
         "",
     ]
     return "\n".join(scad)
+
+
+def generate_city_deck_main_scad() -> str:
+    """Upper main city deck + east high apron terrace (z >= 36.9 mm, zero 24.5 mm mid-air overhang!)."""
+    full = generate_city_deck_scad()
+    body = full.split("union() {", 1)[1]
+    return "\n".join([
+        "// System Diorama - Printable Upper Main City Deck (print/city_deck_main.stl)",
+        "// Lays nearly flat on build plate (z=36.9..46.7 mm) — eliminates 24.5 mm mid-air supports!",
+        "$fn = 32;",
+        "",
+        "intersection() {",
+        "  union() {" + body,
+        "  difference() {",
+        "    union() {",
+        "      translate([-5, 0.0, 35.0]) cube([160, 90, 25]);",
+        "      translate([133.55, -25, 39.15]) cube([22, 26, 15]);",
+        "    }",
+        "    translate([1.8, -0.1, 14.0]) cube([18.2, 1.75, 25.25]);",
+        "    translate([77.3, -0.1, 14.0]) cube([56.2, 1.75, 25.25]);",
+        "  }",
+        "}",
+        "",
+    ])
+
+
+def generate_city_deck_apron_scad() -> str:
+    """Lower front apron shelves + diagonal ramp + SYS-TOWN retaining wall (flat at z=14.8 mm, ZERO supports!)."""
+    full = generate_city_deck_scad()
+    body = full.split("union() {", 1)[1]
+    return "\n".join([
+        "// System Diorama - Printable Lower Front Apron & SYS-TOWN Ramp (print/city_deck_apron.stl)",
+        "// Lays 100% flat on build plate at z=14.8 mm — ZERO supports!",
+        "$fn = 32;",
+        "",
+        "intersection() {",
+        "  union() {" + body,
+        "  union() {",
+        "    translate([-5, -25, 14.0]) cube([138.50, 24.98, 28.0]);",
+        "    translate([1.8, -0.50, 14.0]) cube([18.2, 2.15, 25.20]);",
+        "    translate([77.3, -0.50, 14.0]) cube([56.2, 2.15, 25.20]);",
+        "  }",
+        "}",
+        "",
+    ])
 
 
 def generate_building_block_scad(group_name: str) -> str:

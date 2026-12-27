@@ -13,6 +13,8 @@ if __package__ in (None, ""):
 from cad.printable.city import (
     BUILDING_GROUPS,
     generate_building_block_scad,
+    generate_city_deck_apron_scad,
+    generate_city_deck_main_scad,
     generate_city_deck_scad,
 )
 from cad.printable.common import (
@@ -28,12 +30,16 @@ from cad.printable.plinth import generate_plinth_scad
 
 MECHANICAL_PARTS = ["pulley_20t", "corner_rollers", "bogie", "car", "arches"]
 BUILDING_PARTS = list(BUILDING_GROUPS.keys())
-ALL_PARTS = ["plinth_base", "city_deck", *BUILDING_PARTS, *MECHANICAL_PARTS]
+ALL_PARTS = ["plinth_base", "city_deck_main", "city_deck_apron", *BUILDING_PARTS, *MECHANICAL_PARTS]
 
 
 def scad_for_part(name: str) -> str:
     if name == "plinth_base":
         return generate_plinth_scad()
+    if name == "city_deck_main":
+        return generate_city_deck_main_scad()
+    if name == "city_deck_apron":
+        return generate_city_deck_apron_scad()
     if name == "city_deck":
         return generate_city_deck_scad()
     if name in BUILDING_GROUPS:
@@ -66,8 +72,8 @@ def render_previews() -> None:
 
     write_colored_scads()
 
-    # Full painted assembly wrapper (plinth + city_deck + all 20 modular blocks + car + arches)
-    asm_parts = ["plinth_base", "city_deck", *BUILDING_PARTS, "car", "arches"]
+    # Full painted assembly wrapper (plinth + split city decks + all 20 modular blocks + car + arches)
+    asm_parts = ["plinth_base", "city_deck_main", "city_deck_apron", *BUILDING_PARTS, "car", "arches"]
     lines = [
         f'include <{(SCAD_OUT_DIR / f"{p}.scad").resolve()}>'
         for p in asm_parts

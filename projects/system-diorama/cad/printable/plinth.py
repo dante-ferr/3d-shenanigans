@@ -478,13 +478,27 @@ def generate_plinth_scad() -> str:
         fs = [[0, 4, 3, 2, 1], [5, 6, 7, 8, 9], [0, 1, 6, 5], [1, 2, 7, 6], [2, 3, 8, 7], [3, 4, 9, 8], [4, 0, 5, 9]]
         return scad_polyhedron(vs, fs)
 
-    # 2 on left wall, 2 on right wall, 1 on back wall, 1 on front inner backing wall
+    # 2 on left wall, 2 on right wall, 1 on back wall, 1 on front inner backing wall (city_deck_main)
     internals.append(_lid_nub_x(wall, 1.0, 20.0, 26.0))
     internals.append(_lid_nub_x(wall, 1.0, 54.0, 60.0))
     internals.append(_lid_nub_x(pw - wall, -1.0, 20.0, 26.0))
     internals.append(_lid_nub_x(pw - wall, -1.0, 54.0, 60.0))
     internals.append(_lid_nub_y(pd - wall, -1.0, 100.0, 106.0))
     internals.append(_lid_nub_y(3.8, 1.0, 92.0, 98.0))
+    # 2 front-apron tie-plate snap nubs at z=25.0 pointing -Y from inner backing wall y=1.80 -> engages city_deck_apron!
+    def _apron_nub_y(x0_n: float, x1_n: float, zm: float = 25.0) -> str:
+        hh, d_out, emb = 0.45, 0.45, 0.15
+        pts = [
+            (1.80 + emb, zm - hh), (1.80, zm - hh),
+            (1.80 - d_out, zm), (1.80, zm + hh),
+            (1.80 + emb, zm + hh),
+        ]
+        vs = [[x0_n, py, pz] for py, pz in pts] + [[x1_n, py, pz] for py, pz in pts]
+        fs = [[0, 4, 3, 2, 1], [5, 6, 7, 8, 9], [0, 1, 6, 5], [1, 2, 7, 6], [2, 3, 8, 7], [3, 4, 9, 8], [4, 0, 5, 9]]
+        return scad_polyhedron(vs, fs)
+
+    internals.append(_apron_nub_y(8.0, 14.0))
+    internals.append(_apron_nub_y(102.0, 108.0))
 
     # 8) Subtle Engraved PCB Circuit-Trace Relief on Outer Plinth Walls
     left_trace = _side_wall_traces(pd, rim_z)
