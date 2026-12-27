@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Crosshair, Eye, EyeOff, Layers, Paintbrush, Radio, RefreshCw, RotateCcw } from "lucide-react";
-import { invertMat4, lookAt, mulMat4, perspective } from "@/lib/webgl";
+import { getCameraMVP, poseFromTarget, useFreeCamera } from "@/lib/camera";
+import { invertMat4 } from "@/lib/webgl";
 
 interface PrintableFile {
   name: string;
@@ -349,9 +350,9 @@ export function PrintablePanel() {
   const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const camRef = useRef({ yaw: 0.55, pitch: 0.48, dist: 280, dragging: false, lastX: 0, lastY: 0, downX: 0, downY: 0 });
+  const hasInitCenterRef = useRef(false);
   const mvpRef = useRef<Float32Array | null>(null);
-  const glRef = useRef<{ gl: WebGLRenderingContext; program: WebGLProgram; vbo: WebGLBuffer; count: number; center: [number, number, number] } | null>(null);
+  const glRef = useRef<{ gl: WebGLRenderingContext; program: WebGLProgram; vbo: WebGLBuffer; count: number } | null>(null);
 
   const fetchPrintable = useCallback(async (force = false) => {
     try {
@@ -440,6 +441,26 @@ export function PrintablePanel() {
   }, []);
 
   const visibleParts = useMemo(() => parsed.filter((p) => !hidden[p.name]), [parsed, hidden]);
+
+  const initialPose = useMemo(() => poseFromTarget([75, 34, 38], 0.55, 0.48, 280), []);
+
+  const { camRef, reset, step, setDefaults, canvasProps } = useFreeCamera(canvasRef, {
+    defaults: initialPose,
+    onLeftClick: (ndcX, ndcY) => {
+      if (mvpRef.current && visibleParts.length > 0) {
+        const hit = pickStlPart(ndcX, ndcY, mvpRef.current, visibleParts);
+        setSelectedPart((prev) => (hit && prev === hit ? null : hit));
+      }
+    },
+    onHoverMove: (ndcX, ndcY) => {
+      if (hoverHighlight && mvpRef.current && visibleParts.length > 0) {
+        setHoveredIfChanged(pickStlPart(ndcX, ndcY, mvpRef.current, visibleParts));
+      }
+    },
+    onHoverLeave: () => {
+      setHoveredIfChanged(null);
+    },
+  });
   const totalTris = useMemo(() => visibleParts.reduce((s, p) => s + p.triCount, 0), [visibleParts]);
   const totalGrams = useMemo(() => visibleParts.reduce((s, p) => s + p.grams, 0), [visibleParts]);
   const totalVolCm3 = useMemo(() => visibleParts.reduce((s, p) => s + p.volCm3, 0), [visibleParts]);
@@ -471,12 +492,16 @@ export function PrintablePanel() {
     st.gl.bindBuffer(st.gl.ARRAY_BUFFER, st.vbo);
     st.gl.bufferData(st.gl.ARRAY_BUFFER, merged, st.gl.STATIC_DRAW);
     st.count = totalFloats / 6;
-    st.center = [
-      (bounds.min[0] + bounds.max[0]) / 2,
-      (bounds.min[1] + bounds.max[1]) / 2,
-      (bounds.min[2] + bounds.max[2]) / 2,
-    ];
-  }, [visibleParts, bounds]);
+    if (visibleParts.length > 0) {
+      const center: [number, number, number] = [
+        (bounds.min[0] + bounds.max[0]) / 2,
+        (bounds.min[1] + bounds.max[1]) / 2,
+        (bounds.min[2] + bounds.max[2]) / 2,
+      ];
+      setDefaults(poseFromTarget(center, 0.55, 0.48, 280), !hasInitCenterRef.current);
+      hasInitCenterRef.current = true;
+    }
+  }, [visibleParts, bounds, setDefaults]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -509,7 +534,7 @@ export function PrintablePanel() {
     gl.linkProgram(program);
 
     const vbo = gl.createBuffer()!;
-    glRef.current = { gl, program, vbo, count: 0, center: [75, 34, 38] };
+    glRef.current = { gl, program, vbo, count: 0 };
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
@@ -522,24 +547,19 @@ export function PrintablePanel() {
     ro.observe(canvas);
 
     let raf = 0;
-    const draw = () => {
+    let last = performance.now();
+    const draw = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      step(dt);
+
       const st = glRef.current;
       if (st) {
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.clearColor(0.067, 0.082, 0.106, 1);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         if (st.count > 0) {
-          const cam = camRef.current;
-          const [cx, cy, cz] = st.center;
-          const eye: [number, number, number] = [
-            cx + cam.dist * Math.cos(cam.pitch) * Math.sin(cam.yaw),
-            cy - cam.dist * Math.cos(cam.pitch) * Math.cos(cam.yaw),
-            cz + cam.dist * Math.sin(cam.pitch),
-          ];
-          const mvp = mulMat4(
-            perspective(0.72, canvas.width / Math.max(1, canvas.height), 2, 1200),
-            lookAt(eye, [cx, cy, cz], [0, 0, 1]),
-          );
+          const mvp = getCameraMVP(camRef.current, canvas.width, canvas.height);
           mvpRef.current = mvp;
           gl.enable(gl.DEPTH_TEST);
           gl.useProgram(st.program);
@@ -561,15 +581,15 @@ export function PrintablePanel() {
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, []);
+  }, [camRef, step]);
 
   const sizeX = (bounds.max[0] - bounds.min[0]).toFixed(1);
   const sizeY = (bounds.max[1] - bounds.min[1]).toFixed(1);
   const sizeZ = (bounds.max[2] - bounds.min[2]).toFixed(1);
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-      <div className="lg:col-span-9">
+    <div className="grid grid-cols-1 gap-4 lg:h-[calc(100vh-132px)] lg:min-h-[720px] lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="flex min-h-0 flex-col">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${live ? "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30" : "bg-slate-800 text-slate-400"}`}>
@@ -628,52 +648,11 @@ export function PrintablePanel() {
           </div>
         </div>
 
-        <div className="relative h-[640px] w-full overflow-hidden rounded-xl border border-slate-800 bg-[#11151b]">
+        <div className="relative h-[680px] w-full overflow-hidden rounded-xl border border-slate-800 bg-[#11151b] lg:h-auto lg:min-h-0 lg:flex-1">
           <canvas
             ref={canvasRef}
-            className="block h-full w-full cursor-grab active:cursor-grabbing"
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId);
-              camRef.current.dragging = true;
-              camRef.current.lastX = e.clientX;
-              camRef.current.lastY = e.clientY;
-              camRef.current.downX = e.clientX;
-              camRef.current.downY = e.clientY;
-            }}
-            onPointerUp={(e) => {
-              const cam = camRef.current;
-              cam.dragging = false;
-              const moved = Math.hypot(e.clientX - cam.downX, e.clientY - cam.downY);
-              if (moved < 5 && mvpRef.current && visibleParts.length > 0) {
-                const rect = e.currentTarget.getBoundingClientRect();
-                const ndcX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-                const ndcY = 1 - ((e.clientY - rect.top) / rect.height) * 2;
-                const hit = pickStlPart(ndcX, ndcY, mvpRef.current, visibleParts);
-                setSelectedPart((prev) => (hit && prev === hit ? null : hit));
-              }
-            }}
-            onPointerMove={(e) => {
-              const cam = camRef.current;
-              if (cam.dragging) {
-                cam.yaw -= (e.clientX - cam.lastX) * 0.008;
-                cam.pitch = Math.min(1.42, Math.max(-0.4, cam.pitch - (e.clientY - cam.lastY) * 0.008));
-                cam.lastX = e.clientX;
-                cam.lastY = e.clientY;
-                return;
-              }
-              if (hoverHighlight && mvpRef.current && visibleParts.length > 0) {
-                const rect = e.currentTarget.getBoundingClientRect();
-                const ndcX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-                const ndcY = 1 - ((e.clientY - rect.top) / rect.height) * 2;
-                setHoveredIfChanged(pickStlPart(ndcX, ndcY, mvpRef.current, visibleParts));
-              }
-            }}
-            onPointerLeave={() => {
-              setHoveredIfChanged(null);
-            }}
-            onWheel={(e) => {
-              camRef.current.dist = Math.min(600, Math.max(60, camRef.current.dist + e.deltaY * 0.25));
-            }}
+            className="block h-full w-full cursor-grab outline-none focus:ring-1 focus:ring-inset focus:ring-amber-400/40"
+            {...canvasProps}
           />
           {files.length === 0 && (
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
@@ -683,8 +662,8 @@ export function PrintablePanel() {
               </p>
             </div>
           )}
-          <div className="pointer-events-none absolute left-3 top-3 rounded-lg border border-slate-700/70 bg-slate-950/75 px-3 py-1.5 text-xs text-slate-300 backdrop-blur">
-            Drag to orbit · Scroll to zoom · {totalTris.toLocaleString()} triangles
+          <div className="pointer-events-none absolute left-3 top-3 max-w-[calc(100%-130px)] rounded-lg border border-slate-700/70 bg-slate-950/75 px-3 py-1.5 text-xs text-slate-300 backdrop-blur">
+            Drag to look · WASD / Arrows move · Space up · Shift down · Scroll forward/back · Click select · {totalTris.toLocaleString()} tris
             {visibleParts.length > 0 && ` · ${sizeX} × ${sizeY} × ${sizeZ} mm`}
           </div>
           {(selectedPart || (hoverHighlight && hoveredPart)) && (
@@ -713,11 +692,8 @@ export function PrintablePanel() {
           )}
           <button
             type="button"
-            onClick={() => {
-              camRef.current.yaw = 0.55;
-              camRef.current.pitch = 0.48;
-              camRef.current.dist = 280;
-            }}
+            onClick={reset}
+            title="Reset camera (R)"
             className="absolute right-3 top-3 flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/85 px-2.5 py-1.5 text-xs text-slate-200 backdrop-blur hover:border-amber-400/60 hover:text-amber-300"
           >
             <RotateCcw className="h-3.5 w-3.5" />
@@ -726,7 +702,7 @@ export function PrintablePanel() {
         </div>
       </div>
 
-      <aside className="flex h-[680px] flex-col rounded-xl border border-slate-800 bg-slate-900/70 p-4 lg:col-span-3">
+      <aside className="flex h-[520px] min-h-0 flex-col rounded-xl border border-slate-800 bg-slate-900/70 p-4 lg:h-auto">
         <h2 className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
           Printable STL Parts ({files.length})
         </h2>

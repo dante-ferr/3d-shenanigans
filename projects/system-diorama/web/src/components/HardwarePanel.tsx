@@ -52,8 +52,8 @@ export function HardwarePanel({ hardwareParts, clearances }: HardwarePanelProps)
   return (
     <div className="space-y-5">
       {/* Large 3D hardware cutaway + live hover inspector sidebar */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-9">
+      <div className="grid grid-cols-1 gap-4 lg:h-[calc(100vh-132px)] lg:min-h-[720px] lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="flex min-h-0 flex-col">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
               Hollow Plinth 3D Hardware Cutaway — Hover any part to inspect
@@ -68,12 +68,12 @@ export function HardwarePanel({ hardwareParts, clearances }: HardwarePanelProps)
             initialDist={195}
             highlightId={hovered?.id ?? null}
             onHoverPart={setHovered}
-            className="h-[620px] w-full"
+            className="h-[680px] w-full lg:h-auto lg:min-h-0 lg:flex-1"
           />
         </div>
 
         {/* Short live 3D Hover Sidebar */}
-        <aside className="flex h-[620px] flex-col rounded-xl border border-slate-800 bg-slate-900/70 p-4 lg:col-span-3">
+        <aside className="flex h-[520px] min-h-0 flex-col rounded-xl border border-slate-800 bg-slate-900/70 p-4 lg:h-auto">
           <h2 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
             <Crosshair className="h-3.5 w-3.5 text-amber-400" />
             3D Part Inspector

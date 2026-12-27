@@ -65,8 +65,8 @@ export function StudioApp() {
   }, []);
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6">
-      <header className="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+    <div className="w-full px-4 py-4 sm:px-6">
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-3.5">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-400/15 text-amber-400 ring-1 ring-amber-400/30">
             <Sparkles className="h-5 w-5" />
@@ -154,7 +154,9 @@ export function StudioApp() {
                 </span>
               </div>
 
-              {subView === "3d" && <Scene3DCanvas parts={cityParts} className="h-[620px] w-full" />}
+              {subView === "3d" && (
+                <Scene3DCanvas parts={cityParts} className="h-[calc(100vh-176px)] min-h-[680px] w-full" />
+              )}
               {subView === "plan" && (
                 <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#f4f0e6] p-4">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
