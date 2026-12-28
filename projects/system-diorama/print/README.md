@@ -14,16 +14,20 @@ python3 cad/printable/build.py --previews
 
 Use **single-color matte PLA** (light gray, bone, or warm clay-white makes primer & acrylic hand-painting effortless). Every part fits comfortably inside the **180 × 180 × 180 mm** Bambu Lab A1 mini build plate.
 
+> **Ready to print?** Open the pre-oriented, zero-knife-edge **6 `.3mf` build plates** in **[`plates/README.md`](plates/README.md)** and follow the 6-stage gradual bench-test guide in **[`TESTING.md`](TESTING.md)**!
+
 | File(s) | Bed Orientation in Bambu Studio | Layer Height | Walls / Infill | Supports | Notes |
 | --- | --- | --- | --- | --- | --- |
-| [`plinth_base.stl`](plinth_base.stl) | **Flat upright (`Z = 0` on bed)** | `0.16 mm` | 3 walls, 15% gyroid | **None** | `30°` display bezel, `45°` roller-pin corbels, `45°` Hall gusset, `45°` USB bay roof, and peaked wire tunnels are all self-supporting. |
-| [`city_deck.stl`](city_deck.stl) | **Upright (`Z = 14.8` apron deck on bed)** | `0.12 mm` (or `0.16 mm` variable) | 3 walls, 15% gyroid | **Tree (auto), build-plate only** | Tree supports touch only the hidden underside (`z = 39.3`) of the main deck—zero supports touch the roads, crosswalk, street props, cybernetic plaza traces, keyed sockets, or `Oxanium Bold` `SYS-TOWN` sign! |
-| `bldg_*.stl` (**20 modular blocks**) | **Flat upright on each block's keyed base** (*Lay on Face* / drop to bed; multi-house plates like `bldg_fillers_west.stl` share one exact flat base `Z`!) | `0.12 mm` | 2–3 walls, 15% gyroid | **None** | Every block has a `1.0 mm` keyed bottom skirt (`0.25 mm` radial clearance + SW keying lug), hollow LED shaft, and internal light-baffle walls between touching stops/annexes. Prime & hand-paint individually before plugging in! |
-| [`pulley_20t.stl`](pulley_20t.stl) | **Flat on bottom flange** | `0.12 mm` | 4 walls, 100% infill | **None** | `5.0 × 3.0 mm` double-flat bore (`+0.15 mm` tight slip fit onto `28BYJ-48` shaft). |
-| [`corner_rollers.stl`](corner_rollers.stl) | **Split to Objects → Auto-Arrange**, flat on bottom flange | `0.12 mm` | 3 walls, 25% infill | **None** | 8× `5.0 mm` OD free-spinning rollers (`3.70 mm` ID → `0.35 mm` radial clearance on `3.0 mm` pins). |
-| [`bogie.stl`](bogie.stl) | **Flat on top sled face (`Z = 38.5` on bed)** or upright with brim | `0.12 mm` | 3 walls, 40% infill | Minimal tree (build-plate only) | Houses two **`4 × 2 mm` N35 magnets** (`6.0 mm` center-to-center, `4.2 × 2.2 mm` pockets). |
-| [`car.stl`](car.stl) | **Flat on tires / bottom (`Z = 40.3` on bed)** | `0.08–0.12 mm` | 3 walls, 25% infill | **None** | Add `3 mm` outer brim. Underside has two `4.2 × 2.2 mm` pockets for **`4 × 2 mm` N35 magnets**. |
-| [`arches.stl`](arches.stl) | **Split to Objects**, lay each lintel **flat on its side face (E or W)** | `0.12 mm` | 3 walls, 20% infill | **None** | Zero-support printing for both arched soffits and recessed skybridge windows. |
+| [`plinth_base.stl`](plinth_base.stl) | **Flat upright (`Z = 0` on bed)** | `0.16–0.20 mm` | 3 walls, 15% gyroid | **None** | Self-supporting `30°` sealed-top display bezel (rear-insert), `45°` roller-pin corbels, pins-up ESP32 cradle, lowered/recessed Hall gusset, `6×` `45°` harness ledges, `45°` USB bay roof, and peaked wire tunnels. |
+| [`city_deck_main.stl`](city_deck_main.stl) | **Flat upright (`Z = 36.9` skirt on bed)** | `0.16 mm` | 3 walls, 15% gyroid | **Tree (auto), build-plate only** | Shallow `2.4 mm` hidden underside support only — zero supports touch roads, `10–LE` stone staircase, crosswalk, street props, cybernetic plaza traces, keyed sockets, or `SYS-TOWN` sign! |
+| [`city_deck_apron.stl`](city_deck_apron.stl) | **Split to Objects**, flat bottom (`Z = 14.8` on bed) | `0.16 mm` | 3 walls, 15% gyroid | **None** | Left & right front apron decks with tie-plate snap pockets (`0.6%` overhang). |
+| [`led_harness.stl`](led_harness.stl) | **Split to Objects** (included pre-oriented on Plate 5!) | `0.16 mm` | 3 walls, 15% gyroid | **None** | Open-top perimeter wire-routing frame (rests on 6 plinth ledges + 4 bumper posts), `#13`/`#16`/`#21` opaque light-baffle chimneys (`#13` lies flat on vertical west wall), and `#22`/`#23` apron cradles. |
+| `bldg_*.stl` (**20 modular blocks**) | **Flat upright on each block's keyed base** (pre-packed on Plates 2 & 6!) | `0.12–0.16 mm` | 2–3 walls, 15% gyroid | **None** | Blender-sculpted exteriors on `1.0 mm` keyed bases with removable Option A 45°-beveled snap dimples, hollow LED shafts, and matching underside/socket codes (`A5` decoupled from `A2`). |
+| [`pulley_20t.stl`](pulley_20t.stl) | **Flat on bottom flange** | `0.12 mm` | 4 walls, 100% infill | **None** | `Ø 5.2 mm` lower round counterbore + `5.0 × 3.0 mm` double-flat upper bore (`+0.15 mm` slip fit onto `28BYJ-48` shaft). |
+| [`corner_rollers.stl`](corner_rollers.stl) | **Split to Objects**, flat on bottom flange | `0.12 mm` | 3 walls, 25% infill | **None** | 8× `5.0 mm` OD free-spinning rollers (`3.70 mm` ID → `0.35 mm` radial clearance on `3.0 mm` pins). |
+| [`bogie.stl`](bogie.stl) | **Flipped flat on top sled face** (pre-oriented on Plate 1!) | `0.12 mm` | 3 walls, 40% infill | **None** | Outer-only belt saddle (`0.55 mm` radial clearance to pulley flange) with two flush `4.2 × 2.05 mm` pockets for **`4 × 2 mm` N35 magnets**. |
+| [`car.stl`](car.stl) | **Flat on tires / bottom** | `0.08–0.12 mm` | 3 walls, 25% infill | **None** | Add `3 mm` outer brim. Blender-sculpted vintage coupe with two flush `4.24 × 2.05 mm` pockets for **`4 × 2 mm` N35 magnets**. |
+| [`arches.stl`](arches.stl) | **Split to Objects**, laid **flat on E/W side** (pre-oriented on Plate 2!) | `0.12 mm` | 3 walls, 20% infill | **None** | Zero-support printing for both arched soffits and recessed skybridge windows. |
 
 ### Modular Building Blocks & Engraved Assembly Codes (`bldg_*.stl`)
 Every block has a short assembly code engraved **`0.45 mm` deep** on BOTH its flat underside (readable when flipped) AND the matching recessed socket floor on `city_deck.stl`:
@@ -38,7 +42,7 @@ Every block has a short assembly code engraved **`0.45 mm` deep** on BOTH its fl
 | **`W1`**, **`W2`** | [`bldg_fillers_west.stl`](bldg_fillers_west.stl) | Left terrace houses (`B = W1`, `W8 = W2`) |
 | **`E1`**, **`E2`**, **`E3`** | [`bldg_fillers_east.stl`](bldg_fillers_east.stl) | East scenery houses (`BM = E1`, `BR = E2`, `RF = E3`) |
 | **`A1`** | [`bldg_apron_w.stl`](bldg_apron_w.stl) | Apron west cluster (`P1 + P2 + P3`) |
-| **`A2`** | [`bldg_apron_mid.stl`](bldg_apron_mid.stl) | Apron mid pair (`P4 + P5`) |
+| **`A2`**, **`A5`** | [`bldg_apron_mid.stl`](bldg_apron_mid.stl) | Apron mid buildings (`P4 = A2` rotated `+20°`, `P5 = A5` decoupled) |
 | **`A3`** | [`bldg_apron_p7p8.stl`](bldg_apron_p7p8.stl) | Apron ramp pair (`P7 + P8`) |
 | **`A4`** | [`bldg_apron_f4.stl`](bldg_apron_f4.stl) | Apron east high terrace house (`F4`) |
 
@@ -55,7 +59,7 @@ Flip `city_deck.stl` upside down, seat each cut 1-LED 5050 WS2812B strip segment
 
 ## Hardware Fit & Assembly Order
 
-> For the recommended **5-stage gradual print → bench-test workflow** (starting with ~2.5 g of mechanical test parts before printing the large plinth/deck), see **[TESTING.md](TESTING.md)**.
+> For the recommended **6-stage gradual print → bench-test workflow** using the ready-to-slice `.3mf` plates in [`plates/`](plates/README.md), see **[TESTING.md](TESTING.md)**.
 
 1. **Dry-fit & deburr**:
    - Verify all 8 `corner_rollers.stl` spin freely on the `3.0 mm` pins in `plinth_base.stl` and `pulley_20t.stl` slips snugly onto the `28BYJ-48` double-flat shaft.
