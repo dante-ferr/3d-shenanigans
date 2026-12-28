@@ -136,6 +136,18 @@ class PlateSpec:
 
 PLATE_SPECS: list[PlateSpec] = [
     PlateSpec(
+        number=0,
+        slug="plate_00_quality_test",
+        title="Plate 00 — Stage 0: Print Quality Quick-Check",
+        stage="Stage 0 (Quality Quick-Check)",
+        layer_height="0.12 mm (detail)",
+        walls_infill="3 walls, 15% gyroid",
+        supports="NONE",
+        notes="Ultra-fast quality check of the sculpted coupe (`car`) and a rotated building (`6`). Add a 3 mm outer brim on `car`.",
+        part_filter=["car.stl", "bldg_stop6.stl"],
+        spacing=8.0,
+    ),
+    PlateSpec(
         number=1,
         slug="plate_01_drive_test",
         title="Plate 01 — Stage 1: Drive & Fit Micro-Test",
@@ -143,8 +155,8 @@ PLATE_SPECS: list[PlateSpec] = [
         layer_height="0.12 mm (or 0.16 mm)",
         walls_infill="3–4 walls, 25–100% infill (100% on pulley_20t)",
         supports="NONE",
-        notes="Add 3 mm outer brim on car & bogie. All 8 rollers included (toggle 6 off in Bambu Studio if testing 2 first).",
-        part_filter=["pulley_20t.stl", "bogie.stl", "car.stl", "corner_rollers.stl"],
+        notes="Add 3 mm outer brim on bogie. All 8 rollers included (toggle 6 off in Bambu Studio if testing 2 first). Reuse `car` from Plate 0.",
+        part_filter=["pulley_20t.stl", "bogie.stl", "corner_rollers.stl"],
         spacing=8.0,
     ),
     PlateSpec(
@@ -198,8 +210,8 @@ PLATE_SPECS: list[PlateSpec] = [
     PlateSpec(
         number=6,
         slug="plate_06_buildings",
-        title="Plate 06 — Stage 5: Remaining 18 Modular Buildings",
-        stage="Stage 5 (Remaining Buildings)",
+        title="Plate 06 — Stage 6: Remaining 17 Modular Buildings",
+        stage="Stage 6 (Remaining Buildings)",
         layer_height="0.16 mm (or 0.12 mm detail)",
         walls_infill="2–3 walls, 15% gyroid",
         supports="NONE",
@@ -218,7 +230,6 @@ PLATE_SPECS: list[PlateSpec] = [
             "bldg_stop4_w4.stl",
             "bldg_apron_f4.stl",
             "bldg_stop10.stl",
-            "bldg_stop6.stl",
             "bldg_stop9.stl",
             "bldg_tower.stl",
             "bldg_fillers_west.stl",
@@ -609,7 +620,10 @@ def export_3mf(path: Path, title: str, parts: list[OrientedPart]) -> None:
 def estimate_filament_and_time(spec: PlateSpec, parts: list[OrientedPart]) -> tuple[float, str]:
     """Estimate PLA grams and A1 mini print time from volume, layer height, and supports."""
     total_vol = sum(p.vol_cm3 for p in parts)
-    if spec.number == 1:
+    if spec.number == 0:
+        grams = total_vol * 1.20 + 0.2  # tiny detail check + car brim
+        minutes = 6 + total_vol * 10.5
+    elif spec.number == 1:
         grams = total_vol * 1.24 + 0.3  # dense small parts + brim
         minutes = 8 + total_vol * 10.5
     elif spec.number == 2:
@@ -651,7 +665,7 @@ def write_plates_readme(plate_results: list[dict], all_parts: list[tuple[int, Or
         "individually selectable object pre-positioned on the `180 × 180 mm` bed) and **`.stl`** (merged plate mesh).",
         "- **Verified invariants:** Every single part has `z_min == 0.000 mm`, `>= 6.0 mm` bed margin on all 4 sides, "
         "and `>= 5.0 mm` XY spacing between neighboring parts.",
-        f"- **Total estimated filament:** **~{total_grams:.1f} g PLA** across **6 plates** (**{len(all_parts)}** oriented parts).",
+        f"- **Total estimated filament:** **~{total_grams:.1f} g PLA** across **{len(plate_results)} plates** (**{len(all_parts)}** oriented parts).",
         "",
         "Rebuild all plates at any time with:",
         "",
@@ -677,7 +691,7 @@ def write_plates_readme(plate_results: list[dict], all_parts: list[tuple[int, Or
         part_summary = f"{len(parts)} pcs: " + ", ".join(f"`{s}`" for s in spec.part_filter)
         if len(spec.part_filter) > 5:
             part_summary = (
-                f"{len(parts)} pcs (18 remaining `bldg_*.stl` blocks: Monument, Stops 1–7/9–10, "
+                f"{len(parts)} pcs (17 remaining `bldg_*.stl` blocks: Monument, Stops 1–5/7/9–10, "
                 "Tower, Court, Apron W/Mid/P7P8/F4, West ×2 & East ×3 fillers)"
             )
         fp = f"`{v['footprint_x']:.1f} × {v['footprint_y']:.1f} × {v['max_z']:.1f}`"

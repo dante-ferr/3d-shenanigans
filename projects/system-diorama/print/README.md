@@ -14,7 +14,7 @@ python3 cad/printable/build.py --previews
 
 Use **single-color matte PLA** (light gray, bone, or warm clay-white makes primer & acrylic hand-painting effortless). Every part fits comfortably inside the **180 × 180 × 180 mm** Bambu Lab A1 mini build plate.
 
-> **Ready to print?** Open the pre-oriented, zero-knife-edge **6 `.3mf` build plates** in **[`plates/README.md`](plates/README.md)** and follow the 6-stage gradual bench-test guide in **[`TESTING.md`](TESTING.md)**!
+> **Ready to print?** Open the pre-oriented, zero-knife-edge **7 `.3mf` build plates** in **[`plates/README.md`](plates/README.md)** and follow the gradual bench-test guide in **[`TESTING.md`](TESTING.md)** (starts with a 12-minute `car` + `6` quality check on Plate 0)!
 
 | File(s) | Bed Orientation in Bambu Studio | Layer Height | Walls / Infill | Supports | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -59,7 +59,7 @@ Flip `city_deck.stl` upside down, seat each cut 1-LED 5050 WS2812B strip segment
 
 ## Hardware Fit & Assembly Order
 
-> For the recommended **6-stage gradual print → bench-test workflow** using the ready-to-slice `.3mf` plates in [`plates/`](plates/README.md), see **[TESTING.md](TESTING.md)**.
+> For the recommended **7-plate gradual print → bench-test workflow** using the ready-to-slice `.3mf` plates in [`plates/`](plates/README.md), see **[TESTING.md](TESTING.md)**.
 
 1. **Dry-fit & deburr**:
    - Verify all 8 `corner_rollers.stl` spin freely on the `3.0 mm` pins in `plinth_base.stl` and `pulley_20t.stl` slips snugly onto the `28BYJ-48` double-flat shaft.

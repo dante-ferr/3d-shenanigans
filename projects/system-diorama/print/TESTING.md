@@ -1,16 +1,17 @@
 # Gradual Print & Test Guide — SYS-Town (Bambu Lab A1 mini)
 
-Printing everything at once is risky on a tight mechanical + electronic build. Print in **6 ready-to-slice `.3mf` plates** from [`print/plates/`](plates/README.md) (starting with ~2.7 g of drive test parts) so you verify tolerances and electronics at each stage before committing to the next plate.
+Printing everything at once is risky on a tight mechanical + electronic build. Print in **7 ready-to-slice `.3mf` plates** from [`print/plates/`](plates/README.md) (starting with **Stage 0: ~0.9 g / ~12 min** for just `car` + `6` to inspect print quality) so you verify detail, tolerances, and electronics at each stage before committing to the next plate.
 
 | Stage | Plate | Parts | Est. Filament | Est. Print Time | Supports |
 | :---: | --- | --- | :---: | :---: | --- |
-| **1** | [`plate_01_drive_test.3mf`](plates/plate_01_drive_test.3mf) | Pulley, bogie, car, 8× rollers | ~2.7 g | ~28 min | None |
+| **0** | [`plate_00_quality_test.3mf`](plates/plate_00_quality_test.3mf) | `car` + `6` (`bldg_stop6`) **ONLY** | ~0.9 g | ~12 min | None |
+| **1** | [`plate_01_drive_test.3mf`](plates/plate_01_drive_test.3mf) | Pulley, bogie, 8× rollers | ~2.5 g | ~27 min | None |
 | **2** | [`plate_02_fit_coupon.3mf`](plates/plate_02_fit_coupon.3mf) | `LW+LE`, `stop8`, 2× arches | ~15.1 g | ~1 h 00 min | None |
 | **3** | [`plate_03_plinth_base.3mf`](plates/plate_03_plinth_base.3mf) | Hollow plinth base | ~94.8 g | ~3 h 25 min | None |
 | **4** | [`plate_04_city_deck_main.3mf`](plates/plate_04_city_deck_main.3mf) | Main city deck | ~41.6 g | ~2 h 27 min | Tree (auto), build plate only |
 | **5** | [`plate_05_apron_and_harness.3mf`](plates/plate_05_apron_and_harness.3mf) | Front apron ×2, LED harness ×4 | ~19.6 g | ~1 h 07 min | None |
-| **6** | [`plate_06_buildings.3mf`](plates/plate_06_buildings.3mf) | Remaining 22 building blocks | ~30.8 g | ~2 h 16 min | None |
-| **Total** | **6 plates (45 parts)** | Full SYS-Town diorama | **~204.6 g** | **~10 h 43 min** | Plate 4 only |
+| **6** | [`plate_06_buildings.3mf`](plates/plate_06_buildings.3mf) | Remaining 21 building pieces | ~30.3 g | ~2 h 13 min | None |
+| **Total** | **7 plates (45 parts)** | Full SYS-Town diorama | **~204.8 g** | **~10 h 51 min** | Plate 4 only |
 
 ---
 
@@ -22,14 +23,25 @@ Printing everything at once is risky on a tight mechanical + electronic build. P
    ```
    Confirm **29/29** STLs `[PASS]`, **24/24** `test_labels.py` `[PASS]`, and **49/49** 3D CSG checks `[PASS]` (`0.000 mm³`, including 200-pose swept bogie and `16.7 × 10.0 mm` WS2812B strip-fit checks).
 2. **Open ready-to-slice `.3mf` plates in Bambu Studio:**
-   All 6 plates in [`print/plates/`](plates/README.md) are already split, optimally rotated (flat-side-down, zero knife-edges), dropped to `z = 0.000 mm`, and packed inside `180 × 180 mm`. Only **Plate 4 (`plate_04_city_deck_main.3mf`)** needs supports (**Tree (auto), On build plate only**); all other 5 plates print with **NONE**.
+   All 7 plates in [`print/plates/`](plates/README.md) are already split, optimally rotated (flat-side-down, zero knife-edges), dropped to `z = 0.000 mm`, and packed inside `180 × 180 mm`. Only **Plate 4 (`plate_04_city_deck_main.3mf`)** needs supports (**Tree (auto), On build plate only**); all other 6 plates print with **NONE**.
 
 ---
 
-## Stage 1 — Plate 1: Drive Mechanism Micro-Test (~2.7 g PLA, ~28 min)
+## Stage 0 — Plate 0: Print Quality Quick-Check (~0.9 g PLA, ~12 min)
+
+**Open & Print:** [`print/plates/plate_00_quality_test.3mf`](plates/plate_00_quality_test.3mf)
+- 2 pcs **ONLY**: `car` + `6` (`bldg_stop6`) (`0.12 mm`, 3 walls, 15% gyroid, **no supports**, add a `3 mm` outer brim on `car`)
+
+**Inspect print quality before committing to the full build:**
+- [ ] **Fine detail & micro-bevels:** Check `car`'s curved fenders, windshield recess, headlights/grille, and `bldg_stop6`'s recessed windows, roof tiles, corner quoins, and underside code `6`.
+- [ ] **Magnet pockets & snap dimples:** Verify `car`'s `2×` bottom pockets (`Ø 4.24 × 2.05 mm`) and `bldg_stop6`'s keyed base + Option A beveled side-dimple snap nubs came out crisp on your `0.4 mm` nozzle.
+
+---
+
+## Stage 1 — Plate 1: Drive Mechanism Micro-Test (~2.5 g PLA, ~27 min)
 
 **Open & Print:** [`print/plates/plate_01_drive_test.3mf`](plates/plate_01_drive_test.3mf)
-- 11 pcs: `pulley_20t`, `bogie` (flipped flat), `car`, `corner_rollers` ×8 (`0.12 mm`, 3–4 walls, **no supports**, optional `3 mm` outer brim on `car`)
+- 10 pcs: `pulley_20t`, `bogie` (flipped flat), `corner_rollers` ×8 (`0.12 mm`, 3–4 walls, **no supports**, optional `3 mm` outer brim on `bogie`; reuse `car` from Stage 0)
 
 **Verify before printing anything larger:**
 - [ ] **Pulley shaft fit:** `pulley_20t` slips cleanly over the `28BYJ-48` lower round shank (`Ø 5.2 mm` counterbore) and onto the `5 × 3 mm` double-flat shaft without splitting or wobbling.
@@ -90,10 +102,10 @@ Printing everything at once is risky on a tight mechanical + electronic build. P
 
 ---
 
-## Stage 6 — Plate 6: Remaining Modular Buildings (~30.8 g PLA, ~2 h 16 min)
+## Stage 6 — Plate 6: Remaining Modular Buildings (~30.3 g PLA, ~2 h 13 min)
 
 **Open & Print:** [`print/plates/plate_06_buildings.3mf`](plates/plate_06_buildings.3mf)
-- 22 pcs: all remaining modular building blocks (including rotated `1`, `6`, `W1`, `E2`, `A2` and decoupled `A5`; `0.16 mm` or `0.12 mm`, **no supports**)
+- 21 pcs: all remaining modular building pieces (including rotated `1`, `W1`, `E2`, `A2` and decoupled `A5`; `0.16 mm` or `0.12 mm`, **no supports**; reuse `6` from Stage 0)
 
 **Final Assembly:**
 1. Dry-fit all 20 blocks + `arches` into `city_deck_main` & `city_deck_apron` (every building's underside code matches its socket code and `plan.svg`).

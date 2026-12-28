@@ -5,7 +5,7 @@ Generated parametrically from the 29 assembled-coordinate STLs in [`print/`](../
 - **Printer:** Bambu Lab A1 mini (`180 × 180 × 180 mm` build volume, `0.4 mm` nozzle, PLA)
 - **Format:** Each plate is exported as both **`.3mf`** (recommended — every part is a separate, individually selectable object pre-positioned on the `180 × 180 mm` bed) and **`.stl`** (merged plate mesh).
 - **Verified invariants:** Every single part has `z_min == 0.000 mm`, `>= 6.0 mm` bed margin on all 4 sides, and `>= 5.0 mm` XY spacing between neighboring parts.
-- **Total estimated filament:** **~204.6 g PLA** across **6 plates** (**45** oriented parts).
+- **Total estimated filament:** **~204.8 g PLA** across **7 plates** (**45** oriented parts).
 
 Rebuild all plates at any time with:
 
@@ -21,21 +21,23 @@ Aligned 1-to-1 with [`print/TESTING.md`](../TESTING.md) so you test mechanical t
 
 | Plate | File (`.3mf` / `.stl`) | Included Parts | Footprint (`X × Y × Z mm`) | Est. Filament | Est. Print Time | Layer Height | Bambu Studio Supports |
 | :---: | --- | --- | :---: | :---: | :---: | :---: | --- |
-| **1** | [`plate_01_drive_test.3mf`](plate_01_drive_test.3mf) / [`plate_01_drive_test.stl`](plate_01_drive_test.stl) | 11 pcs: `pulley_20t.stl`, `bogie.stl`, `car.stl`, `corner_rollers.stl` | `148.4 × 28.6 × 11.2` | `~2.7 g` | ~28 min | `0.12 mm (or 0.16 mm)` | **NONE** |
+| **0** | [`plate_00_quality_test.3mf`](plate_00_quality_test.3mf) / [`plate_00_quality_test.stl`](plate_00_quality_test.stl) | 2 pcs: `car.stl`, `bldg_stop6.stl` | `32.3 × 12.4 × 12.0` | `~0.9 g` | ~12 min | `0.12 mm (detail)` | **NONE** |
+| **1** | [`plate_01_drive_test.3mf`](plate_01_drive_test.3mf) / [`plate_01_drive_test.stl`](plate_01_drive_test.stl) | 10 pcs: `pulley_20t.stl`, `bogie.stl`, `corner_rollers.stl` | `148.2 × 14.8 × 11.2` | `~2.5 g` | ~27 min | `0.12 mm (or 0.16 mm)` | **NONE** |
 | **2** | [`plate_02_fit_coupon.3mf`](plate_02_fit_coupon.3mf) / [`plate_02_fit_coupon.stl`](plate_02_fit_coupon.stl) | 4 pcs: `bldg_load_pair.stl`, `bldg_stop8.stl`, `arches.stl` | `96.9 × 26.0 × 35.0` | `~15.1 g` | ~1 h 00 min | `0.16 mm (or 0.12 mm detail)` | **NONE** |
 | **3** | [`plate_03_plinth_base.3mf`](plate_03_plinth_base.3mf) / [`plate_03_plinth_base.stl`](plate_03_plinth_base.stl) | 1 pcs: `plinth_base.stl` | `150.0 × 103.8 × 39.3` | `~94.8 g` | ~3 h 25 min | `0.20 mm (or 0.16 mm)` | **NONE** |
 | **4** | [`plate_04_city_deck_main.3mf`](plate_04_city_deck_main.3mf) / [`plate_04_city_deck_main.stl`](plate_04_city_deck_main.stl) | 1 pcs: `city_deck_main.stl` | `150.0 × 100.0 × 13.9` | `~41.6 g` | ~2 h 27 min | `0.16 mm` | **Tree (auto), On build plate only** |
 | **5** | [`plate_05_apron_and_harness.3mf`](plate_05_apron_and_harness.3mf) / [`plate_05_apron_and_harness.stl`](plate_05_apron_and_harness.stl) | 6 pcs: `city_deck_apron.stl`, `led_harness.stl` | `146.8 × 112.0 × 25.9` | `~19.6 g` | ~1 h 07 min | `0.16 mm` | **NONE** |
-| **6** | [`plate_06_buildings.3mf`](plate_06_buildings.3mf) / [`plate_06_buildings.stl`](plate_06_buildings.stl) | 22 pcs (18 remaining `bldg_*.stl` blocks: Monument, Stops 1–7/9–10, Tower, Court, Apron W/Mid/P7P8/F4, West ×2 & East ×3 fillers) | `165.6 × 60.0 × 35.0` | `~30.8 g` | ~2 h 16 min | `0.16 mm (or 0.12 mm detail)` | **NONE** |
+| **6** | [`plate_06_buildings.3mf`](plate_06_buildings.3mf) / [`plate_06_buildings.stl`](plate_06_buildings.stl) | 21 pcs (17 remaining `bldg_*.stl` blocks: Monument, Stops 1–5/7/9–10, Tower, Court, Apron W/Mid/P7P8/F4, West ×2 & East ×3 fillers) | `165.6 × 59.6 × 35.0` | `~30.3 g` | ~2 h 13 min | `0.16 mm (or 0.12 mm detail)` | **NONE** |
 
 ### Plate-by-Plate Slicer Notes
 
-- **Plate 1 (`plate_01_drive_test.3mf`) — Stage 1 (Drive Micro-Test):** 3–4 walls, 25–100% infill (100% on pulley_20t). Margin `>= 15.8 mm`, `8.0 mm` min XY gap. Add 3 mm outer brim on car & bogie. All 8 rollers included (toggle 6 off in Bambu Studio if testing 2 first).
+- **Plate 0 (`plate_00_quality_test.3mf`) — Stage 0 (Quality Quick-Check):** 3 walls, 15% gyroid. Margin `>= 73.8 mm`, `8.0 mm` min XY gap. Ultra-fast quality check of the sculpted coupe (`car`) and a rotated building (`6`). Add a 3 mm outer brim on `car`.
+- **Plate 1 (`plate_01_drive_test.3mf`) — Stage 1 (Drive Micro-Test):** 3–4 walls, 25–100% infill (100% on pulley_20t). Margin `>= 15.9 mm`, `8.0 mm` min XY gap. Add 3 mm outer brim on bogie. All 8 rollers included (toggle 6 off in Bambu Studio if testing 2 first). Reuse `car` from Plate 0.
 - **Plate 2 (`plate_02_fit_coupon.3mf`) — Stage 2 (OLED & Detail Coupon):** 3 walls, 15% gyroid. Margin `>= 41.6 mm`, `8.0 mm` min XY gap. Verify 0.96" OLED fit in LW (`bldg_load_pair`), micro-bevels on `bldg_stop8`, and zero-support flat-laid arches.
 - **Plate 3 (`plate_03_plinth_base.3mf`) — Stage 3 (Plinth & Bench Run):** 3 walls, 15% gyroid. Margin `>= 15.0 mm`, single object. 30° display bezel, 45° pin corbels, Hall gusset, and USB bay roof are all self-supporting.
 - **Plate 4 (`plate_04_city_deck_main.3mf`) — Stage 4a (City Deck Main):** 3 walls, 15% gyroid. Margin `>= 15.0 mm`, single object. ONLY plate requiring supports. Tree supports touch only the hidden underside (z = 39.3); top roads & sockets stay untouched.
 - **Plate 5 (`plate_05_apron_and_harness.3mf`) — Stage 4b (Apron & LED Harness):** 3 walls, 15% gyroid. Margin `>= 16.6 mm`, `6.0 mm` min XY gap. All 2 apron pieces + 4 LED harness pieces individually oriented flat for 0–2.8% overhang and zero supports.
-- **Plate 6 (`plate_06_buildings.3mf`) — Stage 5 (Remaining Buildings):** 2–3 walls, 15% gyroid. Margin `>= 7.2 mm`, `6.0 mm` min XY gap. All remaining modular building pieces flat peg-down on keyed bases; prime & hand-paint individually.
+- **Plate 6 (`plate_06_buildings.3mf`) — Stage 6 (Remaining Buildings):** 2–3 walls, 15% gyroid. Margin `>= 7.2 mm`, `6.0 mm` min XY gap. All remaining modular building pieces flat peg-down on keyed bases; prime & hand-paint individually.
 
 ---
 
@@ -45,9 +47,10 @@ Steep overhang % measures downward-facing surface area (`nz < -0.85`, > 58° fro
 
 | Plate | Part Name | Source STL | Orientation | Bed Dims (`X × Y × Z mm`) | `z_min` | Overhang Before → After | Bed Contact |
 | :---: | --- | --- | --- | :---: | :---: | :---: | :---: |
+| 0 | `car` | `car.stl` | Flat upright (base at z=0) | `12.0 × 6.0 × 5.0` | `0.000` | 11.1% | `23.0 mm²` |
+| 0 | `bldg_stop6` | `bldg_stop6.stl` | Flat upright (base at z=0) | `12.4 × 12.4 × 12.0` | `0.000` | 10.3% | `40.9 mm²` |
 | 1 | `pulley_20t` | `pulley_20t.stl` | Flat upright (base at z=0) | `14.8 × 14.8 × 8.0` | `0.000` | 8.2% | `150.4 mm²` |
 | 1 | `bogie` | `bogie.stl` | 180° flat on top sled face | `11.8 × 5.8 × 11.2` | `0.000` | **13.7% → 8.3%** | `33.5 mm²` |
-| 1 | `car` | `car.stl` | Flat upright (base at z=0) | `12.0 × 6.0 × 5.0` | `0.000` | 11.1% | `23.0 mm²` |
 | 1 | `corner_rollers_01` | `corner_rollers.stl` | Flat upright (base at z=0) | `6.2 × 6.2 × 8.0` | `0.000` | 0.1% | `19.3 mm²` |
 | 1 | `corner_rollers_02` | `corner_rollers.stl` | Flat upright (base at z=0) | `6.2 × 6.2 × 8.0` | `0.000` | 0.1% | `19.3 mm²` |
 | 1 | `corner_rollers_03` | `corner_rollers.stl` | Flat upright (base at z=0) | `6.2 × 6.2 × 8.0` | `0.000` | 0.1% | `19.3 mm²` |
@@ -82,7 +85,6 @@ Steep overhang % measures downward-facing surface area (`nz < -0.85`, > 58° fro
 | 6 | `bldg_stop4_w4` | `bldg_stop4_w4.stl` | Flat upright (base at z=0) | `15.0 × 16.0 × 21.0` | `0.000` | 9.7% | `93.6 mm²` |
 | 6 | `bldg_apron_f4` | `bldg_apron_f4.stl` | Flat upright (base at z=0) | `14.0 × 14.0 × 13.0` | `0.000` | 11.9% | `137.2 mm²` |
 | 6 | `bldg_stop10` | `bldg_stop10.stl` | Flat upright (base at z=0) | `14.0 × 12.0 × 15.0` | `0.000` | 12.7% | `102.9 mm²` |
-| 6 | `bldg_stop6` | `bldg_stop6.stl` | Flat upright (base at z=0) | `12.4 × 12.4 × 12.0` | `0.000` | 10.3% | `40.9 mm²` |
 | 6 | `bldg_stop9` | `bldg_stop9.stl` | Flat upright (base at z=0) | `12.0 × 12.0 × 17.0` | `0.000` | 10.4% | `84.7 mm²` |
 | 6 | `bldg_tower` | `bldg_tower.stl` | Flat upright (base at z=0) | `8.0 × 8.0 × 29.0` | `0.000` | 11.5% | `33.4 mm²` |
 | 6 | `bldg_filler_west_B_W1` | `bldg_fillers_west.stl` | Flat upright (base at z=0) | `15.0 × 13.0 × 13.0` | `0.000` | 9.9% | `43.9 mm²` |

@@ -44,7 +44,7 @@ OLED, and a classical four-column court monument.
 
 ```text
 cad/           editable CAD sources (diorama massing, printable OpenSCAD, Blender sculpt pipeline)
-print/         validated STLs, 6 ready-to-slice .3mf plates, and build/test guides
+print/         validated STLs, 7 ready-to-slice .3mf plates, and build/test guides
 firmware/      ESP32 microcontroller sketch (diorama.ino)
 driver/        host software
 electronics/   wiring, BOM, and board notes
