@@ -75,7 +75,7 @@ PART_ORIENTATIONS: dict[str, tuple[str, str]] = {
     "bogie": ("rx180", "180° flat on top sled face"),
     "led_harness_apron_cradle_w": ("rx90", "90° flat side down"),
     "led_harness_main_tray": ("orig", "Flat upright (0% overhang)"),
-    "led_harness_riser": ("ry-90", "90° flat on vertical west wall (solid bed contact)"),
+    "led_harness_riser": ("ry90", "90° flat on vertical east wall + flush column (zero floating leg!)"),
     "led_harness_apron_cradle_e": ("rx90", "90° flat side down"),
 }
 
@@ -171,7 +171,7 @@ PLATE_SPECS: list[PlateSpec] = [
         layer_height="0.16 mm High Quality",
         walls_infill="3 walls, 15% gyroid",
         supports="NONE",
-        notes="100% hidden inside plinth — print on 0.4 mm nozzle for strength & speed. All 4 pieces lie flat for zero supports.",
+        notes="100% hidden inside plinth — print on 0.4 mm nozzle with 5 mm outer brim. All 4 pieces (including flush-column riser) lie 100% flat with zero floating legs.",
         part_filter=["led_harness.stl"],
         spacing=6.0,
     ),

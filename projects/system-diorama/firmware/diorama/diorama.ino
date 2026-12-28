@@ -33,11 +33,15 @@ constexpr int HALFSTEPS_PER_LOOP = 20379;
 Adafruit_NeoPixel strip(NUM_LEDS, PIN_LEDS, NEO_GRB + NEO_KHZ800);
 #endif
 
-// Named LED zone indices (0..9 = Stops 1..10, 10..23 = Secondary buildings & apron clusters)
+// Named LED zone indices — 1-pass spatial perimeter sweep (0..19) + 1 courtyard underpass (20..23)
 const char* const LED_NAMES[NUM_LEDS] = {
-  "1", "2", "3", "4", "5", "6", "7", "8", "9", "10",
-  "LE", "MON", "T", "N9E9", "B", "W8", "B1W2", "E7",
-  "BM", "BR", "W4", "S5RF", "APRON_W", "APRON_E",
+  "LE", "1", "B1W2", "2", "BM", "3", "BR", "4",
+  "W4", "5", "S5RF", "6", "APRON_E", "E7", "7", "8",
+  "W8", "B", "APRON_W", "10", "N9E9", "9", "MON", "T",
+};
+// Chain index for workspace stops 1..10
+const uint8_t STOP_LED_IDX[NUM_STOPS] = {
+  1, 3, 5, 7, 9, 11, 14, 15, 21, 19,
 };
 
 struct Rgb { uint8_t r, g, b; };
@@ -88,11 +92,10 @@ void flushLeds() {
 
 void applyDefaultAmbient(int activeWs) {
   for (int i = 0; i < NUM_LEDS; i++) {
-    if (i < NUM_STOPS) {
-      ledBuf[i] = (i == activeWs - 1) ? Rgb{255, 195, 70} : Rgb{48, 36, 18};
-    } else {
-      ledBuf[i] = Rgb{36, 30, 20}; // Subtle warm ambient on secondary buildings
-    }
+    ledBuf[i] = Rgb{36, 30, 20}; // Subtle warm ambient on secondary buildings
+  }
+  for (int s = 0; s < NUM_STOPS; s++) {
+    ledBuf[STOP_LED_IDX[s]] = (s == activeWs - 1) ? Rgb{255, 195, 70} : Rgb{48, 36, 18};
   }
   flushLeds();
 }

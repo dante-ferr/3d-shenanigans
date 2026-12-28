@@ -431,23 +431,25 @@ difference() {{
 
 # Single source of truth for LED wire-routing rails & group-LED diffuser supports
 # (consumed by BOTH _generate_led_harness_scad() AND led_wiring_topology() for the Hardware graph!)
-# Rails sit at z=32.5..35.5 (below all 24 underside 5050 LED strips at z>=36.2 AND overlapping all 6 plinth ledges by >= 3.9 mm!)
-HARNESS_RAIL_W = 4.4
+# Rails sit at z=32.5..35.7 (below all 24 underside 5050 LED strips at z>=36.2 AND overlapping all 6 plinth ledges!)
+# Outer edges stay at 4.6 / 145.4 / 75.4 (clear of deck snap skirt); inner channel widened to 3.6 mm (>= 7.8 mm clear of bogie!).
+HARNESS_RAIL_W = 5.4
 HARNESS_RAILS: list[dict] = [
     {"id": "west", "label": "West Rail", "axis": "y", "x": 4.6, "y": 4.6, "w": HARNESS_RAIL_W, "d": 70.8},
     {"id": "south", "label": "South Rail", "axis": "x", "x": 4.6, "y": 4.6, "w": 140.8, "d": HARNESS_RAIL_W},
-    {"id": "east", "label": "East Rail", "axis": "y", "x": 141.0, "y": 4.6, "w": HARNESS_RAIL_W, "d": 70.8},
-    {"id": "north-w", "label": "North-W Rail", "axis": "x", "x": 4.6, "y": 71.0, "w": 47.4, "d": HARNESS_RAIL_W},
-    {"id": "north-e", "label": "North-E Rail", "axis": "x", "x": 77.5, "y": 71.0, "w": 67.9, "d": HARNESS_RAIL_W},
+    {"id": "east", "label": "East Rail", "axis": "y", "x": 140.0, "y": 4.6, "w": HARNESS_RAIL_W, "d": 70.8},
+    {"id": "north-w", "label": "North-W Rail", "axis": "x", "x": 4.6, "y": 70.0, "w": 47.4, "d": HARNESS_RAIL_W},
+    {"id": "north-e", "label": "North-E Rail", "axis": "x", "x": 77.5, "y": 70.0, "w": 67.9, "d": HARNESS_RAIL_W},
 ]
 
 # All 5 group-LED diffuser shelves sized >= 17.2 x 10.4 mm clear interior (fits real 16.7 x 10.0 mm cut WS2812B strip!)
+# Indices match the 1-pass spatial LED_CHAIN_BY_BID order.
 HARNESS_SUPPORTS: list[dict] = [
-    {"idx": 16, "id": "sup-b1w2", "label": "LED #16 Shelf (B1+W2)", "kind": "tray", "cx": 87.3, "cy": 69.0, "w": 19.2, "d": 12.6, "along_x": True},
-    {"idx": 21, "id": "sup-s5rf", "label": "LED #21 Shelf (S5+RF)", "kind": "tray", "cx": 139.2, "cy": 19.3, "w": 12.6, "d": 19.2, "along_x": False},
-    {"idx": 13, "id": "sup-n9e9", "label": "LED #13 Pedestal (N9+E9)", "kind": "pedestal", "cx": 66.2, "cy": 40.2, "w": 12.8, "d": 19.2, "along_x": False, "col_x": 70.0, "col_y": 44.0, "col_w": 3.5, "col_d": 4.0},
-    {"idx": 22, "id": "sup-apron-w", "label": "LED #22 Cradle (A1: P1-P3)", "kind": "cradle", "cx": 11.0, "cy": -10.5, "w": 17.4, "d": 12.4, "along_x": True},
-    {"idx": 23, "id": "sup-apron-e", "label": "LED #23 Cradle (A2/A3: P4-P8)", "kind": "cradle", "cx": 109.5, "cy": -10.0, "w": 18.0, "d": 12.6, "along_x": True},
+    {"idx": 2, "id": "sup-b1w2", "label": "LED #2 Shelf (B1+W2)", "kind": "tray", "cx": 87.3, "cy": 69.0, "w": 19.2, "d": 12.6, "along_x": True},
+    {"idx": 10, "id": "sup-s5rf", "label": "LED #10 Shelf (S5+RF)", "kind": "tray", "cx": 139.2, "cy": 19.3, "w": 12.6, "d": 19.2, "along_x": False},
+    {"idx": 20, "id": "sup-n9e9", "label": "LED #20 Pedestal (N9+E9)", "kind": "pedestal", "cx": 66.7, "cy": 40.2, "w": 13.6, "d": 19.2, "along_x": False, "col_x": 70.0, "col_y": 44.0, "col_w": 3.5, "col_d": 4.0},
+    {"idx": 18, "id": "sup-apron-w", "label": "LED #18 Cradle (A1: P1-P3)", "kind": "cradle", "cx": 11.0, "cy": -10.5, "w": 17.4, "d": 12.4, "along_x": True},
+    {"idx": 12, "id": "sup-apron-e", "label": "LED #12 Cradle (A2/A3: P4-P8)", "kind": "cradle", "cx": 109.5, "cy": -10.0, "w": 18.0, "d": 12.6, "along_x": True},
 ]
 
 # Exact match to plinth.py's 6 inner wall ledges (wall=2.0, proj=6.5 -> x=2.0..8.5, x=141.5..148.0, y=71.5..78.0)
@@ -470,10 +472,10 @@ def led_wiring_topology() -> dict:
     support_by_idx = {s["idx"]: s for s in HARNESS_SUPPORTS}
 
     leds: list[dict] = []
-    # Monument LED #11
+    # Monument LED #22 (courtyard)
     m = L.monument
     leds.append({
-        "idx": 11,
+        "idx": LED_CHAIN_BY_BID["MON"][0],
         "bid": "MON",
         "fwName": "MON",
         "code": "M",
@@ -599,21 +601,11 @@ def led_wiring_topology() -> dict:
         a_cy, b_cy = _is_courtyard(a), _is_courtyard(b)
         a_ap, b_ap = (a["zone"] == "apron"), (b["zone"] == "apron")
 
-        # Both inside courtyard island -> align arrival/departure with #13's East/West chamber slots!
+        # Both inside courtyard island -> straight courtyard hop
         if a_cy and b_cy:
-            if b["idx"] == 13:
-                return [[round(ax, 2), round(ay, 2)], [round(ax, 2), round(by, 2)], [round(bx, 2), round(by, 2)]], "courtyard"
             return [[round(ax, 2), round(ay, 2)], [round(bx, 2), round(ay, 2)], [round(bx, 2), round(by, 2)]], "courtyard"
-        # Crossing into or out of courtyard island -> floor underpass strictly underneath the belt!
+        # Crossing into or out of courtyard island -> single floor underpass strictly underneath the belt!
         if a_cy != b_cy:
-            if a["idx"] == 13:
-                # Exit #13 cleanly out its West slot straight to the West rail, then South to #14!
-                return [
-                    [round(ax, 2), round(ay, 2)],
-                    [round(r_w, 2), round(ay, 2)],
-                    [round(r_w, 2), round(by, 2)],
-                    [round(bx, 2), round(by, 2)],
-                ], "underpass"
             return [[round(ax, 2), round(ay, 2)], [round(ax, 2), round(by, 2)], [round(bx, 2), round(by, 2)]], "underpass"
         # Entering/routing inside front apron -> pass through South rail & front plinth wire tunnels!
         if a_ap or b_ap:
@@ -676,12 +668,12 @@ def _generate_led_harness_scad() -> str:
       3. Apron-West LED #22 (P1+P2+P3) floor-standing cradle (stands on apron floor z=3.2 mm).
       4. Apron-East LED #23 (P4+P5+P7+P8) floor-standing cradle (stands on apron floor z=3.2 mm).
     """
-    z_bot = 32.5          # Rests solidly on the 6 plinth inner ledges (z=32.3, +0.20 mm clearance, >= 3.9 mm overlap!)
-    plate_t = 1.2         # 1.2 mm flat trough floor (z=32.5..33.7)
-    rail_h = 1.8          # 1.8 mm upright U-channel walls (z=33.7..35.5, strictly below all underside 5050 LED strips at z>=36.2!)
-    ch_w = 2.4            # 2.4 mm open-top wire channel width
-    wall_t = 1.0          # 1.0 mm U-channel side walls (total rail width = 4.4 mm)
-    rail_w = ch_w + 2.0 * wall_t  # 4.4 mm
+    z_bot = 32.5          # Rests solidly on the 6 plinth inner ledges (z=32.3, +0.20 mm clearance!)
+    plate_t = 1.0         # 1.0 mm flat trough floor (z=32.5..33.5)
+    rail_h = 2.2          # 2.2 mm upright U-channel walls (z=33.5..35.7, strictly below all underside 5050 LED strips at z>=36.2!)
+    ch_w = 3.6            # 3.6 mm roomy open-top wire channel width (easily fits a 3-wire ribbon!)
+    wall_t = 0.9          # 0.9 mm U-channel side walls (total rail width = 5.4 mm)
+    rail_w = ch_w + 2.0 * wall_t  # 5.4 mm
 
     def _u_rail_x(x0: float, x1: float, y0: float) -> str:
         """Open-top U-channel along X (flat bottom at z_bot, walls rising UP)."""
@@ -822,23 +814,22 @@ def _generate_led_harness_scad() -> str:
                 _light_baffle_shroud(
                     sx0, sy0, s["w"], s["d"], z_bot,
                     along_x=s["along_x"],
-                    inset_north=(s["idx"] == 16),
-                    inset_east=(s["idx"] == 21),
-                    notch_along=(rail_ch_y if s["idx"] == 16 else rail_ch_x),
+                    inset_north=(s["id"] == "sup-b1w2"),
+                    inset_east=(s["id"] == "sup-s5rf"),
+                    notch_along=(rail_ch_y if s["id"] == "sup-b1w2" else rail_ch_x),
                 )
             )
 
-    # 4 slim zero-rattle bumper posts on the outer rail wall rising to z=39.1 (0.20 mm below city_deck_main underside z=39.3!)
-    # Placed in boss-free, strip-free zones so the harness is locked vertically even when flipped upside down (0% overhang!).
+    # 4 slim zero-rattle bumper posts on the outer rail wall rising to 0.15 mm below city_deck_main's actual underside!
+    # Main deck underside = 39.30 -> bumper top = 39.15; Left terrace underside at (4.6, 26) = 46.10 -> bumper top = 45.95.
     bumper_z0 = z_bot + plate_t + rail_h - 0.1
-    bumper_h = 38.05 - bumper_z0
-    for bx_p, by_p, bw_p, bd_p in [
-        (4.6, 26.0, wall_t, 4.0),       # West rail (under open parking lot)
-        (54.0, 4.6, 4.0, wall_t),       # South rail (open sidewalk west of Stop 8)
-        (144.4, 58.0, wall_t, 4.0),     # East rail (between Stop 4 & BR)
-        (96.0, 74.4, 4.0, wall_t),      # North-E rail (between Stop 2 & BM)
+    for bx_p, by_p, bw_p, bd_p, z_top_b in [
+        (4.6, 26.0, wall_t, 4.0, 45.95),              # West rail (touches left terrace underside z=46.10!)
+        (54.0, 4.6, 4.0, wall_t, 39.15),              # South rail (touches main deck underside z=39.30!)
+        (145.4 - wall_t, 58.0, wall_t, 4.0, 39.15),   # East rail (touches main deck underside z=39.30!)
+        (96.0, 75.4 - wall_t, 4.0, wall_t, 39.15),    # North-E rail (touches main deck underside z=39.30!)
     ]:
-        perimeter_solids.append(scad_box(bx_p, by_p, bumper_z0, bw_p, bd_p, bumper_h))
+        perimeter_solids.append(scad_box(bx_p, by_p, bumper_z0, bw_p, bd_p, z_top_b - bumper_z0))
 
     perimeter_frame = (
         "difference() {\n"
@@ -851,17 +842,19 @@ def _generate_led_harness_scad() -> str:
         "  }"
     )
 
-    # 2. Courtyard Group-LED #13 (N9+E9) Standing Pedestal (shelf at z=33.9 -> strictly ABOVE corner rollers z<=33.5!)
-    #    Strip oriented along Y (10.8 x 17.2 mm clear interior -> fits 10.0 x 16.7 mm strip!).
-    #    West wall at x=59.8 stays 100% FLAT & VERTICAL (zero west flare -> 3.4 mm clear of west bogie AND flat bed face on Plate 5!).
+    # 2. Courtyard Group-LED #20 (N9+E9) Standing Pedestal (shelf at z=33.9 -> strictly ABOVE corner rollers z<=33.5!)
+    #    Strip oriented along Y (11.6 x 17.2 mm clear interior -> fits 10.0 x 16.7 mm strip!).
+    #    BOTH West (x=59.9) and East (x=73.5) walls stay 100% FLAT & VERTICAL, and East wall (x=73.5) is flush with
+    #    the 30.8 mm column (col_x + col_w = 73.5) so laying on the East face (ry90) puts BOTH the box AND the
+    #    entire 30.8 mm column 100% flat on the build plate (z=0) with ZERO floating leg!
     ped = next(s for s in HARNESS_SUPPORTS if s["kind"] == "pedestal")
     px0, py0 = ped["cx"] - ped["w"] / 2.0, ped["cy"] - ped["d"] / 2.0
     z_ped = 33.9
     z_top_shroud = 38.05
-    flare = 1.2  # Gentle upward flare on E/N/S only (west wall stays 100% flat vertical!)
+    flare = 1.0  # Gentle upward flare on N/S only (E & W walls stay 100% flat vertical!)
     t_w = 1.0
     ox0, oy0, ox1, oy1 = px0, py0, px0 + ped["w"], py0 + ped["d"]
-    tx0, ty0, tx1, ty1 = ox0, oy0 - flare, ox1 + flare, oy1 + flare
+    tx0, ty0, tx1, ty1 = ox0, oy0 - flare, ox1, oy1 + flare
     ix0, iy0, ix1, iy1 = ox0 + t_w, oy0 + t_w, ox1 - t_w, oy1 - t_w
     itx0, ity0, itx1, ity1 = tx0 + t_w, ty0 + t_w, tx1 - t_w, ty1 - t_w
     frustum_faces = [

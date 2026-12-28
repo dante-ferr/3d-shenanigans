@@ -23,7 +23,7 @@ Aligned 1-to-1 with [`print/TESTING.md`](../TESTING.md) so you print all interna
 | :---: | --- | --- | :---: | :---: | :---: | :---: | :---: | --- |
 | **0** | [`plate_00_quality_test.3mf`](plate_00_quality_test.3mf) / [`plate_00_quality_test.stl`](plate_00_quality_test.stl) | 2 pcs: `car.stl`, `bldg_stop6.stl` | **`0.2 mm`** | `32.3 × 12.4 × 12.0` | `~0.77 g` | ~38 min | `0.08 mm High Quality` | **NONE** |
 | **1** | [`plate_01_drive_test.3mf`](plate_01_drive_test.3mf) / [`plate_01_drive_test.stl`](plate_01_drive_test.stl) | 10 pcs: `pulley_20t.stl`, `bogie.stl`, `corner_rollers.stl` | **`0.4 mm`** | `148.2 × 14.8 × 11.2` | `~2.56 g` | ~29 min | `0.12 mm High Quality` | **NONE** |
-| **2** | [`plate_02_led_harness.3mf`](plate_02_led_harness.3mf) / [`plate_02_led_harness.stl`](plate_02_led_harness.stl) | 4 pcs: `led_harness.stl` | **`0.4 mm`** | `140.9 × 98.4 × 14.0` | `~7.67 g` | ~42 min | `0.16 mm High Quality` | **NONE** |
+| **2** | [`plate_02_led_harness.3mf`](plate_02_led_harness.3mf) / [`plate_02_led_harness.stl`](plate_02_led_harness.stl) | 4 pcs: `led_harness.stl` | **`0.4 mm`** | `140.9 × 98.0 × 13.6` | `~7.67 g` | ~42 min | `0.16 mm High Quality` | **NONE** |
 | **3** | [`plate_03_plinth_base.3mf`](plate_03_plinth_base.3mf) / [`plate_03_plinth_base.stl`](plate_03_plinth_base.stl) | 1 pcs: `plinth_base.stl` | **`0.4 mm`** | `150.0 × 103.8 × 39.3` | `~97.00 g` | ~3 h 30 min | `0.20 mm Standard` | **NONE** |
 | **4** | [`plate_04_city_deck_main.3mf`](plate_04_city_deck_main.3mf) / [`plate_04_city_deck_main.stl`](plate_04_city_deck_main.stl) | 1 pcs: `city_deck_main.stl` | **`0.2 mm`** | `150.0 × 100.0 × 13.9` | `~32.25 g` | ~8 h 48 min | `0.10 mm Standard` | **Tree (auto), On build plate only** |
 | **5** | [`plate_05_city_deck_apron.3mf`](plate_05_city_deck_apron.3mf) / [`plate_05_city_deck_apron.stl`](plate_05_city_deck_apron.stl) | 2 pcs: `city_deck_apron.stl` | **`0.2 mm`** | `81.9 × 21.5 × 25.9` | `~6.84 g` | ~1 h 39 min | `0.10 mm Standard` | **NONE** |
@@ -35,7 +35,7 @@ Aligned 1-to-1 with [`print/TESTING.md`](../TESTING.md) so you print all interna
 
 - **Plate 0 (`plate_00_quality_test.3mf`) — Stage 0 (Quality Quick-Check):** 3 walls, 15% gyroid. Margin `>= 73.8 mm`, `8.0 mm` min XY gap. Ultra-fast detail check of the sculpted coupe (`car`) and rotated building `6`. Add a 5 mm outer brim. (Also slices on 0.4 mm @ 0.08 mm in ~27 min / 0.86 g.)
 - **Plate 1 (`plate_01_drive_test.3mf`) — Stage 1 (Drive Micro-Test):** 4 walls, 40% gyroid (100% on pulley_20t). Margin `>= 15.9 mm`, `8.0 mm` min XY gap. Keep 0.4 mm nozzle for stronger gear teeth & rollers. Add 3 mm outer brim. Reuse `car` from Plate 0.
-- **Plate 2 (`plate_02_led_harness.3mf`) — Stage 2 (LED Harness — 0.4 mm):** 3 walls, 15% gyroid. Margin `>= 19.5 mm`, `6.0 mm` min XY gap. 100% hidden inside plinth — print on 0.4 mm nozzle for strength & speed. All 4 pieces lie flat for zero supports.
+- **Plate 2 (`plate_02_led_harness.3mf`) — Stage 2 (LED Harness — 0.4 mm):** 3 walls, 15% gyroid. Margin `>= 19.5 mm`, `6.0 mm` min XY gap. 100% hidden inside plinth — print on 0.4 mm nozzle with 5 mm outer brim. All 4 pieces (including flush-column riser) lie 100% flat with zero floating legs.
 - **Plate 3 (`plate_03_plinth_base.3mf`) — Stage 3 (Plinth & Bench Run — 0.4 mm):** 3 walls, 15% gyroid. Margin `>= 15.0 mm`, single object. Last 0.4 mm plate! 30° display bezel, 45° pin corbels, Hall gusset, and USB bay roof are self-supporting.
 - **Plate 4 (`plate_04_city_deck_main.3mf`) — Stage 4 (City Deck Main — 0.2 mm):** 3 walls, 15% gyroid. Margin `>= 15.0 mm`, single object. ONLY plate requiring supports. 0.2 mm nozzle makes benches, planters, café kiosk, bollards, 0.72 mm plaza circuit traces, stairs, and SYS-TOWN lettering crisp.
 - **Plate 5 (`plate_05_city_deck_apron.3mf`) — Stage 5 (Front Apron Deck — 0.2 mm):** 3 walls, 15% gyroid. Margin `>= 49.1 mm`, `6.0 mm` min XY gap. 0.2 mm nozzle matches city_deck_main's crispness on the lower apron ramp, curbs, and A1–A5 sockets. Zero supports.
@@ -64,8 +64,8 @@ Steep overhang % measures downward-facing surface area (`nz < -0.85`, > 58° fro
 | 1 | `corner_rollers_07` | `corner_rollers.stl` | Flat upright (base at z=0) | `6.2 × 6.2 × 8.0` | `0.000` | 0.1% | `19.3 mm²` |
 | 1 | `corner_rollers_08` | `corner_rollers.stl` | Flat upright (base at z=0) | `6.2 × 6.2 × 8.0` | `0.000` | 0.1% | `19.3 mm²` |
 | 2 | `led_harness_apron_cradle_w` | `led_harness.stl` | 90° flat side down | `17.4 × 7.6 × 12.4` | `0.000` | **20.2% → 1.5%** | `54.7 mm²` |
-| 2 | `led_harness_main_tray` | `led_harness.stl` | Flat upright (0% overhang) | `140.9 × 70.8 × 5.5` | `0.000` | 0.1% | `2063.3 mm²` |
-| 2 | `led_harness_riser` | `led_harness.stl` | 90° flat on vertical west wall (solid bed contact) | `34.9 × 21.6 × 14.0` | `0.000` | **14.0% → 9.7%** | `77.0 mm²` |
+| 2 | `led_harness_main_tray` | `led_harness.stl` | Flat upright (0% overhang) | `140.9 × 70.8 × 13.5` | `0.000` | 0.1% | `2372.4 mm²` |
+| 2 | `led_harness_riser` | `led_harness.stl` | 90° flat on vertical east wall + flush column (zero floating leg!) | `34.9 × 21.2 × 13.6` | `0.000` | **14.8% → 3.1%** | `199.2 mm²` |
 | 2 | `led_harness_apron_cradle_e` | `led_harness.stl` | 90° flat side down | `18.0 × 7.6 × 12.6` | `0.000` | **20.7% → 1.5%** | `56.0 mm²` |
 | 3 | `plinth_base` | `plinth_base.stl` | Flat upright (base at z=0) | `150.0 × 103.8 × 39.3` | `0.000` | 1.5% | `14937.0 mm²` |
 | 4 | `city_deck_main` | `city_deck_main.stl` | Flat upright (base at z=0) | `150.0 × 100.0 × 13.9` | `0.000` | 34.3% | `365.0 mm²` |

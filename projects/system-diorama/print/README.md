@@ -52,9 +52,10 @@ Every block has a short assembly code engraved **`0.45 mm` deep** on BOTH its fl
 ### Built-In 24-LED 5050 WS2812B Strip-Segment Mounts & Daisy-Chain Guide (`0`–`23`)
 `city_deck.stl` integrates **24 flat 5050 WS2812B LED strip-segment mounts** (`60 LEDs/m`: `10.0 × 16.7 mm` PCB segment, `5.0 × 5.0 mm` square uplight aperture, underside parallel alignment rails on main/apron decks and `3.2 mm`-deep strip pockets on the thick left terrace, plus central `MON` uplight) with the exact daisy-chain index (**`0`–`23`**, matching `LED_NAMES[24]` in [`firmware/diorama/diorama.ino`](../firmware/diorama/diorama.ino)) engraved **`0.40 mm` deep** right beside every aperture on the **underside of `city_deck.stl`**:
 
-- **`0`–`9`**: Stops `1`–`10` · **`10`**: `LE` (`LW` houses the OLED only—no LED) · **`11`**: Monument (`MON`)
-- **`12`**: Tower (`T`) · **`13`**: Court (`N9E9`) · **`14`**: `B` · **`15`**: `W8` · **`16`**: `W2` (`B1W2`) · **`17`**: `E7`
-- **`18`**: `BM` · **`19`**: `BR` · **`20`**: `W4` · **`21`**: `S5` (`S5RF`) · **`22`**: `P1` (`APRON_W`) · **`23`**: `P4` (`APRON_E`)
+- **`0`–`6` (North sweep):** `0`: `LE` · `1`: Stop `1` · `2`: `B1W2` · `3`: Stop `2` · `4`: `BM` · `5`: Stop `3` · `6`: `BR`
+- **`7`–`10` (East sweep):** `7`: Stop `4` · `8`: `W4` · `9`: Stop `5` · `10`: `S5RF`
+- **`11`–`18` (South sweep & aprons):** `11`: Stop `6` · `12`: `APRON_E` · `13`: `E7` · `14`: Stop `7` · `15`: Stop `8` · `16`: `W8` · `17`: `B` · `18`: `APRON_W`
+- **`19`–`23` (West & single courtyard underpass):** `19`: Stop `10` · `20`: `N9E9` (`C`) · `21`: Stop `9` · `22`: `MON` (`M`) · `23`: Tower (`T`) (`LW` houses the OLED only—no LED)
 
 Flip `city_deck.stl` upside down, seat each cut 1-LED 5050 WS2812B strip segment face-up into its engraved alignment rails / pocket centered over the `5 × 5 mm` uplight hole, and wire `DOUT → DIN` following the engraved **`0 → 1 → … → 23`** numbers!
 

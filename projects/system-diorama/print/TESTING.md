@@ -11,7 +11,7 @@ Printing everything at once is risky on a tight mechanical + electronic build. P
 | :---: | --- | --- | :---: | --- | :---: | :---: | --- |
 | **0** | [`plate_00_quality_test.3mf`](plates/plate_00_quality_test.3mf) | `car` + `6` (`bldg_stop6`) **ONLY** | **`0.2 mm`**\* | `0.08 mm HQ`, `5 mm` brim | **0.77 g** | **~38 min** | None |
 | **1** | [`plate_01_drive_test.3mf`](plates/plate_01_drive_test.3mf) | Pulley, bogie, 8× rollers | **`0.4 mm`** | `0.12 mm HQ`, `3 mm` brim | **2.56 g** | **~29 min** | None |
-| **2** | [`plate_02_led_harness.3mf`](plates/plate_02_led_harness.3mf) | LED harness ×4 (wire frame + baffles + cradles) | **`0.4 mm`** | `0.16 mm HQ`, no brim | **7.67 g** | **~42 min** | None |
+| **2** | [`plate_02_led_harness.3mf`](plates/plate_02_led_harness.3mf) | LED harness ×4 (wire frame + baffles + cradles) | **`0.4 mm`** | `0.16 mm HQ`, **`5 mm` brim** | **7.67 g** | **~42 min** | None |
 | **3** | [`plate_03_plinth_base.3mf`](plates/plate_03_plinth_base.3mf) | Hollow plinth base | **`0.4 mm`** | `0.20 mm Std`, no brim | **97.00 g** | **~3 h 30 min** | None |
 | **4** | [`plate_04_city_deck_main.3mf`](plates/plate_04_city_deck_main.3mf) | Main city deck (plazas, benches, stairs, `SYS-TOWN`) | **`0.2 mm`** | `0.10 mm Std`, no brim | **32.25 g** | **~8 h 48 min** | Tree (auto), build plate only |
 | **5** | [`plate_05_city_deck_apron.3mf`](plates/plate_05_city_deck_apron.3mf) | Front apron deck ×2 (left & right ramp) | **`0.2 mm`** | `0.10 mm Std`, no brim | **6.84 g** | **~1 h 39 min** | None |
@@ -66,10 +66,10 @@ Printing everything at once is risky on a tight mechanical + electronic build. P
 ## Stage 2 — Plate 2: Interlocking LED Harness (`0.4 mm` nozzle, ~7.67 g PLA, ~42 min)
 
 **Open & Print:** [`print/plates/plate_02_led_harness.3mf`](plates/plate_02_led_harness.3mf)
-- 4 pcs: `led_harness` (main perimeter open-top wire frame with `#16`/`#21` opaque light-baffle chimneys + `#13` courtyard tapered pedestal laid flat on its vertical west wall + `#22`/`#23` apron cradles) — **`0.4 mm` nozzle**, `0.16 mm High Quality`, 3 walls, 15% gyroid, **no brim**, **no supports**
+- 4 pcs: `led_harness` (widened `3.6 × 2.2 mm` open-top perimeter wire frame with `#2`/`#10` opaque light-baffle chimneys + `#20` courtyard pedestal laid 100% flat on its flush east wall/column + `#12`/`#18` apron cradles) — **`0.4 mm` nozzle**, `0.16 mm High Quality`, 3 walls, 15% gyroid, **`5 mm` outer brim**, **no supports**
 
 **Verify:**
-- [ ] **Strip-segment seat check:** Test-drop a cut `16.7 × 10.0 mm` 5050 WS2812B LED strip piece into the `#13`, `#16`, `#21`, `#22`, and `#23` chambers; confirm the open-top U-channel perimeter rails and wire notches are clean and unobstructed.
+- [ ] **Strip-segment seat check:** Test-drop a cut `16.7 × 10.0 mm` 5050 WS2812B LED strip piece into the `#2`, `#10`, `#12`, `#18`, and `#20` chambers; confirm the widened `3.6 × 2.2 mm` open-top U-channel perimeter rails and wire notches are clean and unobstructed.
 
 ---
 
@@ -109,9 +109,9 @@ Printing everything at once is risky on a tight mechanical + electronic build. P
 - 2 pcs: `city_deck_apron` (left & right front apron decks; **`0.2 mm` nozzle**, `0.10 mm Standard`, 3 walls, 15% gyroid, **no brim**, **no supports**)
 
 **Wire the 24-LED Chain (follow `/hardware` 2D Soldering View):**
-- [ ] **24-LED WS2812B wiring (`0 → 23`):**
-  - Mount the 19 deck LEDs over their numbered underside apertures (`0`–`23`) and seat the 5 group LEDs (`#13`, `#16`, `#21`, `#22`, `#23`) inside their Stage 2 baffled chambers.
-  - Tuck outer perimeter wires into the **open-top U-channel wire rails**; route the **4 dashed-violet underpass hops (`#7→#8`, `#8→#9`, `#10→#11`, `#13→#14`)** down along the plinth floor (`z < 24 mm`, strictly below the belt/bogie!).
+- [ ] **24-LED WS2812B wiring (`0 → 23`, 1-pass spatial sweep):**
+  - Mount the 19 deck LEDs over their numbered underside apertures (`0`–`23`) and seat the 5 group LEDs (`#2`, `#10`, `#12`, `#18`, `#20`) inside their Stage 2 baffled chambers.
+  - Tuck outer perimeter wires into the **widened `3.6 × 2.2 mm` open-top U-channel wire rails** (max 1 bundle on North/East/West!); route the **single belt underpass (`#19 → #20`)** down along the plinth floor (`z < 24 mm`, strictly below the belt/bogie!).
   - Test every LED over serial (`led <name> <r> <g> <b>` + `all 255 255 255` to verify the `250 mA` cap).
 - [ ] **Apron snap-click:** Click both `city_deck_apron` halves onto the front plinth tie-plate snap nubs.
 
