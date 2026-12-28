@@ -15,9 +15,9 @@ python3 cad/printable/build.py --previews
 Use **single-color matte PLA** (light gray, bone, or warm clay-white makes primer & acrylic hand-painting effortless). Every part fits comfortably inside the **180 × 180 × 180 mm** Bambu Lab A1 mini build plate.
 
 - **`0.4 mm` nozzle** → structural & mechanical plates (**Plates 1, 3, 4, 5**: plinth, decks, LED harness, drivetrain — **~155.6 g / ~9 h 18 min**).
-- **`0.2 mm` nozzle** → hero miniature plates (**Plates 0, 2, 6**: all 20 buildings, arches, and `12 mm` car — **~38.0 g / ~15 h 05 min**).
+- **`0.2 mm` nozzle** → hero miniature plates (**Plates 0, 2, 6, 7**: all 20 buildings, arches, and `12 mm` car — **~38.0 g / ~15 h 24 min**).
 
-> **Ready to print?** Open the pre-oriented, zero-knife-edge **7 `.3mf` build plates** in **[`plates/README.md`](plates/README.md)** and follow the gradual bench-test guide in **[`TESTING.md`](TESTING.md)** (total **~193.6 g PLA**, **~24 h 23 min** with 1 quick-swap nozzle change)!
+> **Ready to print?** Open the pre-oriented, zero-knife-edge **8 `.3mf` build plates** in **[`plates/README.md`](plates/README.md)** and follow the gradual bench-test guide in **[`TESTING.md`](TESTING.md)** (total **~193.6 g PLA**, **~24 h 42 min** with 1 quick-swap nozzle change)!
 
 | File(s) | Bed Orientation in Bambu Studio | Layer Height | Walls / Infill | Supports | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -25,7 +25,7 @@ Use **single-color matte PLA** (light gray, bone, or warm clay-white makes prime
 | [`city_deck_main.stl`](city_deck_main.stl) | **Flat upright (`Z = 36.9` skirt on bed)** | `0.16 mm` | 3 walls, 15% gyroid | **Tree (auto), build-plate only** | Shallow `2.4 mm` hidden underside support only — zero supports touch roads, `10–LE` stone staircase, crosswalk, street props, cybernetic plaza traces, keyed sockets, or `SYS-TOWN` sign! |
 | [`city_deck_apron.stl`](city_deck_apron.stl) | **Split to Objects**, flat bottom (`Z = 14.8` on bed) | `0.16 mm` | 3 walls, 15% gyroid | **None** | Left & right front apron decks with tie-plate snap pockets (`0.6%` overhang). |
 | [`led_harness.stl`](led_harness.stl) | **Split to Objects** (included pre-oriented on Plate 5!) | `0.16 mm` | 3 walls, 15% gyroid | **None** | Open-top perimeter wire-routing frame (rests on 6 plinth ledges + 4 bumper posts), `#13`/`#16`/`#21` opaque light-baffle chimneys (`#13` lies flat on vertical west wall), and `#22`/`#23` apron cradles. |
-| `bldg_*.stl` (**20 modular blocks**) | **Flat upright on each block's keyed base** (pre-packed on Plates 0, 2 & 6!) | `0.08 mm` (**`0.2 mm` nozzle**) | 3 walls, 15% gyroid (`3 mm` brim) | **None** | Blender-sculpted exteriors on `1.0 mm` keyed bases with removable Option A 45°-beveled snap dimples, hollow LED shafts, and matching underside/socket codes (`A5` decoupled from `A2`). |
+| `bldg_*.stl` (**20 modular blocks**) | **Flat upright on each block's keyed base** (pre-packed on Plates 0, 2, 6 & 7!) | `0.08 mm` (**`0.2 mm` nozzle**) | 3 walls, 15% gyroid (`3 mm` brim) | **None** | Blender-sculpted exteriors on `1.0 mm` keyed bases with removable Option A 45°-beveled snap dimples, hollow LED shafts, and matching underside/socket codes (`A5` decoupled from `A2`). |
 | [`pulley_20t.stl`](pulley_20t.stl) | **Flat on bottom flange** | `0.12 mm` (`0.4 mm` nozzle) | 4 walls, 100% infill | **None** | `Ø 5.2 mm` lower round counterbore + `5.0 × 3.0 mm` double-flat upper bore (`+0.15 mm` slip fit onto `28BYJ-48` shaft). |
 | [`corner_rollers.stl`](corner_rollers.stl) | **Split to Objects**, flat on bottom flange | `0.12 mm` (`0.4 mm` nozzle) | 4 walls, 40% gyroid | **None** | 8× `5.0 mm` OD free-spinning rollers (`3.70 mm` ID → `0.35 mm` radial clearance on `3.0 mm` pins). |
 | [`bogie.stl`](bogie.stl) | **Flipped flat on top sled face** (pre-oriented on Plate 1!) | `0.12 mm` (`0.4 mm` nozzle) | 4 walls, 40% gyroid (`3 mm` brim) | **None** | Outer-only belt saddle (`0.55 mm` radial clearance to pulley flange) with two flush `4.2 × 2.05 mm` pockets for **`4 × 2 mm` N35 magnets**. |
@@ -62,7 +62,7 @@ Flip `city_deck.stl` upside down, seat each cut 1-LED 5050 WS2812B strip segment
 
 ## Hardware Fit & Assembly Order
 
-> For the recommended **7-plate gradual print → bench-test workflow** using the ready-to-slice `.3mf` plates in [`plates/`](plates/README.md), see **[TESTING.md](TESTING.md)**.
+> For the recommended **8-plate gradual print → bench-test workflow** using the ready-to-slice `.3mf` plates in [`plates/`](plates/README.md), see **[TESTING.md](TESTING.md)**.
 
 1. **Dry-fit & deburr**:
    - Verify all 8 `corner_rollers.stl` spin freely on the `3.0 mm` pins in `plinth_base.stl` and `pulley_20t.stl` slips snugly onto the `28BYJ-48` double-flat shaft.

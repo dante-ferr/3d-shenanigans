@@ -1,11 +1,11 @@
 # Gradual Print & Test Guide — SYS-Town (Bambu Lab A1 mini)
 
-Printing everything at once is risky on a tight mechanical + electronic build. Print in **7 ready-to-slice `.3mf` plates** from [`print/plates/`](plates/README.md) using a **hybrid `0.4 mm` + `0.2 mm` quick-swap nozzle strategy** so large structural parts print fast while tiny buildings, arches, and the `12 mm` car get razor-sharp miniature detail.
+Printing everything at once is risky on a tight mechanical + electronic build. Print in **8 ready-to-slice `.3mf` plates** from [`print/plates/`](plates/README.md) using a **hybrid `0.4 mm` + `0.2 mm` quick-swap nozzle strategy** so large structural parts print fast while tiny buildings, arches, and the `12 mm` car get razor-sharp miniature detail.
 
 ### Hybrid Nozzle & Time-Optimization Plan (Bambu Studio Verified)
 
 - **Keep your `0.4 mm` nozzle** for all structural & mechanical plates (**Plates 1, 3, 4, 5** → **~155.6 g PLA**, **~9 h 18 min**). Printing the large plinth and decks on `0.2 mm` would add 15+ hours with almost zero visual gain.
-- **Swap once to the `0.2 mm` nozzle** (15-second magnetic hotend swap on the A1 mini) for all hero miniature plates (**Plates 0, 2, 6** → **~38.0 g PLA**, **~15 h 05 min**). You can run all four `0.4 mm` plates first while waiting for your `0.2 mm` hotend, then do one swap for the miniatures.
+- **Swap once to the `0.2 mm` nozzle** (15-second magnetic hotend swap on the A1 mini) for all hero miniature plates (**Plates 0, 2, 6, 7** → **~38.0 g PLA**, **~15 h 24 min**). You can run all four `0.4 mm` plates first while waiting for your `0.2 mm` hotend, then do one swap for the miniatures.
 
 | Stage | Plate | Parts | Nozzle | Profile & Brim | Est. Filament | Est. Print Time | Supports |
 | :---: | --- | --- | :---: | --- | :---: | :---: | --- |
@@ -15,10 +15,11 @@ Printing everything at once is risky on a tight mechanical + electronic build. P
 | **3** | [`plate_03_plinth_base.3mf`](plates/plate_03_plinth_base.3mf) | Hollow plinth base | **`0.4 mm`** | `0.20 mm Std`, no brim | **97.00 g** | **~3 h 30 min** | None |
 | **4** | [`plate_04_city_deck_main.3mf`](plates/plate_04_city_deck_main.3mf) | Main city deck | **`0.4 mm`** | `0.16 mm HQ`, no brim | **39.93 g** | **~4 h 00 min** | Tree (auto), build plate only |
 | **5** | [`plate_05_apron_and_harness.3mf`](plates/plate_05_apron_and_harness.3mf) | Front apron ×2, LED harness ×4 | **`0.4 mm`** | `0.16 mm HQ`, no brim | **16.11 g** | **~1 h 20 min** | None |
-| **6** | [`plate_06_buildings.3mf`](plates/plate_06_buildings.3mf) | Remaining 21 building pieces | **`0.2 mm`** | `0.08 mm HQ`, `3 mm` brim | **26.35 g** | **~10 h 42 min** | None |
+| **6** | [`plate_06_buildings_a.3mf`](plates/plate_06_buildings_a.3mf) | Tall & hero buildings (8 pcs: `M`, `T`, `1`–`4`, `A1`, `A3`) | **`0.2 mm`** | `0.08 mm HQ`, `3 mm` brim | **15.72 g** | **~6 h 39 min** | None |
+| **7** | [`plate_07_buildings_b.3mf`](plates/plate_07_buildings_b.3mf) | Low buildings & scenery (13 pcs: `5`/`7`/`9`/`10`, `C`, `A2`/`A4`/`A5`, `W1`–`W2`, `E1`–`E3`) | **`0.2 mm`** | `0.08 mm HQ`, `3 mm` brim | **10.70 g** | **~4 h 22 min** | None |
 | **Subtotal** | **Plates 1, 3, 4, 5 (18 parts)** | Structure & drivetrain | **`0.4 mm`** | 15% gyroid (`40%` Plate 1) | **155.60 g** | **~9 h 18 min** | Plate 4 only |
-| **Subtotal** | **Plates 0, 2, 6 (27 parts)** | Buildings, arches & car | **`0.2 mm`** | `0.08 mm HQ`, 15% gyroid | **37.96 g** | **~15 h 05 min** | None |
-| **Total** | **7 plates (45 parts)** | Full SYS-Town diorama | **Hybrid** | 1 single hotend swap | **~193.6 g** | **~24 h 23 min** | Plate 4 only |
+| **Subtotal** | **Plates 0, 2, 6, 7 (27 parts)** | Buildings, arches & car | **`0.2 mm`** | `0.08 mm HQ`, 15% gyroid | **38.03 g** | **~15 h 24 min** | None |
+| **Total** | **8 plates (45 parts)** | Full SYS-Town diorama | **Hybrid** | 1 single hotend swap | **~193.6 g** | **~24 h 42 min** | Plate 4 only |
 
 *\*Plate 0 also slices on a `0.4 mm` nozzle at `0.08 mm High Quality` + `5 mm` outer brim (**0.86 g PLA**, **~27 min**) as a fast pre-upgrade baseline.*
 
@@ -32,7 +33,7 @@ Printing everything at once is risky on a tight mechanical + electronic build. P
    ```
    Confirm **29/29** STLs `[PASS]`, **24/24** `test_labels.py` `[PASS]`, and **49/49** 3D CSG checks `[PASS]` (`0.000 mm³`, including 200-pose swept bogie and `16.7 × 10.0 mm` WS2812B strip-fit checks).
 2. **Slice in Bambu Studio / OrcaSlicer first (do NOT auto-slice raw `.3mf` via the `a1-printer` MCP server!):**
-   All 7 plates in [`print/plates/`](plates/README.md) are already split, optimally rotated (flat-side-down, zero knife-edges), dropped to `z = 0.000 mm`, and packed inside `180 × 180 mm`.
+   All 8 plates in [`print/plates/`](plates/README.md) are already split, optimally rotated (flat-side-down, zero knife-edges), dropped to `z = 0.000 mm`, and packed inside `180 × 180 mm`.
    - **Important (`a1-printer` MCP server limit):** The `a1-printer` MCP server (`http://and-1.local:8733/mcp`) auto-slices raw `.stl`/`.3mf` files with hardcoded **`0.20 mm` layers, NO brim, and NO supports**. That is too coarse for `9–12 mm` miniatures, causes tiny parts like `car` (`12 × 6 mm`, `23 mm²` bed contact) to pop off the textured PEI plate into spaghetti, and will fail Plate 4 (`city_deck_main`).
    - **Correct workflow:** Slice each plate in **Bambu Studio** (or **OrcaSlicer**) using the exact layer height, brim (`5 mm` outer brim on `car` and `bogie`), and support settings listed below (only **Plate 4** needs **Tree (auto), On build plate only**), then export a **sliced `.gcode.3mf`** (`File → Export → Export plate sliced file`) and upload *that* file — `a1-printer` prints `.gcode.3mf` unchanged!
 
@@ -113,10 +114,20 @@ Printing everything at once is risky on a tight mechanical + electronic build. P
 
 ---
 
-## Stage 6 — Plate 6: Remaining Modular Buildings (`0.2 mm` nozzle, ~26.35 g PLA, ~10 h 42 min)
+## Stage 6 — Plate 6: Tall & Hero Modular Buildings (`0.2 mm` nozzle, ~15.72 g PLA, ~6 h 39 min)
 
-**Open & Print:** [`print/plates/plate_06_buildings.3mf`](plates/plate_06_buildings.3mf)
-- 21 pcs: all remaining modular building pieces (including rotated `1`, `W1`, `E2`, `A2` and decoupled `A5`; **`0.2 mm` nozzle**, `0.08 mm High Quality`, 3 walls, 15% gyroid, **`3 mm` outer brim**, **no supports**; reuse `6` from Stage 0 — ideal overnight print)
+**Open & Print:** [`print/plates/plate_06_buildings_a.3mf`](plates/plate_06_buildings_a.3mf)
+- 8 pcs: `bldg_monument` (`M`), `bldg_tower` (`T`), `bldg_stop1_b1` (`1`, rotated `+30°`), `bldg_stop2_w2` (`2`), `bldg_stop3` (`3`), `bldg_stop4_w4` (`4`), `bldg_apron_w` (`A1`), `bldg_apron_p7p8` (`A3`) — **`0.2 mm` nozzle**, `0.08 mm High Quality`, 3 walls, 15% gyroid, **`3 mm` outer brim**, **no supports**
+
+**Verify:**
+- [ ] **Hero detail & snap fit:** Dry-fit the 4-column fluted monument (`M`), tower (`T`), and tall stops into `city_deck_main` & `city_deck_apron` and confirm Option A side-dimple snaps hold cleanly.
+
+---
+
+## Stage 7 — Plate 7: Remaining Low Buildings & Scenery (`0.2 mm` nozzle, ~10.70 g PLA, ~4 h 22 min)
+
+**Open & Print:** [`print/plates/plate_07_buildings_b.3mf`](plates/plate_07_buildings_b.3mf)
+- 13 pcs: `bldg_stop5_s5` (`5`), `bldg_stop7_e7` (`7`), `bldg_stop9` (`9`), `bldg_stop10` (`10`), `bldg_court_n9e9` (`C`), `bldg_apron_f4` (`A4`), `bldg_apron_mid` (`A2` rotated `+20°` & decoupled `A5`), `bldg_fillers_west` (`W1` rotated `-30°` & `W2`), `bldg_fillers_east` (`E1`, `E2` rotated `+45°`, `E3`) — **`0.2 mm` nozzle**, `0.08 mm High Quality`, 3 walls, 15% gyroid, **`3 mm` outer brim**, **no supports** (max height `19 mm`; reuse `6` from Stage 0)
 
 **Final Assembly:**
 1. Dry-fit all 20 blocks + `arches` into `city_deck_main` & `city_deck_apron` (every building's underside code matches its socket code and `plan.svg`).

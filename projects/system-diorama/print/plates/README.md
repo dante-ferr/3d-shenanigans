@@ -5,7 +5,7 @@ Generated parametrically from the 29 assembled-coordinate STLs in [`print/`](../
 - **Printer:** Bambu Lab A1 mini (`180 × 180 × 180 mm` build volume, **hybrid `0.4 mm` + `0.2 mm` quick-swap nozzles**, Generic PLA, Textured PEI Plate)
 - **Format:** Each plate is exported as both **`.3mf`** (recommended — every part is a separate, individually selectable object pre-positioned on the `180 × 180 mm` bed) and **`.stl`** (merged plate mesh).
 - **Verified invariants:** Every single part has `z_min == 0.000 mm`, `>= 6.0 mm` bed margin on all 4 sides, and `>= 5.0 mm` XY spacing between neighboring parts.
-- **Bambu Studio verified totals:** **~193.6 g PLA** and **~24 h 24 min** across **7 plates** (**45** oriented parts): `0.4 mm` structure/drive plates (1, 3, 4, 5) = **~155.6 g / ~9 h 18 min**; `0.2 mm` miniature plates (0, 2, 6) = **~38.0 g / ~15 h 05 min**.
+- **Bambu Studio verified totals:** **~193.6 g PLA** and **~24 h 43 min** across **8 plates** (**45** oriented parts): `0.4 mm` structure/drive plates (1, 3, 4, 5) = **~155.6 g / ~9 h 18 min**; `0.2 mm` miniature plates (0, 2, 6, 7) = **~38.0 g / ~15 h 24 min**.
 
 Rebuild all plates at any time with:
 
@@ -17,7 +17,7 @@ python3 projects/system-diorama/cad/printable/prepare_plates.py
 
 ## Build Plate Summary (Hybrid 0.4 mm + 0.2 mm Nozzle Plan)
 
-Aligned 1-to-1 with [`print/TESTING.md`](../TESTING.md) so you print all big structural/mechanical plates on your **`0.4 mm` nozzle** (~9 h 18 min total) and swap once to the **`0.2 mm` nozzle** for the hero miniature buildings, arches, and vintage car (~15 h 05 min total).
+Aligned 1-to-1 with [`print/TESTING.md`](../TESTING.md) so you print all big structural/mechanical plates on your **`0.4 mm` nozzle** (~9 h 18 min total) and swap once to the **`0.2 mm` nozzle** for the hero miniature buildings, arches, and vintage car (~15 h 24 min total).
 
 | Plate | File (`.3mf` / `.stl`) | Included Parts | Nozzle | Footprint (`X × Y × Z mm`) | Est. Filament | Est. Print Time | Layer Height | Bambu Studio Supports |
 | :---: | --- | --- | :---: | :---: | :---: | :---: | :---: | --- |
@@ -27,7 +27,8 @@ Aligned 1-to-1 with [`print/TESTING.md`](../TESTING.md) so you print all big str
 | **3** | [`plate_03_plinth_base.3mf`](plate_03_plinth_base.3mf) / [`plate_03_plinth_base.stl`](plate_03_plinth_base.stl) | 1 pcs: `plinth_base.stl` | **`0.4 mm`** | `150.0 × 103.8 × 39.3` | `~97.00 g` | ~3 h 30 min | `0.20 mm Standard` | **NONE** |
 | **4** | [`plate_04_city_deck_main.3mf`](plate_04_city_deck_main.3mf) / [`plate_04_city_deck_main.stl`](plate_04_city_deck_main.stl) | 1 pcs: `city_deck_main.stl` | **`0.4 mm`** | `150.0 × 100.0 × 13.9` | `~39.93 g` | ~4 h 00 min | `0.16 mm High Quality` | **Tree (auto), On build plate only** |
 | **5** | [`plate_05_apron_and_harness.3mf`](plate_05_apron_and_harness.3mf) / [`plate_05_apron_and_harness.stl`](plate_05_apron_and_harness.stl) | 6 pcs: `city_deck_apron.stl`, `led_harness.stl` | **`0.4 mm`** | `146.8 × 112.0 × 25.9` | `~16.11 g` | ~1 h 20 min | `0.16 mm High Quality` | **NONE** |
-| **6** | [`plate_06_buildings.3mf`](plate_06_buildings.3mf) / [`plate_06_buildings.stl`](plate_06_buildings.stl) | 21 pcs (17 remaining `bldg_*.stl` blocks: Monument, Stops 1–5/7/9–10, Tower, Court, Apron W/Mid/P7P8/F4, West ×2 & East ×3 fillers) | **`0.2 mm`** | `165.6 × 59.6 × 35.0` | `~26.35 g` | ~10 h 42 min | `0.08 mm High Quality` | **NONE** |
+| **6** | [`plate_06_buildings_a.3mf`](plate_06_buildings_a.3mf) / [`plate_06_buildings_a.stl`](plate_06_buildings_a.stl) | 8 pcs (Tall & Hero: Monument `M`, Tower `T`, Stops `1`–`4`, Apron `A1` & `A3`) | **`0.2 mm`** | `147.6 × 36.0 × 35.0` | `~15.72 g` | ~6 h 39 min | `0.08 mm High Quality` | **NONE** |
+| **7** | [`plate_07_buildings_b.3mf`](plate_07_buildings_b.3mf) / [`plate_07_buildings_b.stl`](plate_07_buildings_b.stl) | 13 pcs (Low & Scenery: Stops `5`/`7`/`9`/`10`, Court `C`, Apron `A2`/`A4`/`A5`, West `W1`–`W2` & East `E1`–`E3`) | **`0.2 mm`** | `163.6 × 40.3 × 19.0` | `~10.70 g` | ~4 h 22 min | `0.08 mm High Quality` | **NONE** |
 
 ### Plate-by-Plate Slicer Notes
 
@@ -37,7 +38,8 @@ Aligned 1-to-1 with [`print/TESTING.md`](../TESTING.md) so you print all big str
 - **Plate 3 (`plate_03_plinth_base.3mf`) — Stage 3 (Plinth & Bench Run):** 3 walls, 15% gyroid. Margin `>= 15.0 mm`, single object. 0.4 mm nozzle saves ~12+ hours on the large 150 × 100 mm plinth. 30° display bezel, 45° pin corbels, Hall gusset, and USB bay roof are self-supporting.
 - **Plate 4 (`plate_04_city_deck_main.3mf`) — Stage 4a (City Deck Main):** 3 walls, 15% gyroid. Margin `>= 15.0 mm`, single object. ONLY plate requiring supports. 0.4 mm nozzle keeps print time at ~4 h; tree supports touch only the hidden underside (z = 39.3).
 - **Plate 5 (`plate_05_apron_and_harness.3mf`) — Stage 4b (Apron & LED Harness):** 3 walls, 15% gyroid. Margin `>= 16.6 mm`, `6.0 mm` min XY gap. 0.4 mm nozzle for fast structural decks & wire trays. All 2 apron pieces + 4 LED harness pieces lie flat for zero supports.
-- **Plate 6 (`plate_06_buildings.3mf`) — Stage 6 (Remaining Buildings):** 3 walls, 15% gyroid. Margin `>= 7.2 mm`, `6.0 mm` min XY gap. 0.2 mm nozzle for razor-sharp fluted monument columns, dormers, and tiny windows (~10 h 42 min overnight). Add 3 mm outer brim for small filler bases.
+- **Plate 6 (`plate_06_buildings_a.3mf`) — Stage 6 (Buildings Part 1 — Tall & Hero):** 3 walls, 15% gyroid. Margin `>= 16.2 mm`, `6.0 mm` min XY gap. 0.2 mm nozzle for the 8 tallest/hero blocks (`M`, `T`, `1`–`4`, `A1`, `A3`). Add 3 mm outer brim.
+- **Plate 7 (`plate_07_buildings_b.3mf`) — Stage 7 (Buildings Part 2 — Low & Scenery):** 3 walls, 15% gyroid. Margin `>= 8.2 mm`, `6.0 mm` min XY gap. 0.2 mm nozzle for the 13 shorter blocks (`5`, `7`, `9`, `10`, `C`, `A2`, `A4`, `A5`, `W1`–`W2`, `E1`–`E3`; max Z = 19 mm). Add 3 mm outer brim for small filler bases.
 
 ---
 
@@ -73,22 +75,22 @@ Steep overhang % measures downward-facing surface area (`nz < -0.85`, > 58° fro
 | 5 | `led_harness_apron_cradle_e` | `led_harness.stl` | 90° flat side down | `18.0 × 7.6 × 12.6` | `0.000` | **20.7% → 1.5%** | `56.0 mm²` |
 | 6 | `bldg_monument` | `bldg_monument.stl` | Flat upright (base at z=0) | `28.0 × 18.0 × 20.4` | `0.000` | 17.0% | `368.3 mm²` |
 | 6 | `bldg_stop2_w2` | `bldg_stop2_w2.stl` | Flat upright (base at z=0) | `25.0 × 14.0 × 35.0` | `0.000` | 8.4% | `177.8 mm²` |
-| 6 | `bldg_stop7_e7` | `bldg_stop7_e7.stl` | Flat upright (base at z=0) | `24.0 × 12.0 × 10.0` | `0.000` | 14.1% | `134.3 mm²` |
-| 6 | `bldg_stop5_s5` | `bldg_stop5_s5.stl` | Flat upright (base at z=0) | `14.0 × 24.0 × 19.0` | `0.000` | 10.3% | `164.0 mm²` |
-| 6 | `bldg_apron_w` | `bldg_apron_w.stl` | Flat upright (base at z=0) | `17.0 × 19.0 × 23.0` | `0.000` | 9.8% | `140.4 mm²` |
-| 6 | `bldg_apron_mid_P4_A2` | `bldg_apron_mid.stl` | Flat upright (base at z=0) | `12.7 × 10.3 × 13.0` | `0.000` | 9.7% | `30.4 mm²` |
-| 6 | `bldg_apron_mid_P5_A5` | `bldg_apron_mid.stl` | Flat upright (base at z=0) | `7.5 × 8.0 × 10.0` | `0.000` | 11.3% | `25.8 mm²` |
-| 6 | `bldg_apron_p7p8` | `bldg_apron_p7p8.stl` | Flat upright (base at z=0) | `18.0 × 11.0 × 31.0` | `0.000` | 7.9% | `54.9 mm²` |
-| 6 | `bldg_court_n9e9` | `bldg_court_n9e9.stl` | Flat upright (base at z=0) | `18.0 × 13.0 × 12.0` | `0.000` | 10.5% | `66.0 mm²` |
-| 6 | `bldg_stop1_b1` | `bldg_stop1_b1.stl` | Flat upright (base at z=0) | `16.6 × 14.8 × 21.0` | `0.000` | 10.3% | `70.3 mm²` |
 | 6 | `bldg_stop3` | `bldg_stop3.stl` | Flat upright (base at z=0) | `16.0 × 12.0 × 33.0` | `0.000` | 9.4% | `126.8 mm²` |
-| 6 | `bldg_stop4_w4` | `bldg_stop4_w4.stl` | Flat upright (base at z=0) | `15.0 × 16.0 × 21.0` | `0.000` | 9.7% | `93.6 mm²` |
-| 6 | `bldg_apron_f4` | `bldg_apron_f4.stl` | Flat upright (base at z=0) | `14.0 × 14.0 × 13.0` | `0.000` | 11.9% | `137.2 mm²` |
-| 6 | `bldg_stop10` | `bldg_stop10.stl` | Flat upright (base at z=0) | `14.0 × 12.0 × 15.0` | `0.000` | 12.7% | `102.9 mm²` |
-| 6 | `bldg_stop9` | `bldg_stop9.stl` | Flat upright (base at z=0) | `12.0 × 12.0 × 17.0` | `0.000` | 10.4% | `84.7 mm²` |
+| 6 | `bldg_apron_p7p8` | `bldg_apron_p7p8.stl` | Flat upright (base at z=0) | `18.0 × 11.0 × 31.0` | `0.000` | 7.9% | `54.9 mm²` |
 | 6 | `bldg_tower` | `bldg_tower.stl` | Flat upright (base at z=0) | `8.0 × 8.0 × 29.0` | `0.000` | 11.5% | `33.4 mm²` |
-| 6 | `bldg_filler_west_B_W1` | `bldg_fillers_west.stl` | Flat upright (base at z=0) | `15.0 × 13.0 × 13.0` | `0.000` | 9.9% | `43.9 mm²` |
-| 6 | `bldg_filler_west_W8_W2` | `bldg_fillers_west.stl` | Flat upright (base at z=0) | `10.0 × 9.0 × 12.0` | `0.000` | 10.9% | `50.4 mm²` |
-| 6 | `bldg_filler_east_E1` | `bldg_fillers_east.stl` | Flat upright (base at z=0) | `6.0 × 6.0 × 11.0` | `0.000` | 9.8% | `18.5 mm²` |
-| 6 | `bldg_filler_east_E2` | `bldg_fillers_east.stl` | Flat upright (base at z=0) | `10.6 × 10.6 × 12.0` | `0.000` | 9.4% | `25.4 mm²` |
-| 6 | `bldg_filler_east_E3` | `bldg_fillers_east.stl` | Flat upright (base at z=0) | `7.0 × 6.0 × 10.0` | `0.000` | 10.5% | `19.8 mm²` |
+| 6 | `bldg_apron_w` | `bldg_apron_w.stl` | Flat upright (base at z=0) | `17.0 × 19.0 × 23.0` | `0.000` | 9.8% | `140.4 mm²` |
+| 6 | `bldg_stop1_b1` | `bldg_stop1_b1.stl` | Flat upright (base at z=0) | `16.6 × 14.8 × 21.0` | `0.000` | 10.3% | `70.3 mm²` |
+| 6 | `bldg_stop4_w4` | `bldg_stop4_w4.stl` | Flat upright (base at z=0) | `15.0 × 16.0 × 21.0` | `0.000` | 9.7% | `93.6 mm²` |
+| 7 | `bldg_stop5_s5` | `bldg_stop5_s5.stl` | Flat upright (base at z=0) | `14.0 × 24.0 × 19.0` | `0.000` | 10.3% | `164.0 mm²` |
+| 7 | `bldg_stop9` | `bldg_stop9.stl` | Flat upright (base at z=0) | `12.0 × 12.0 × 17.0` | `0.000` | 10.4% | `84.7 mm²` |
+| 7 | `bldg_stop10` | `bldg_stop10.stl` | Flat upright (base at z=0) | `14.0 × 12.0 × 15.0` | `0.000` | 12.7% | `102.9 mm²` |
+| 7 | `bldg_apron_f4` | `bldg_apron_f4.stl` | Flat upright (base at z=0) | `14.0 × 14.0 × 13.0` | `0.000` | 11.9% | `137.2 mm²` |
+| 7 | `bldg_apron_mid_P4_A2` | `bldg_apron_mid.stl` | Flat upright (base at z=0) | `12.7 × 10.3 × 13.0` | `0.000` | 9.7% | `30.4 mm²` |
+| 7 | `bldg_apron_mid_P5_A5` | `bldg_apron_mid.stl` | Flat upright (base at z=0) | `7.5 × 8.0 × 10.0` | `0.000` | 11.3% | `25.8 mm²` |
+| 7 | `bldg_filler_west_B_W1` | `bldg_fillers_west.stl` | Flat upright (base at z=0) | `15.0 × 13.0 × 13.0` | `0.000` | 9.9% | `43.9 mm²` |
+| 7 | `bldg_filler_west_W8_W2` | `bldg_fillers_west.stl` | Flat upright (base at z=0) | `10.0 × 9.0 × 12.0` | `0.000` | 10.9% | `50.4 mm²` |
+| 7 | `bldg_court_n9e9` | `bldg_court_n9e9.stl` | Flat upright (base at z=0) | `18.0 × 13.0 × 12.0` | `0.000` | 10.5% | `66.0 mm²` |
+| 7 | `bldg_filler_east_E1` | `bldg_fillers_east.stl` | Flat upright (base at z=0) | `6.0 × 6.0 × 11.0` | `0.000` | 9.8% | `18.5 mm²` |
+| 7 | `bldg_filler_east_E2` | `bldg_fillers_east.stl` | Flat upright (base at z=0) | `10.6 × 10.6 × 12.0` | `0.000` | 9.4% | `25.4 mm²` |
+| 7 | `bldg_filler_east_E3` | `bldg_fillers_east.stl` | Flat upright (base at z=0) | `7.0 × 6.0 × 10.0` | `0.000` | 10.5% | `19.8 mm²` |
+| 7 | `bldg_stop7_e7` | `bldg_stop7_e7.stl` | Flat upright (base at z=0) | `24.0 × 12.0 × 10.0` | `0.000` | 14.1% | `134.3 mm²` |

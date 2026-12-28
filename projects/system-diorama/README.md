@@ -12,7 +12,7 @@ OLED, and a classical four-column court monument.
   on a **Bambu Lab A1 mini** (`180 × 180 × 180 mm`) in single-color PLA using a
   **hybrid `0.4 mm` + `0.2 mm` quick-swap nozzle workflow** (`0.4 mm` for the
   plinth, decks, harness & drivetrain; `0.2 mm` for the 20 buildings, arches &
-  vintage car; ~193.6 g PLA / ~24 h 23 min total), then hand-painted with
+  vintage car; ~193.6 g PLA / ~24 h 42 min total), then hand-painted with
   acrylics. See [docs/theme.md](docs/theme.md).
 - Keep workspace stops generic. All 20 building blocks snap into keyed,
   removable sockets on the city deck (`Option A` beveled side-dimple interlocks)
@@ -46,7 +46,7 @@ OLED, and a classical four-column court monument.
 
 ```text
 cad/           editable CAD sources (diorama massing, printable OpenSCAD, Blender sculpt pipeline)
-print/         validated STLs, 7 ready-to-slice .3mf plates, and build/test guides
+print/         validated STLs, 8 ready-to-slice .3mf plates, and build/test guides
 firmware/      ESP32 microcontroller sketch (diorama.ino)
 driver/        host software
 electronics/   wiring, BOM, and board notes

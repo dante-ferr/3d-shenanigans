@@ -216,32 +216,46 @@ PLATE_SPECS: list[PlateSpec] = [
     ),
     PlateSpec(
         number=6,
-        slug="plate_06_buildings",
-        title="Plate 06 — Stage 6: Remaining 17 Modular Buildings",
-        stage="Stage 6 (Remaining Buildings)",
+        slug="plate_06_buildings_a",
+        title="Plate 06 — Stage 6: Hero Landmarks & Tall Buildings (8 pcs)",
+        stage="Stage 6 (Buildings Part 1 — Tall & Hero)",
         nozzle="0.2 mm",
         layer_height="0.08 mm High Quality",
         walls_infill="3 walls, 15% gyroid",
         supports="NONE",
-        notes="0.2 mm nozzle for razor-sharp fluted monument columns, dormers, and tiny windows (~10 h 42 min overnight). Add 3 mm outer brim for small filler bases.",
+        notes="0.2 mm nozzle for the 8 tallest/hero blocks (`M`, `T`, `1`–`4`, `A1`, `A3`). Add 3 mm outer brim.",
         part_filter=[
             "bldg_monument.stl",
             "bldg_stop2_w2.stl",
-            "bldg_stop7_e7.stl",
-            "bldg_stop5_s5.stl",
-            "bldg_apron_w.stl",
-            "bldg_apron_mid.stl",
-            "bldg_apron_p7p8.stl",
-            "bldg_court_n9e9.stl",
-            "bldg_stop1_b1.stl",
             "bldg_stop3.stl",
-            "bldg_stop4_w4.stl",
-            "bldg_apron_f4.stl",
-            "bldg_stop10.stl",
-            "bldg_stop9.stl",
+            "bldg_apron_p7p8.stl",
             "bldg_tower.stl",
+            "bldg_apron_w.stl",
+            "bldg_stop1_b1.stl",
+            "bldg_stop4_w4.stl",
+        ],
+        spacing=6.0,
+    ),
+    PlateSpec(
+        number=7,
+        slug="plate_07_buildings_b",
+        title="Plate 07 — Stage 7: Remaining Low Buildings & Scenery (13 pcs)",
+        stage="Stage 7 (Buildings Part 2 — Low & Scenery)",
+        nozzle="0.2 mm",
+        layer_height="0.08 mm High Quality",
+        walls_infill="3 walls, 15% gyroid",
+        supports="NONE",
+        notes="0.2 mm nozzle for the 13 shorter blocks (`5`, `7`, `9`, `10`, `C`, `A2`, `A4`, `A5`, `W1`–`W2`, `E1`–`E3`; max Z = 19 mm). Add 3 mm outer brim for small filler bases.",
+        part_filter=[
+            "bldg_stop5_s5.stl",
+            "bldg_stop9.stl",
+            "bldg_stop10.stl",
+            "bldg_apron_f4.stl",
+            "bldg_apron_mid.stl",
             "bldg_fillers_west.stl",
+            "bldg_court_n9e9.stl",
             "bldg_fillers_east.stl",
+            "bldg_stop7_e7.stl",
         ],
         spacing=6.0,
     ),
@@ -633,7 +647,8 @@ BAMBU_SLICED_STATS: dict[int, tuple[float, int]] = {
     3: (97.00, 210),   # 0.4 mm nozzle, 0.20 mm Std, no brim (196 layers)
     4: (39.93, 240),   # 0.4 mm nozzle, 0.16 mm HQ, Tree auto build plate only (87 layers)
     5: (16.11, 80),    # 0.4 mm nozzle, 0.16 mm HQ, no brim (162 layers)
-    6: (26.35, 642),   # 0.2 mm nozzle, 0.08 mm HQ, 3 mm brim (437 layers)
+    6: (15.72, 399),   # 0.2 mm nozzle, 0.08 mm HQ, 3 mm brim (437 layers)
+    7: (10.70, 262),   # 0.2 mm nozzle, 0.08 mm HQ, 3 mm brim (237 layers)
 }
 
 
@@ -671,7 +686,7 @@ def write_plates_readme(plate_results: list[dict], all_parts: list[tuple[int, Or
         "- **Verified invariants:** Every single part has `z_min == 0.000 mm`, `>= 6.0 mm` bed margin on all 4 sides, "
         "and `>= 5.0 mm` XY spacing between neighboring parts.",
         f"- **Bambu Studio verified totals:** **~{total_grams:.1f} g PLA** and **~{th} h {tm:02d} min** across **{len(plate_results)} plates** (**{len(all_parts)}** oriented parts): "
-        "`0.4 mm` structure/drive plates (1, 3, 4, 5) = **~155.6 g / ~9 h 18 min**; `0.2 mm` miniature plates (0, 2, 6) = **~38.0 g / ~15 h 05 min**.",
+        "`0.4 mm` structure/drive plates (1, 3, 4, 5) = **~155.6 g / ~9 h 18 min**; `0.2 mm` miniature plates (0, 2, 6, 7) = **~38.0 g / ~15 h 24 min**.",
         "",
         "Rebuild all plates at any time with:",
         "",
@@ -684,7 +699,7 @@ def write_plates_readme(plate_results: list[dict], all_parts: list[tuple[int, Or
         "## Build Plate Summary (Hybrid 0.4 mm + 0.2 mm Nozzle Plan)",
         "",
         "Aligned 1-to-1 with [`print/TESTING.md`](../TESTING.md) so you print all big structural/mechanical plates on your **`0.4 mm` nozzle** (~9 h 18 min total) "
-        "and swap once to the **`0.2 mm` nozzle** for the hero miniature buildings, arches, and vintage car (~15 h 05 min total).",
+        "and swap once to the **`0.2 mm` nozzle** for the hero miniature buildings, arches, and vintage car (~15 h 24 min total).",
         "",
         "| Plate | File (`.3mf` / `.stl`) | Included Parts | Nozzle | Footprint (`X × Y × Z mm`) | Est. Filament | Est. Print Time | Layer Height | Bambu Studio Supports |",
         "| :---: | --- | --- | :---: | :---: | :---: | :---: | :---: | --- |",
@@ -695,10 +710,13 @@ def write_plates_readme(plate_results: list[dict], all_parts: list[tuple[int, Or
         parts: list[OrientedPart] = r["parts"]
         v = r["verify"]
         part_summary = f"{len(parts)} pcs: " + ", ".join(f"`{s}`" for s in spec.part_filter)
-        if len(spec.part_filter) > 5:
+        if spec.number == 6:
             part_summary = (
-                f"{len(parts)} pcs (17 remaining `bldg_*.stl` blocks: Monument, Stops 1–5/7/9–10, "
-                "Tower, Court, Apron W/Mid/P7P8/F4, West ×2 & East ×3 fillers)"
+                f"{len(parts)} pcs (Tall & Hero: Monument `M`, Tower `T`, Stops `1`–`4`, Apron `A1` & `A3`)"
+            )
+        elif spec.number == 7:
+            part_summary = (
+                f"{len(parts)} pcs (Low & Scenery: Stops `5`/`7`/`9`/`10`, Court `C`, Apron `A2`/`A4`/`A5`, West `W1`–`W2` & East `E1`–`E3`)"
             )
         fp = f"`{v['footprint_x']:.1f} × {v['footprint_y']:.1f} × {v['max_z']:.1f}`"
         lines.append(
