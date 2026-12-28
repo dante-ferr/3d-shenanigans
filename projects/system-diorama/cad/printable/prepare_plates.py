@@ -164,9 +164,61 @@ PLATE_SPECS: list[PlateSpec] = [
     ),
     PlateSpec(
         number=2,
-        slug="plate_02_fit_coupon",
-        title="Plate 02 — Stage 2: Hardware Fit & Detail Coupon",
-        stage="Stage 2 (OLED & Detail Coupon)",
+        slug="plate_02_led_harness",
+        title="Plate 02 — Stage 2: Interlocking LED Harness (4 pcs)",
+        stage="Stage 2 (LED Harness — 0.4 mm)",
+        nozzle="0.4 mm",
+        layer_height="0.16 mm High Quality",
+        walls_infill="3 walls, 15% gyroid",
+        supports="NONE",
+        notes="100% hidden inside plinth — print on 0.4 mm nozzle for strength & speed. All 4 pieces lie flat for zero supports.",
+        part_filter=["led_harness.stl"],
+        spacing=6.0,
+    ),
+    PlateSpec(
+        number=3,
+        slug="plate_03_plinth_base",
+        title="Plate 03 — Stage 3: Hollow Plinth Base",
+        stage="Stage 3 (Plinth & Bench Run — 0.4 mm)",
+        nozzle="0.4 mm",
+        layer_height="0.20 mm Standard",
+        walls_infill="3 walls, 15% gyroid",
+        supports="NONE",
+        notes="Last 0.4 mm plate! 30° display bezel, 45° pin corbels, Hall gusset, and USB bay roof are self-supporting.",
+        part_filter=["plinth_base.stl"],
+        spacing=6.0,
+    ),
+    PlateSpec(
+        number=4,
+        slug="plate_04_city_deck_main",
+        title="Plate 04 — Stage 4: City Deck Main",
+        stage="Stage 4 (City Deck Main — 0.2 mm)",
+        nozzle="0.2 mm",
+        layer_height="0.10 mm Standard",
+        walls_infill="3 walls, 15% gyroid",
+        supports="Tree (auto), On build plate only",
+        notes="ONLY plate requiring supports. 0.2 mm nozzle makes benches, planters, café kiosk, bollards, 0.72 mm plaza circuit traces, stairs, and SYS-TOWN lettering crisp.",
+        part_filter=["city_deck_main.stl"],
+        spacing=6.0,
+    ),
+    PlateSpec(
+        number=5,
+        slug="plate_05_city_deck_apron",
+        title="Plate 05 — Stage 5: Front Apron Deck (2 pcs)",
+        stage="Stage 5 (Front Apron Deck — 0.2 mm)",
+        nozzle="0.2 mm",
+        layer_height="0.10 mm Standard",
+        walls_infill="3 walls, 15% gyroid",
+        supports="NONE",
+        notes="0.2 mm nozzle matches city_deck_main's crispness on the lower apron ramp, curbs, and A1–A5 sockets. Zero supports.",
+        part_filter=["city_deck_apron.stl"],
+        spacing=6.0,
+    ),
+    PlateSpec(
+        number=6,
+        slug="plate_06_fit_coupon",
+        title="Plate 06 — Stage 6: OLED Fit & Hero Arches Coupon (4 pcs)",
+        stage="Stage 6 (OLED & Arches Coupon — 0.2 mm)",
         nozzle="0.2 mm",
         layer_height="0.08 mm High Quality",
         walls_infill="3 walls, 15% gyroid",
@@ -176,49 +228,10 @@ PLATE_SPECS: list[PlateSpec] = [
         spacing=8.0,
     ),
     PlateSpec(
-        number=3,
-        slug="plate_03_plinth_base",
-        title="Plate 03 — Stage 3: Hollow Plinth Base",
-        stage="Stage 3 (Plinth & Bench Run)",
-        nozzle="0.4 mm",
-        layer_height="0.20 mm Standard",
-        walls_infill="3 walls, 15% gyroid",
-        supports="NONE",
-        notes="0.4 mm nozzle saves ~12+ hours on the large 150 × 100 mm plinth. 30° display bezel, 45° pin corbels, Hall gusset, and USB bay roof are self-supporting.",
-        part_filter=["plinth_base.stl"],
-        spacing=6.0,
-    ),
-    PlateSpec(
-        number=4,
-        slug="plate_04_city_deck_main",
-        title="Plate 04 — Stage 4a: City Deck Main",
-        stage="Stage 4a (City Deck Main)",
-        nozzle="0.4 mm",
-        layer_height="0.16 mm High Quality",
-        walls_infill="3 walls, 15% gyroid",
-        supports="Tree (auto), On build plate only",
-        notes="ONLY plate requiring supports. 0.4 mm nozzle keeps print time at ~4 h; tree supports touch only the hidden underside (z = 39.3).",
-        part_filter=["city_deck_main.stl"],
-        spacing=6.0,
-    ),
-    PlateSpec(
-        number=5,
-        slug="plate_05_apron_and_harness",
-        title="Plate 05 — Stage 4b: City Deck Apron & LED Harness",
-        stage="Stage 4b (Apron & LED Harness)",
-        nozzle="0.4 mm",
-        layer_height="0.16 mm High Quality",
-        walls_infill="3 walls, 15% gyroid",
-        supports="NONE",
-        notes="0.4 mm nozzle for fast structural decks & wire trays. All 2 apron pieces + 4 LED harness pieces lie flat for zero supports.",
-        part_filter=["city_deck_apron.stl", "led_harness.stl"],
-        spacing=6.0,
-    ),
-    PlateSpec(
-        number=6,
-        slug="plate_06_buildings_a",
-        title="Plate 06 — Stage 6: Hero Landmarks & Tall Buildings (8 pcs)",
-        stage="Stage 6 (Buildings Part 1 — Tall & Hero)",
+        number=7,
+        slug="plate_07_buildings_a",
+        title="Plate 07 — Stage 7: Hero Landmarks & Tall Buildings (8 pcs)",
+        stage="Stage 7 (Buildings Part 1 — Tall & Hero)",
         nozzle="0.2 mm",
         layer_height="0.08 mm High Quality",
         walls_infill="3 walls, 15% gyroid",
@@ -237,10 +250,10 @@ PLATE_SPECS: list[PlateSpec] = [
         spacing=6.0,
     ),
     PlateSpec(
-        number=7,
-        slug="plate_07_buildings_b",
-        title="Plate 07 — Stage 7: Remaining Low Buildings & Scenery (13 pcs)",
-        stage="Stage 7 (Buildings Part 2 — Low & Scenery)",
+        number=8,
+        slug="plate_08_buildings_b",
+        title="Plate 08 — Stage 8: Remaining Low Buildings & Scenery (13 pcs)",
+        stage="Stage 8 (Buildings Part 2 — Low & Scenery)",
         nozzle="0.2 mm",
         layer_height="0.08 mm High Quality",
         walls_infill="3 walls, 15% gyroid",
@@ -643,12 +656,13 @@ def export_3mf(path: Path, title: str, parts: list[OrientedPart]) -> None:
 BAMBU_SLICED_STATS: dict[int, tuple[float, int]] = {
     0: (0.77, 38),     # 0.2 mm nozzle, 0.08 mm HQ, 5 mm brim (150 layers)
     1: (2.56, 29),     # 0.4 mm nozzle, 0.12 mm HQ, 3 mm brim (93 layers)
-    2: (10.84, 225),   # 0.2 mm nozzle, 0.08 mm HQ, 3 mm brim (437 layers)
+    2: (7.67, 42),     # 0.4 mm nozzle, 0.16 mm HQ, no brim (87 layers)
     3: (97.00, 210),   # 0.4 mm nozzle, 0.20 mm Std, no brim (196 layers)
-    4: (39.93, 240),   # 0.4 mm nozzle, 0.16 mm HQ, Tree auto build plate only (87 layers)
-    5: (16.11, 80),    # 0.4 mm nozzle, 0.16 mm HQ, no brim (162 layers)
-    6: (15.72, 399),   # 0.2 mm nozzle, 0.08 mm HQ, 3 mm brim (437 layers)
-    7: (10.70, 262),   # 0.2 mm nozzle, 0.08 mm HQ, 3 mm brim (237 layers)
+    4: (32.25, 528),   # 0.2 mm nozzle, 0.10 mm Std, Tree auto build plate only (139 layers)
+    5: (6.84, 99),     # 0.2 mm nozzle, 0.10 mm Std, no brim (259 layers)
+    6: (10.84, 225),   # 0.2 mm nozzle, 0.08 mm HQ, 3 mm brim (437 layers)
+    7: (15.72, 399),   # 0.2 mm nozzle, 0.08 mm HQ, 3 mm brim (437 layers)
+    8: (10.70, 262),   # 0.2 mm nozzle, 0.08 mm HQ, 3 mm brim (237 layers)
 }
 
 
@@ -686,7 +700,7 @@ def write_plates_readme(plate_results: list[dict], all_parts: list[tuple[int, Or
         "- **Verified invariants:** Every single part has `z_min == 0.000 mm`, `>= 6.0 mm` bed margin on all 4 sides, "
         "and `>= 5.0 mm` XY spacing between neighboring parts.",
         f"- **Bambu Studio verified totals:** **~{total_grams:.1f} g PLA** and **~{th} h {tm:02d} min** across **{len(plate_results)} plates** (**{len(all_parts)}** oriented parts): "
-        "`0.4 mm` structure/drive plates (1, 3, 4, 5) = **~155.6 g / ~9 h 18 min**; `0.2 mm` miniature plates (0, 2, 6, 7) = **~38.0 g / ~15 h 24 min**.",
+        "`0.4 mm` internal/structural plates (1, 2, 3) = **~107.2 g / ~4 h 41 min**; `0.2 mm` visible deck & miniature plates (0, 4, 5, 6, 7, 8) = **~77.1 g / ~25 h 51 min**.",
         "",
         "Rebuild all plates at any time with:",
         "",
@@ -698,8 +712,8 @@ def write_plates_readme(plate_results: list[dict], all_parts: list[tuple[int, Or
         "",
         "## Build Plate Summary (Hybrid 0.4 mm + 0.2 mm Nozzle Plan)",
         "",
-        "Aligned 1-to-1 with [`print/TESTING.md`](../TESTING.md) so you print all big structural/mechanical plates on your **`0.4 mm` nozzle** (~9 h 18 min total) "
-        "and swap once to the **`0.2 mm` nozzle** for the hero miniature buildings, arches, and vintage car (~15 h 24 min total).",
+        "Aligned 1-to-1 with [`print/TESTING.md`](../TESTING.md) so you print all internal/structural plates on your **`0.4 mm` nozzle** (Stages 1–3, ~4 h 41 min total) "
+        "and swap once to the **`0.2 mm` nozzle** for every visible top surface — both city decks, all 20 buildings, arches, and the vintage car (Stages 0 & 4–8, ~25 h 51 min total).",
         "",
         "| Plate | File (`.3mf` / `.stl`) | Included Parts | Nozzle | Footprint (`X × Y × Z mm`) | Est. Filament | Est. Print Time | Layer Height | Bambu Studio Supports |",
         "| :---: | --- | --- | :---: | :---: | :---: | :---: | :---: | --- |",
@@ -710,11 +724,11 @@ def write_plates_readme(plate_results: list[dict], all_parts: list[tuple[int, Or
         parts: list[OrientedPart] = r["parts"]
         v = r["verify"]
         part_summary = f"{len(parts)} pcs: " + ", ".join(f"`{s}`" for s in spec.part_filter)
-        if spec.number == 6:
+        if spec.number == 7:
             part_summary = (
                 f"{len(parts)} pcs (Tall & Hero: Monument `M`, Tower `T`, Stops `1`–`4`, Apron `A1` & `A3`)"
             )
-        elif spec.number == 7:
+        elif spec.number == 8:
             part_summary = (
                 f"{len(parts)} pcs (Low & Scenery: Stops `5`/`7`/`9`/`10`, Court `C`, Apron `A2`/`A4`/`A5`, West `W1`–`W2` & East `E1`–`E3`)"
             )
