@@ -64,8 +64,8 @@ Steep overhang % measures downward-facing surface area (`nz < -0.85`, > 58° fro
 | 1 | `corner_rollers_07` | `corner_rollers.stl` | Flat upright (base at z=0) | `6.2 × 6.2 × 8.0` | `0.000` | 0.1% | `19.3 mm²` |
 | 1 | `corner_rollers_08` | `corner_rollers.stl` | Flat upright (base at z=0) | `6.2 × 6.2 × 8.0` | `0.000` | 0.1% | `19.3 mm²` |
 | 2 | `led_harness_apron_cradle_w` | `led_harness.stl` | 90° flat side down | `17.4 × 7.6 × 12.4` | `0.000` | **20.2% → 1.5%** | `54.7 mm²` |
-| 2 | `led_harness_main_tray` | `led_harness.stl` | Flat upright (0% overhang) | `140.9 × 70.8 × 6.7` | `0.000` | 0.1% | `2854.5 mm²` |
-| 2 | `led_harness_riser` | `led_harness.stl` | 90° flat on vertical east wall + flush column (zero floating leg!) | `36.0 × 21.2 × 13.6` | `0.000` | **14.7% → 3.2%** | `202.3 mm²` |
+| 2 | `led_harness_main_tray` | `led_harness.stl` | Flat upright (0% overhang) | `140.9 × 70.8 × 6.7` | `0.000` | 0.3% | `2842.9 mm²` |
+| 2 | `led_harness_riser` | `led_harness.stl` | 90° flat on vertical east wall + flush column (zero floating leg!) | `36.0 × 21.2 × 13.6` | `0.000` | **15.0% → 2.7%** | `192.0 mm²` |
 | 2 | `led_harness_apron_cradle_e` | `led_harness.stl` | 90° flat side down | `18.0 × 7.6 × 12.6` | `0.000` | **20.7% → 1.5%** | `56.0 mm²` |
 | 3 | `plinth_base` | `plinth_base.stl` | Flat upright (base at z=0) | `150.0 × 103.8 × 39.3` | `0.000` | 1.5% | `14937.0 mm²` |
 | 4 | `city_deck_main` | `city_deck_main.stl` | Flat upright (base at z=0) | `150.0 × 100.0 × 13.9` | `0.000` | 34.3% | `365.0 mm²` |

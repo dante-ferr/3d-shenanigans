@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Crosshair, Eye, EyeOff, Layers, Paintbrush, Radio, RefreshCw, RotateCcw } from "lucide-react";
+import { Cpu, Crosshair, Eye, EyeOff, Layers, Paintbrush, Radio, RefreshCw, RotateCcw } from "lucide-react";
 import { getCameraMVP, poseFromTarget, useFreeCamera } from "@/lib/camera";
+import { buildOverlayMesh, type PrintableOverlayPayload } from "@/lib/electronicsOverlay";
 import { invertMat4 } from "@/lib/webgl";
 
 interface PrintableFile {
@@ -338,6 +339,8 @@ export function PrintablePanel() {
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
   const [exploded, setExploded] = useState(false);
   const [boxOnly, setBoxOnly] = useState(false);
+  const [showElectronics, setShowElectronics] = useState(false);
+  const [overlayData, setOverlayData] = useState<PrintableOverlayPayload | null>(null);
   const [painted, setPainted] = useState(true);
   const [hoverHighlight, setHoverHighlight] = useState(true);
   const [hoveredPart, setHoveredPart] = useState<string | null>(null);
@@ -415,6 +418,22 @@ export function PrintablePanel() {
   }, [fetchPrintable]);
 
   useEffect(() => {
+    if (!showElectronics || overlayData) return;
+    let cancelled = false;
+    fetch("/api/printable-overlay", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: PrintableOverlayPayload | null) => {
+        if (!cancelled && data) setOverlayData(data);
+      })
+      .catch(() => {
+        // Ignore transient fetch errors
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showElectronics, overlayData]);
+
+  useEffect(() => {
     if (!live) return;
     const id = setInterval(() => fetchPrintable(false), 2500);
     return () => clearInterval(id);
@@ -452,6 +471,13 @@ export function PrintablePanel() {
     () => parsed.filter((p) => !hidden[p.name] && (!boxOnly || !isTopDecoration(p.name))),
     [parsed, hidden, boxOnly],
   );
+
+  // Non-printable visual reference overlay (electronics, 24x WS2812B strips, 3D wires).
+  // Strictly excluded from filament grams, print time, bounding box, and STL part list.
+  const overlayVerts = useMemo(() => {
+    if (!showElectronics || !overlayData) return null;
+    return buildOverlayMesh(overlayData, { exploded, boxOnly });
+  }, [showElectronics, overlayData, exploded, boxOnly]);
 
   const initialPose = useMemo(() => poseFromTarget([75, 34, 38], 0.55, 0.48, 280), []);
 
@@ -493,16 +519,20 @@ export function PrintablePanel() {
   useEffect(() => {
     const st = glRef.current;
     if (!st) return;
-    const totalFloats = visibleParts.reduce((s, p) => s + p.verts.length, 0);
-    const merged = new Float32Array(totalFloats);
+    const stlFloats = visibleParts.reduce((s, p) => s + p.verts.length, 0);
+    const overlayFloats = overlayVerts ? overlayVerts.length : 0;
+    const merged = new Float32Array(stlFloats + overlayFloats);
     let offset = 0;
     for (const p of visibleParts) {
       merged.set(p.verts, offset);
       offset += p.verts.length;
     }
+    if (overlayVerts) {
+      merged.set(overlayVerts, offset);
+    }
     st.gl.bindBuffer(st.gl.ARRAY_BUFFER, st.vbo);
     st.gl.bufferData(st.gl.ARRAY_BUFFER, merged, st.gl.STATIC_DRAW);
-    st.count = totalFloats / 6;
+    st.count = (stlFloats + overlayFloats) / 6;
     if (visibleParts.length > 0) {
       const center: [number, number, number] = [
         (bounds.min[0] + bounds.max[0]) / 2,
@@ -512,7 +542,7 @@ export function PrintablePanel() {
       setDefaults(poseFromTarget(center, 0.55, 0.48, 280), !hasInitCenterRef.current);
       hasInitCenterRef.current = true;
     }
-  }, [visibleParts, bounds, setDefaults]);
+  }, [visibleParts, overlayVerts, bounds, setDefaults]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -640,6 +670,17 @@ export function PrintablePanel() {
               title="Show only the diorama box, decks, harness, and drive mechanism (hide top buildings, arches & car)"
             >
               {boxOnly ? "Box Only" : "Box + City"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowElectronics((v) => !v)}
+              className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+                showElectronics ? "border-emerald-400 bg-emerald-400/20 text-emerald-200" : "border-slate-700 bg-slate-900 text-slate-200 hover:border-slate-500"
+              }`}
+              title="Toggle non-printable 3D reference overlay: purchased electronics, 24× WS2812B LED strips, and 3D routed wires"
+            >
+              <Cpu className="h-3.5 w-3.5" />
+              Electronics &amp; Wires
             </button>
             <button
               type="button"

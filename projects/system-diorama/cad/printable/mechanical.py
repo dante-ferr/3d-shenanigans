@@ -721,15 +721,17 @@ def _generate_led_harness_scad() -> str:
     ) -> str:
         """1.0 mm opaque chimney walls around a group-LED shelf, topping at z=38.05.
 
-        Walls rise straight up (0% extra overhang). 2.2 x 2.0 mm base notches pass the
-        3-wire ribbon toward the adjacent rails. North/east walls inset when the outer
-        ring would hit the city_deck_main registration skirt.
+        Walls rise straight up (0% extra overhang). 8.0 x 3.4 mm base notches (centered on
+        the 16.7 x 10.0 mm WS2812B strip; 3 pads @ 3.0 mm pitch = 6.0 mm c/c, ~7.5 mm across
+        3x 1.5 mm wires) pass the 3-wire ribbon cleanly while leaving 2.3 mm corner posts
+        and an opaque upper light-blocking hood from z=35.9..38.05. North/east walls inset
+        when the outer ring would hit the city_deck_main registration skirt.
         """
         t = 1.0
         z_top = 38.05
         h = z_top - z0
-        notch_w = 2.6
-        notch_h = 3.6
+        notch_w = 8.0
+        notch_h = 3.4
         west_x = x0 - t
         east_x = (x0 + sw - t) if inset_east else (x0 + sw)
         south_y = y0 - t
@@ -801,8 +803,6 @@ def _generate_led_harness_scad() -> str:
             cy1 = r["y"] + r["d"] - wall_t
             channel_cuts.append(scad_box(r["x"] + wall_t, cy0, z_bot + plate_t, ch_w, cy1 - cy0, rail_h + 0.6))
     shroud_solids: list[str] = []
-    rail_ch_y = HARNESS_RAILS[3]["y"] + wall_t + ch_w / 2.0  # 73.2, north-rail channel center
-    rail_ch_x = HARNESS_RAILS[2]["x"] + wall_t + ch_w / 2.0  # 143.2, east-rail channel center
     for s in HARNESS_SUPPORTS:
         if s["kind"] == "tray":
             sx0, sy0 = s["cx"] - s["w"] / 2.0, s["cy"] - s["d"] / 2.0
@@ -810,13 +810,13 @@ def _generate_led_harness_scad() -> str:
             # Clear the entire shelf interior above plate_t so adjacent wire-rail walls NEVER slice into the 16.7x10.0 mm strip!
             channel_cuts.append(scad_box(sx0 + 0.05, sy0 + 0.05, z_bot + plate_t, s["w"] - 0.10, s["d"] - 0.10, rail_h + 1.0))
             # Shrouds sit outside the rail-channel difference so the U-channel cannot punch the chimney.
+            # Notches are centered on the shelf/strip (8.0 x 3.4 mm -> 2.3 mm corner posts + z=35.9..38.05 hood).
             shroud_solids.append(
                 _light_baffle_shroud(
                     sx0, sy0, s["w"], s["d"], z_bot,
                     along_x=s["along_x"],
                     inset_north=(s["id"] == "sup-b1w2"),
                     inset_east=(s["id"] == "sup-s5rf"),
-                    notch_along=(rail_ch_y if s["id"] == "sup-b1w2" else rail_ch_x),
                 )
             )
 
@@ -875,13 +875,15 @@ def _generate_led_harness_scad() -> str:
         ],
         frustum_faces,
     )
+    # Generous 6.0 x 3.4 mm wire entrances on West (y=37.2..43.2, clear of SW bumper y=31.0..33.6)
+    # and East (y=31.6..37.6, clear of East bumper y=38.7..41.3 & flat x=73.5 ry90 print face intact).
     tapered_chimney = (
         f"difference() {{\n"
         f"    {outer_frustum}\n"
         f"    union() {{\n"
         f"      {inner_frustum}\n"
-        f"      {scad_box(ox0 - 1.5, ped['cy'] - 1.3, z_ped + 1.2, 3.0, 2.6, 3.4)}\n"
-        f"      {scad_box(ox1 - 1.5, ped['cy'] - 1.3, z_ped + 1.2, 3.0, 2.6, 3.4)}\n"
+        f"      {scad_box(ox0 - 1.5, ped['cy'] - 3.0, z_ped + 1.2, 3.0, 6.0, 3.4)}\n"
+        f"      {scad_box(ox1 - 1.5, 31.6, z_ped + 1.2, 3.0, 6.0, 3.4)}\n"
         f"    }}\n"
         f"  }}"
     )
