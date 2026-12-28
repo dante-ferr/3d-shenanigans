@@ -9,7 +9,7 @@ Checks every STL for:
   4. Steep overhang audit (downward faces > 58 deg from vertical above z_min + 0.5 mm)
   5. Thin-feature / 0.4 mm nozzle check (checks vertex-to-opposite-face ray thickness
      along inward normals on sampled wall vertices to flag paper-thin < 0.75 mm walls)
-  6. Runs validate_hardware_fit.py (17/17 3D CSG hardware collision checks)
+  6. Runs validate_hardware_fit.py (3D CSG hardware collision checks, incl. full-loop bogie path)
 """
 
 from __future__ import annotations

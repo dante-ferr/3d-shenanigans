@@ -725,10 +725,9 @@ def _axis_aligned_strip_mounts(
         tx1 = min(lx + tw / 2.0, 46.5)
         ty0 = max(ly - td / 2.0, 4.2)
         ty1 = min(ly + td / 2.0, 75.8)
-        # Keep stop-10's terrace LED pocket south of the stop-10/LE staircase alley
-        # so the stepped recess cannot punch through the 1.4 mm deck floor.
-        if tx0 < 48.05 and tx1 > 38.95 and ty1 > 50.45 and ty0 < 54.45:
-            ty1 = min(ty1, 50.45)
+        # Keep stop-10's terrace LED pocket >= 1.0 mm south of the stop-10/LE staircase alley (y=50.5)!
+        if tx0 < 48.05 and tx1 > 38.95 and ty1 > 49.5 and ty0 < 54.45:
+            ty1 = min(ty1, 49.5)
         extra_cuts.append(scad_box(tx0, ty0, z_deck_bot - 0.4, max(tx1 - tx0, 5.0), max(ty1 - ty0, 5.0), 3.6))
         return boss, extra_cuts
 
@@ -863,12 +862,17 @@ def _build_deck_socket(
         if ah is not None:
             cuts.append(scad_cyl(ah[0], ah[1], boss_z_bot - 0.5, ah[2], (z_base - boss_z_bot) + 1.0, fn=20))
 
-    # Engraved assembly code (0.45 mm deep) on the TOP of the recessed socket floor!
+    # Engraved assembly code on the TOP of the recessed socket floor (0.30 mm on thin apron deck, 0.45 mm on main/terrace)!
     if lbl_spec and code:
         tcx, tcy, ch = lbl_spec
+        if bid == "stop-4":
+            tcx = min(tcx, 144.2)  # Keep '4' strictly inside solid bossed region (x <= 145.8) -> zero through-punch!
+        elif bid == "stop-8":
+            tcy = max(tcy, 5.4)    # Keep '8' strictly inside solid bossed region (y >= 4.2) -> zero through-punch!
         st_w = 0.46 if ch < 1.30 else 0.62
         g2d = _assembly_code_2d(code, tcx, tcy, char_h=ch, stroke=st_w)
-        cuts.append(f"translate([0, 0, {fmt(z_base - SOCKET_DEPTH - 0.45)}]) linear_extrude(height=0.55) {g2d}")
+        c_depth = 0.30 if z_base < 25.0 else 0.45
+        cuts.append(f"translate([0, 0, {fmt(z_base - SOCKET_DEPTH - c_depth)}]) linear_extrude(height={fmt(c_depth + 0.10)}) {g2d}")
 
     if rotated:
         if boss:
@@ -1620,8 +1624,8 @@ def _build_stop10_le_staircase(L) -> tuple[list[str], list[str]]:
                 scad_box(xa, y_cut0, z_step, tread, y_cut1 - y_cut0, (z_high - z_step) + 0.45),
             )
         )
-        parapets.append(scad_color(PLANTER_STONE, scad_box(xa, 50.5, z_step, tread, 0.6, cheek_h)))
-        parapets.append(scad_color(PLANTER_STONE, scad_box(xa, 53.9, z_step, tread, 0.6, cheek_h)))
+        parapets.append(scad_color(PLANTER_STONE, scad_box(xa, 50.5, z_step, tread, 0.8, cheek_h)))
+        parapets.append(scad_color(PLANTER_STONE, scad_box(xa, 53.7, z_step, tread, 0.8, cheek_h)))
     return cuts, parapets
 
 
@@ -1932,7 +1936,7 @@ def generate_city_deck_scad() -> str:
             rot_deg=b.rot_deg,
         )
         if boss:
-            post_union.append(boss)
+            solids.append(boss)  # Union BEFORE cuts so socket floor codes carve full 0.45 mm depth into solid boss!
         if upward_collar:
             post_union.append(upward_collar)
         cuts.append(sock_cut)

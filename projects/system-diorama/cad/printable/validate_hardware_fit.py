@@ -5,11 +5,18 @@ Tests exported `print/*.stl` meshes against exact purchased hardware envelopes
 and mating printed parts using OpenSCAD `intersection()` (`A ∩ B == ∅`).
 If an intersection STL has 0 triangles / 0 volume, there is mathematically
 ZERO 3D collision.
+
+The `bogie_path_vs_*` checks clamp `bogie.stl` to the belt every 1 mm around
+the whole 200 mm loop, turned to the belt tangent, and test the union of those
+poses against every static part. The path mesh is cached under
+`$XDG_CACHE_HOME/system-diorama/` until `bogie.stl` or the belt geometry changes.
 """
 
 from __future__ import annotations
 
+import hashlib
 import math
+import os
 import struct
 import subprocess
 import sys
@@ -124,14 +131,19 @@ def belt_loop_poses(g: dict, step: float = PATH_STEP_MM) -> list[tuple[float, fl
     return poses
 
 
-def bogie_path_scad(g: dict, rest_x: float, rest_y: float) -> str:
+def bogie_path_scad(g: dict, rest_x: float, rest_y: float, chunk: int = 8) -> str:
     """Union of `bogie.stl` clamped to every sampled belt point, turned to the local belt tangent."""
-    pts = ", ".join(f"[{x:.3f}, {y:.3f}, {a - 90.0:.3f}]" for x, y, a in belt_loop_poses(g))
-    return (
-        f"for (p = [{pts}]) "
+    poses = belt_loop_poses(g)
+    body = (
         f"translate([p[0], p[1], 0]) rotate([0, 0, p[2]]) translate([{-rest_x:.3f}, {-rest_y:.3f}, 0]) "
         f"{imp('bogie.stl')}"
     )
+    # Small nested unions keep CGAL from re-merging one ever-growing polyhedron 200 times.
+    groups = []
+    for i in range(0, len(poses), chunk):
+        pts = ", ".join(f"[{x:.3f}, {y:.3f}, {a - 90.0:.3f}]" for x, y, a in poses[i : i + chunk])
+        groups.append(f"  for (p = [{pts}]) {body}")
+    return "union() {\n" + "\n".join(groups) + "\n}"
 
 
 def render_scad(scad: str, out: Path) -> None:
@@ -140,6 +152,23 @@ def render_scad(scad: str, out: Path) -> None:
     proc = subprocess.run(["openscad", "-o", str(out), str(src)], capture_output=True, text=True)
     if proc.returncode != 0 or not out.exists() or out.stat().st_size == 0:
         raise RuntimeError(f"OpenSCAD failed to render {out.name}:\n{proc.stderr}")
+
+
+def bogie_path_stl(g: dict, rest_x: float, rest_y: float) -> Path:
+    """Render the full-loop bogie path once per bogie mesh + belt geometry; later runs reuse the cached STL."""
+    scad = bogie_path_scad(g, rest_x, rest_y)
+    key = hashlib.sha256((PRINT_DIR / "bogie.stl").read_bytes() + scad.encode()).hexdigest()[:16]
+    cache_dir = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "system-diorama"
+    out = cache_dir / f"bogie_path_{key}.stl"
+    if out.exists() and out.stat().st_size > 0:
+        return out
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    print("Rendering full-loop bogie path (CGAL, several minutes; cached afterwards)...", flush=True)
+    tmp = cache_dir / f"bogie_path_{key}.tmp.stl"
+    render_scad(scad, tmp)
+    tmp.with_suffix(".scad").unlink(missing_ok=True)
+    tmp.replace(out)
+    return out
 
 
 def main() -> int:
@@ -168,8 +197,8 @@ def main() -> int:
         cyl_scad(sx, sy, motor_z0 + hw.MOTOR_H + eps, 2.5 - eps, hw.SHAFT_H - 2 * eps),
     ])
     hall_x0 = stop1["cx"] - hw.HALL_W / 2.0
-    hall_y0 = stop1["cy"] + 2.0
-    # Lowered Hall KY-003 shelf (z=31.2 -> PCB sits at z=31.5..33.1, 1.8 mm strictly below bogie sled z>=34.9!)
+    hall_y0 = stop1["cy"] + 4.0
+    # Lowered & shifted-back Hall KY-003 shelf (y=62.5..77.5, z=31.5..33.1; clears bogie sled AND A3144 tip!)
     hall_env = box_scad(hall_x0 + eps, hall_y0 + eps, 31.5 + eps, hw.HALL_W - 2 * eps, hw.HALL_D - 2 * eps, 1.6 - 2 * eps)
     front_hdr_env = box_scad(hw.FRONT_SLOT_X0 + 14.0 + eps, hw.WALL + 2.0 + eps, 26.0 + eps, 21.0 - 2 * eps, hw.FRONT_HDR_Y1 - (hw.WALL + 2.0) - 2 * eps, 3.0 - 2 * eps)
 
@@ -236,6 +265,12 @@ def main() -> int:
         ("bogie_sweep_vs_hall_pcb", f'translate([{stop1["cx"] - car["cx"]:.3f}, 0, 0]) {imp("bogie.stl")}', hall_env),
         ("bogie_sweep_vs_plinth_s1", f'translate([{stop1["cx"] - car["cx"]:.3f}, 0, 0]) {imp("bogie.stl")}', imp("plinth_base.stl")),
         ("bogie_sweep_vs_rollers", f'translate([{g["guides"][6][0] - car["cx"]:.3f}, 0, 0]) {imp("bogie.stl")}', imp("corner_rollers.stl")),
+        # West-straight swept bogie sled (x=50.6..56.4, y=32..48, z=34.9..38.5) vs led_harness #13 chimney!
+        ("bogie_west_vs_harness", box_scad(50.6 + eps, 32.0 + eps, 34.9 + eps, 5.8 - 2 * eps, 16.0 - 2 * eps, 3.6 - 2 * eps), imp("led_harness.stl")),
+        # Real 16.7 x 10.0 x 2.0 mm WS2812B strip-fit checks inside all 5 group-LED chambers!
+        ("strip_13_in_harness", box_scad(66.2 - 5.0 + eps, 40.2 - 8.35 + eps, 35.15 + eps, 10.0 - 2 * eps, 16.7 - 2 * eps, 2.0 - 2 * eps), imp("led_harness.stl")),
+        ("strip_16_in_harness", box_scad(87.3 - 8.35 + eps, 68.5 - 5.0 + eps, 33.75 + eps, 16.7 - 2 * eps, 10.0 - 2 * eps, 2.0 - 2 * eps), imp("led_harness.stl")),
+        ("strip_21_in_harness", box_scad(138.7 - 5.0 + eps, 19.3 - 8.35 + eps, 33.75 + eps, 10.0 - 2 * eps, 16.7 - 2 * eps, 2.0 - 2 * eps), imp("led_harness.stl")),
     ]
 
     # Full-loop bogie path: every obstacle the clamped bogie can pass while the belt makes one revolution.
@@ -257,8 +292,7 @@ def main() -> int:
     failures = 0
     with tempfile.TemporaryDirectory(prefix="diorama_csg_") as td:
         tmpdir = Path(td)
-        path_stl = tmpdir / "bogie_path.stl"
-        render_scad(bogie_path_scad(g, car["cx"], g["belt_y_b"]), path_stl)
+        path_stl = bogie_path_stl(g, car["cx"], g["belt_y_b"])
         path_imp = f'import("{path_stl.as_posix()}", convexity=10);'
         tests += [(f"bogie_path_vs_{name}", path_imp, obstacle) for name, obstacle in path_obstacles]
         print(f"Bogie path: {len(belt_loop_poses(g))} poses around the {g['belt_perimeter']:.1f} mm belt loop.")

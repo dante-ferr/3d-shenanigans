@@ -430,10 +430,10 @@ def generate_plinth_scad() -> str:
     # Back-left pair (pillar at x=72.0 clear of ULN x<=68 & motor x>=77; corbel starts above ULN top z=13.6!)
     internals.append(_corbel_pin_assembly(guides[6:8], (72.0, 51.5), floor_h, z_roller_deck, z_pin_top, min_corbel_z=15.0))
 
-    # 6) Hall KY-003 Bracket behind Stop 1 (lowered to z=31.2 -> PCB z=31.5..33.1, 1.8 mm below bogie sled z>=34.9!)
+    # 6) Hall KY-003 Bracket behind Stop 1 (shifted back to y=62.5..77.5, z=31.2 -> PCB z=31.5..33.1, A3144 tip clears bogie arm!)
     stop1 = next(s for s in L.data["stop"] if s["id"] == 1)
     hx0 = stop1["cx"] - hw.HALL_W / 2.0
-    hy0 = stop1["cy"] + 2.0
+    hy0 = stop1["cy"] + 4.0                  # 62.5 (PCB y=62.5..77.5 -> 2.28 mm clear of bogie outer arm even with A3144 tip!)
     hw_w, hw_d = hw.HALL_W, hw.HALL_D
     hall_shelf_z = 31.2                      # PCB bottom sits at z=31.5, top at 33.1 (clears bogie sled z>=34.9!)
     hall_gusset_yz = [

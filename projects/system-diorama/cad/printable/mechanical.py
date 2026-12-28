@@ -441,11 +441,11 @@ HARNESS_RAILS: list[dict] = [
     {"id": "north-e", "label": "North-E Rail", "axis": "x", "x": 77.5, "y": 71.0, "w": 67.9, "d": HARNESS_RAIL_W},
 ]
 
-# All 5 group-LED diffuser shelves sized >= 17.4 x 10.4 mm clear interior (fits real 16.7 x 10.0 mm cut WS2812B strip!)
+# All 5 group-LED diffuser shelves sized >= 17.2 x 10.4 mm clear interior (fits real 16.7 x 10.0 mm cut WS2812B strip!)
 HARNESS_SUPPORTS: list[dict] = [
-    {"idx": 16, "id": "sup-b1w2", "label": "LED #16 Shelf (B1+W2)", "kind": "tray", "cx": 86.5, "cy": 69.0, "w": 17.6, "d": 12.6, "along_x": True},
-    {"idx": 21, "id": "sup-s5rf", "label": "LED #21 Shelf (S5+RF)", "kind": "tray", "cx": 139.2, "cy": 18.5, "w": 12.6, "d": 17.6, "along_x": False},
-    {"idx": 13, "id": "sup-n9e9", "label": "LED #13 Pedestal (N9+E9)", "kind": "pedestal", "cx": 66.2, "cy": 40.2, "w": 17.6, "d": 12.6, "along_x": True, "col_x": 70.0, "col_y": 44.0, "col_w": 3.5, "col_d": 4.0},
+    {"idx": 16, "id": "sup-b1w2", "label": "LED #16 Shelf (B1+W2)", "kind": "tray", "cx": 87.3, "cy": 69.0, "w": 19.2, "d": 12.6, "along_x": True},
+    {"idx": 21, "id": "sup-s5rf", "label": "LED #21 Shelf (S5+RF)", "kind": "tray", "cx": 139.2, "cy": 19.3, "w": 12.6, "d": 19.2, "along_x": False},
+    {"idx": 13, "id": "sup-n9e9", "label": "LED #13 Pedestal (N9+E9)", "kind": "pedestal", "cx": 66.2, "cy": 40.2, "w": 12.8, "d": 19.2, "along_x": False, "col_x": 70.0, "col_y": 44.0, "col_w": 3.5, "col_d": 4.0},
     {"idx": 22, "id": "sup-apron-w", "label": "LED #22 Cradle (A1: P1-P3)", "kind": "cradle", "cx": 11.0, "cy": -10.5, "w": 17.4, "d": 12.4, "along_x": True},
     {"idx": 23, "id": "sup-apron-e", "label": "LED #23 Cradle (A2/A3: P4-P8)", "kind": "cradle", "cx": 109.5, "cy": -10.0, "w": 18.0, "d": 12.6, "along_x": True},
 ]
@@ -813,8 +813,10 @@ def _generate_led_harness_scad() -> str:
     rail_ch_x = HARNESS_RAILS[2]["x"] + wall_t + ch_w / 2.0  # 143.2, east-rail channel center
     for s in HARNESS_SUPPORTS:
         if s["kind"] == "tray":
-            perimeter_solids.append(_tray_shelf(s["cx"], s["cy"], s["w"], s["d"], along_x=s["along_x"]))
             sx0, sy0 = s["cx"] - s["w"] / 2.0, s["cy"] - s["d"] / 2.0
+            perimeter_solids.append(scad_box(sx0, sy0, z_bot, s["w"], s["d"], plate_t))
+            # Clear the entire shelf interior above plate_t so adjacent wire-rail walls NEVER slice into the 16.7x10.0 mm strip!
+            channel_cuts.append(scad_box(sx0 + 0.05, sy0 + 0.05, z_bot + plate_t, s["w"] - 0.10, s["d"] - 0.10, rail_h + 1.0))
             # Shrouds sit outside the rail-channel difference so the U-channel cannot punch the chimney.
             shroud_solids.append(
                 _light_baffle_shroud(
@@ -849,18 +851,17 @@ def _generate_led_harness_scad() -> str:
         "  }"
     )
 
-    # 2. Courtyard Group-LED #13 (N9+E9) Standing Pedestal (shelf raised to z=33.9 -> strictly ABOVE corner rollers z<=33.5!)
-    #    Corbel stays strictly inside x >= 62.5 below z=33.9 (clearing back-left roller flange x<=61.6 by 0.9 mm!),
-    #    then flares outward above z=33.9 into a tapered light-baffle chimney up to z=38.05!
+    # 2. Courtyard Group-LED #13 (N9+E9) Standing Pedestal (shelf at z=33.9 -> strictly ABOVE corner rollers z<=33.5!)
+    #    Strip oriented along Y (10.8 x 17.2 mm clear interior -> fits 10.0 x 16.7 mm strip!).
+    #    West wall at x=59.8 stays 100% FLAT & VERTICAL (zero west flare -> 3.4 mm clear of west bogie AND flat bed face on Plate 5!).
     ped = next(s for s in HARNESS_SUPPORTS if s["kind"] == "pedestal")
     px0, py0 = ped["cx"] - ped["w"] / 2.0, ped["cy"] - ped["d"] / 2.0
     z_ped = 33.9
     z_top_shroud = 38.05
-    flare = 1.4  # Gentle ~70-deg upward flare (0% overhang!) widening toward N9+E9 at the deck underside
+    flare = 1.2  # Gentle upward flare on E/N/S only (west wall stays 100% flat vertical!)
     t_w = 1.0
-    # Outer & inner frustums for the tapered light-baffle chimney (z_ped .. z_top_shroud)
     ox0, oy0, ox1, oy1 = px0, py0, px0 + ped["w"], py0 + ped["d"]
-    tx0, ty0, tx1, ty1 = ox0 - flare, oy0 - flare, ox1 + flare, oy1 + flare
+    tx0, ty0, tx1, ty1 = ox0, oy0 - flare, ox1 + flare, oy1 + flare
     ix0, iy0, ix1, iy1 = ox0 + t_w, oy0 + t_w, ox1 - t_w, oy1 - t_w
     itx0, ity0, itx1, ity1 = tx0 + t_w, ty0 + t_w, tx1 - t_w, ty1 - t_w
     frustum_faces = [
@@ -895,9 +896,9 @@ def _generate_led_harness_scad() -> str:
         scad_box(ped["col_x"], ped["col_y"], 3.15, ped["col_w"], ped["col_d"], z_ped - 3.15 + 0.1),
         scad_polyhedron(
             [
-                [ped["col_x"], ped["col_y"], 26.5], [ped["col_x"], py0 + ped["d"], 26.5],
-                [ped["col_x"], py0 + ped["d"], z_ped], [ped["col_x"], ped["col_y"], z_ped],
-                [62.5, ped["col_y"], z_ped], [62.5, py0 + ped["d"], z_ped],
+                [ped["col_x"], ped["col_y"], 26.5], [ped["col_x"], ped["col_y"] + ped["col_d"], 26.5],
+                [ped["col_x"], ped["col_y"] + ped["col_d"], z_ped], [ped["col_x"], ped["col_y"], z_ped],
+                [62.5, ped["col_y"], z_ped], [62.5, ped["col_y"] + ped["col_d"], z_ped],
             ],
             [[0, 1, 2, 3], [0, 3, 4], [1, 5, 2], [0, 4, 5, 1], [3, 2, 5, 4]],
         ),

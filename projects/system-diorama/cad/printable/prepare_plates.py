@@ -75,7 +75,7 @@ PART_ORIENTATIONS: dict[str, tuple[str, str]] = {
     "bogie": ("rx180", "180° flat on top sled face"),
     "led_harness_apron_cradle_w": ("rx90", "90° flat side down"),
     "led_harness_main_tray": ("orig", "Flat upright (0% overhang)"),
-    "led_harness_riser": ("ry90", "90° flat on side (0% overhang)"),
+    "led_harness_riser": ("ry-90", "90° flat on vertical west wall (solid bed contact)"),
     "led_harness_apron_cradle_e": ("rx90", "90° flat side down"),
 }
 
@@ -203,7 +203,7 @@ PLATE_SPECS: list[PlateSpec] = [
         layer_height="0.16 mm (or 0.12 mm detail)",
         walls_infill="2–3 walls, 15% gyroid",
         supports="NONE",
-        notes="All 21 remaining modular building pieces flat peg-down on keyed bases; prime & hand-paint individually.",
+        notes="All remaining modular building pieces flat peg-down on keyed bases; prime & hand-paint individually.",
         part_filter=[
             "bldg_monument.stl",
             "bldg_stop2_w2.stl",
@@ -707,7 +707,7 @@ def write_plates_readme(plate_results: list[dict], all_parts: list[tuple[int, Or
             "",
             "---",
             "",
-            "## Per-Part Orientation & Overhang Audit (44 Oriented Parts)",
+            f"## Per-Part Orientation & Overhang Audit ({len(all_parts)} Oriented Parts)",
             "",
             "Steep overhang % measures downward-facing surface area (`nz < -0.85`, > 58° from vertical) "
             "above `z_min + 0.6 mm` before vs. after optimal bed orientation.",

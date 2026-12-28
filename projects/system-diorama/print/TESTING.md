@@ -1,91 +1,91 @@
 # Gradual Print & Test Guide — SYS-Town (Bambu Lab A1 mini)
 
-Printing everything at once is risky on a tight mechanical + electronic build. Print in **5 small stages** (starting with ~2.5 g of mechanical test parts) so you catch any printer-specific tolerance tweaks before committing to the large plinth and deck prints.
+Printing everything at once is risky on a tight mechanical + electronic build. Print in **6 ready-to-slice `.3mf` plates** from [`print/plates/`](plates/README.md) (starting with ~2.7 g of drive test parts) so you verify tolerances and electronics at each stage before committing to the next plate.
 
 ---
 
 ## Pre-Print Digital Checks (Before Touching Filament)
 
-1. **Automated 0.4 mm printability & 3D CSG hardware check:**
+1. **Automated 0.4 mm printability, label clearance & 3D CSG hardware check:**
    ```bash
    python3 projects/system-diorama/cad/printable/validate_printability.py
    ```
-   Confirm `27/27` STLs `[PASS]` and `17/17` 3D CSG hardware checks `[PASS]` (`0.000 mm³`).
-2. **Bambu Studio slice preview:**
-   Open `plinth_base.stl`, `city_deck.stl`, and `bldg_stop8.stl` in Bambu Studio and scrub the sliced layers to verify:
-   - `plinth_base.stl` and `bldg_*.stl` have **zero supports** and clean 3-wall perimeters.
-   - `city_deck.stl` Tree Supports (`Auto`, `On build plate only`) touch **only** the hidden underside (`z = 39.3`).
-   - Check Bambu Studio's exact gram estimate against the live studio (`Printable 3D (Live)`).
+   Confirm **29/29** STLs `[PASS]`, **24/24** `test_labels.py` `[PASS]`, and **49/49** 3D CSG checks `[PASS]` (`0.000 mm³`, including 200-pose swept bogie and `16.7 × 10.0 mm` WS2812B strip-fit checks).
+2. **Open ready-to-slice `.3mf` plates in Bambu Studio:**
+   All 6 plates in [`print/plates/`](plates/README.md) are already split, optimally rotated (flat-side-down, zero knife-edges), dropped to `z = 0.000 mm`, and packed inside `180 × 180 mm`. Only **Plate 4 (`plate_04_city_deck_main.3mf`)** needs supports (**Tree (auto), On build plate only**); all other 5 plates print with **NONE**.
 
 ---
 
-## Stage 1 — Drive Mechanism Micro-Test (~2.5 g PLA, ~25 min)
+## Stage 1 — Plate 1: Drive Mechanism Micro-Test (~2.7 g PLA, ~28 min)
 
-**Print:**
-- `pulley_20t.stl` (`0.12 mm`, 4 walls, 100% infill, no supports)
-- **2×** rollers from `corner_rollers.stl` (*Split to Objects*, print just 2 first; `0.12 mm`, 3 walls, no supports)
-- `bogie.stl` (`0.12 mm`, 3 walls, 40% infill, minimal build-plate tree support)
-- `car.stl` (`0.08–0.12 mm`, 3 walls, `3 mm` outer brim, no supports)
+**Open & Print:** [`print/plates/plate_01_drive_test.3mf`](plates/plate_01_drive_test.3mf)
+- 11 pcs: `pulley_20t`, `bogie` (flipped flat), `car`, `corner_rollers` ×8 (`0.12 mm`, 3–4 walls, **no supports**, optional `3 mm` outer brim on `car`)
 
 **Verify before printing anything larger:**
-- [ ] **Pulley shaft fit:** `pulley_20t.stl` slips snugly onto the `28BYJ-48` `5 × 3 mm` double-flat shaft without splitting or wobbling. *(If too tight/loose, adjust `bore_r` / `flat_w` in `cad/printable/mechanical.py` by `±0.05 mm`.)*
-- [ ] **Belt mesh:** Wrap the `200 mm` GT2 belt around `pulley_20t.stl` and the 2 rollers; confirm teeth engage cleanly and belt rides smoothly inside the `6.4 mm` grooves.
-- [ ] **2-magnet heading lock:** Press **2× `4 × 2 mm` N35 magnets** into `bogie.stl` with **alternating polarity** (front = N up, rear = S up). Test attracting the mating pair into `car.stl` across a `1.0 mm` scrap sheet of PLA/cardboard: confirm `car.stl` snaps **nose-forward**, rotates smoothly through tight curves, and glides quietly (add tiny strips of smooth PTFE or clear tape under `car.stl`'s base).
+- [ ] **Pulley shaft fit:** `pulley_20t` slips cleanly over the `28BYJ-48` lower round shank (`Ø 5.2 mm` counterbore) and onto the `5 × 3 mm` double-flat shaft without splitting or wobbling.
+- [ ] **Belt mesh:** Wrap the `200 mm` GT2 belt around `pulley_20t` and the rollers; confirm teeth mesh cleanly inside the `6.4 mm` grooves.
+- [ ] **2-magnet heading lock:** Press **2× `4 × 2 mm` N35 magnets** flush into `bogie` (`2.05 mm` pockets) with **alternating polarity** (front = N up, rear = S up). Press the mating pair flush into `car` and test across a `1.0 mm` scrap sheet: confirm `car` snaps **nose-forward** and glides smoothly.
 
 ---
 
-## Stage 2 — Tight-Fit Hardware & Detail Coupon (~13 g PLA, ~1 h)
+## Stage 2 — Plate 2: Tight-Fit Hardware & Detail Coupon (~15.1 g PLA, ~1 h)
 
-**Print:**
-- `bldg_load_pair.stl` (`LW + LE` — tightest electronics fit in the whole project; `0.12 mm`, no supports)
-- `bldg_stop8.stl` (small representative modular building; `0.12 mm`, no supports)
-- `arches.stl` (*Split to Objects*, lay each flat on E/W side; `0.12 mm`, no supports)
+**Open & Print:** [`print/plates/plate_02_fit_coupon.3mf`](plates/plate_02_fit_coupon.3mf)
+- 4 pcs: `bldg_load_pair` (`LW + LE`), `bldg_stop8`, `arches` ×2 (laid flat on E/W side — **no supports**; `0.16 mm` or `0.12 mm`)
 
 **Verify:**
 - [ ] **0.96" OLED fit:** Slide your `27 × 30 mm` portrait I2C OLED PCB up into `LW`'s internal slot from the bottom; verify the glass centers in the front window and the 4 rear pins clear the back wall.
-- [ ] **0.4 mm nozzle visual check:** Inspect the Blender micro-bevels, corner quoins, roof tiles, open window recesses, and Option A side-dimple snap nubs on `bldg_stop8.stl` and `arches.stl`.
+- [ ] **0.4 mm nozzle visual check:** Inspect the Blender micro-bevels, corner quoins, roof tiles, open window recesses, underside gold-coded labels (`LW`, `8`), and Option A side-dimple snap nubs.
 
 ---
 
-## Stage 3 — Hollow Plinth Base & Full Electronics Bench Run (~95 g PLA, ~3.5 h)
+## Stage 3 — Plate 3: Hollow Plinth Base & Bench Run (~94.8 g PLA, ~3 h 25 min)
 
-**Print:**
-- `plinth_base.stl` (`0.16 mm`, flat upright `Z = 0`, 3 walls, 15% gyroid, **no supports**)
-- Remaining **6×** `corner_rollers.stl`
+**Open & Print:** [`print/plates/plate_03_plinth_base.3mf`](plates/plate_03_plinth_base.3mf)
+- 1 pc: `plinth_base` (`0.20 mm` or `0.16 mm`, 3 walls, 15% gyroid, **no supports**)
 
-**Verify (open-top, before printing `city_deck.stl`):**
-- [ ] **Roller spin:** Drop all 8 `corner_rollers.stl` onto the `3.0 mm` pins; every roller should spin freely with zero rubbing.
-- [ ] **Module cradles & sunken USB bay:**
-  - Press **ESP32 DevKit V1** into its left cradle and plug in your **Micro-USB data cable** through the sunken back-wall bay — verify the plug & cable bend stay flush inside the back silhouette.
-  - Press in **ULN2003** (check edge-grip ribs), **Hall KY-003** behind Stop 1, stick the **rotated mini 170-pt breadboard** in the right pocket, bolt the **`28BYJ-48`** to its 2 ear bosses, and slide the **front 2.0" ST7789 SPI** (`51 × 35 mm`) into the tilted front bezel (verify its 8-pin rear header clears the ESP32).
-- [ ] **Live belt & homing test:** Loop the `200 mm` GT2 belt around `pulley_20t.stl` + all 8 rollers + `bogie.stl`. Flash `firmware/diorama/diorama.ino`, send `ws 1` → `ws 10` over USB serial, and confirm:
-  - Smooth, whisper-quiet motion with zero skipping.
-  - Hall KY-003 prints `HOME: Stop 1` when the bogie passes Stop 1.
-  - Motor coils power off (`0 mA`, dead silent) as soon as the car parks.
+**Verify (open-top, before printing the decks):**
+- [ ] **Roller spin:** Drop all 8 `corner_rollers` from Plate 1 onto the `3.0 mm` pins; every roller should spin freely with zero rubbing.
+- [ ] **Module cradles & rear-insert ST7789:**
+  - Press **ESP32 DevKit V1** into its left cradle **PINS-UP** (RF shield down into the `3.6 mm` recess, all 30 header pins pointing up) and test your **Micro-USB data cable** through the sunken back-wall bay.
+  - Press in **ULN2003**, **Hall KY-003** (remember `10 kΩ / 15 kΩ` voltage divider on `S → GPIO 14` so ESP32 never sees 5 V!), stick the **mini 170-pt breadboard** in the right pocket, bolt the **`28BYJ-48`** to its 2 ear bosses, and rear-insert the **front 2.0" ST7789 SPI** (`51 × 35 mm`) from inside the plinth into its tilted bezel pocket.
+- [ ] **Live belt & homing test:** Loop the `200 mm` GT2 belt around `pulley_20t` + all 8 rollers and attach `bogie`'s flat outer saddle pad to the smooth outer rubber back of the belt (drop of flexible glue/superglue). Flash `firmware/diorama/diorama.ino` (`HALFSTEPS_PER_LOOP = 20379`), send `home` then `ws 1` → `ws 10` over USB serial, and confirm smooth, quiet motion with zero pulley/roller rub and `HOME: Stop 1` triggering cleanly.
 
 ---
 
-## Stage 4 — City Deck, Snap-Fits, Corner Drive & 24-LED Chain (~45 g PLA, ~2.5 h)
+## Stage 4 — Plate 4: Main City Deck (~41.6 g PLA, ~2 h 27 min)
 
-**Print:**
-- `city_deck.stl` (`0.12–0.16 mm`, upright, 3 walls, 15% gyroid, **Tree supports (auto), build-plate only**)
+**Open & Print:** [`print/plates/plate_04_city_deck_main.3mf`](plates/plate_04_city_deck_main.3mf)
+- 1 pc: `city_deck_main` (`0.16 mm`, 3 walls, 15% gyroid, **Tree (auto), On build plate only**)
 
 **Verify:**
-- [ ] **Lid snap-click:** Peel off underside tree supports and click `city_deck.stl` onto `plinth_base.stl` — confirm all **6 beveled snap nubs** engage and hold the lid when tilted/flipped.
-- [ ] **Building Option A side-dimple snap:** Click `bldg_stop8.stl` and `bldg_load_pair.stl` into their sockets (`8` and `LW`), flip the deck gently, and confirm they stay put yet pull out by hand.
-- [ ] **Full-loop car drive test:** Place `car.stl` on the road deck and run `ws 1` → `ws 10` through all 4 rounded corners; confirm smooth corner yaw and zero snagging against any street prop or archway.
-- [ ] **24-LED WS2812B strip wiring (open-air):**
-  - Flip `city_deck.stl` upside down. Only mount LEDs on the **24 SQUARE numbered holes (`0`–`23`)** with alignment rails (leave smaller round unnumbered annex holes empty).
-  - Tape/glue each `10 × 16.7 mm` strip segment LED-side UP, solder `0 → 1 → … → 23` (`DOUT → DIN`, `5V`, `GND`), and test every zone over serial (`led <name> <r> <g> <b>` + `all 255 255 255` to verify the `250 mA` firmware current cap).
+- [ ] **Lid snap-click:** Peel off the shallow `2.4 mm` underside tree supports and click `city_deck_main` onto `plinth_base` — confirm all **6 beveled snap nubs** lock cleanly.
+- [ ] **Building Option A side-dimple snap:** Click `bldg_stop8` and `bldg_load_pair` from Plate 2 into sockets `8` and `LW`, flip gently, and confirm they stay put yet pull out by hand.
+- [ ] **Full-loop car drive test:** Stick a thin strip of clear packing/PTFE tape on the flat underside of the road track for whisper-quiet gliding, place `car` on top, and run `ws 1` → `ws 10` through all 4 rounded corners.
 
 ---
 
-## Stage 5 — Remaining 18 Modular Buildings & Hand-Painting (~40 g PLA, ~2.5 h)
+## Stage 5 — Plate 5: Front Apron Deck & Interlocking LED Harness (~19.6 g PLA, ~1 h 07 min)
 
-**Print:**
-- Batch the remaining **18 `bldg_*.stl`** blocks onto 1–2 A1 mini plates (`0.12 mm`, flat on keyed bases, **no supports**).
+**Open & Print:** [`print/plates/plate_05_apron_and_harness.3mf`](plates/plate_05_apron_and_harness.3mf)
+- 6 pcs: `city_deck_apron` ×2 (left & right), `led_harness` ×4 (main perimeter open-top wire frame with `#16`/`#21` baffles + `#13` courtyard tapered pedestal laid flat on west wall + `#22`/`#23` apron cradles; `0.16 mm`, **no supports**)
 
-**Final assembly:**
-1. Dry-fit all 20 blocks + `arches.stl` into `city_deck.stl` (each block's underside code matches its socket code).
-2. Pop each building out to **prime & hand-paint individually** (use `print/previews/blender_assembly_front.png` as your color guide).
-3. Route LW's 4 OLED I2C wires down into the plinth, snap `city_deck.stl` onto `plinth_base.stl`, click all 20 painted buildings + `arches.stl` into place, and set `car.stl` on the road!
+**Verify & Wire the 24-LED Chain (follow `/hardware` 2D Soldering View):**
+- [ ] **Harness dry-fit:** Drop the perimeter wire frame onto the **6 plinth inner wall ledges**, drop the `#13` courtyard pedestal into its floor collar, and stand `#22`/`#23` cradles on the apron floor.
+- [ ] **24-LED WS2812B wiring (`0 → 23`):**
+  - Mount the 19 deck LEDs over their numbered underside apertures (`0`–`23`) and seat the 5 group LEDs (`#13`, `#16`, `#21`, `#22`, `#23`) inside their baffled chambers.
+  - Tuck outer perimeter wires into the **open-top U-channel wire rails**; route the **4 dashed-violet underpass hops (`#7→#8`, `#8→#9`, `#10→#11`, `#13→#14`)** down along the plinth floor (`z < 24 mm`, strictly below the belt/bogie!).
+  - Test every LED over serial (`led <name> <r> <g> <b>` + `all 255 255 255` to verify the `250 mA` cap).
+- [ ] **Apron snap-click:** Click both `city_deck_apron` halves onto the front plinth tie-plate snap nubs.
+
+---
+
+## Stage 6 — Plate 6: Remaining Modular Buildings (~30.8 g PLA, ~2 h 16 min)
+
+**Open & Print:** [`print/plates/plate_06_buildings.3mf`](plates/plate_06_buildings.3mf)
+- 22 pcs: all remaining modular building blocks (including rotated `1`, `6`, `W1`, `E2`, `A2` and decoupled `A5`; `0.16 mm` or `0.12 mm`, **no supports**)
+
+**Final Assembly:**
+1. Dry-fit all 20 blocks + `arches` into `city_deck_main` & `city_deck_apron` (every building's underside code matches its socket code and `plan.svg`).
+2. Pop each building out to **prime & hand-paint individually** (use the `/printable` Painted Preview or `print/previews/blender_assembly_front.png` as your color guide).
+3. Route `LW`'s 4 OLED I2C wires down into the plinth, snap `city_deck_main` + `city_deck_apron` onto `plinth_base`, click all painted buildings + `arches` into place, and set `car` on the road!
