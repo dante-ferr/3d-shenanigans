@@ -22,8 +22,10 @@ Printing everything at once is risky on a tight mechanical + electronic build. P
    python3 projects/system-diorama/cad/printable/validate_printability.py
    ```
    Confirm **29/29** STLs `[PASS]`, **24/24** `test_labels.py` `[PASS]`, and **49/49** 3D CSG checks `[PASS]` (`0.000 mm³`, including 200-pose swept bogie and `16.7 × 10.0 mm` WS2812B strip-fit checks).
-2. **Open ready-to-slice `.3mf` plates in Bambu Studio:**
-   All 7 plates in [`print/plates/`](plates/README.md) are already split, optimally rotated (flat-side-down, zero knife-edges), dropped to `z = 0.000 mm`, and packed inside `180 × 180 mm`. Only **Plate 4 (`plate_04_city_deck_main.3mf`)** needs supports (**Tree (auto), On build plate only**); all other 6 plates print with **NONE**.
+2. **Slice in Bambu Studio / OrcaSlicer first (do NOT auto-slice raw `.3mf` via the `a1-printer` MCP server!):**
+   All 7 plates in [`print/plates/`](plates/README.md) are already split, optimally rotated (flat-side-down, zero knife-edges), dropped to `z = 0.000 mm`, and packed inside `180 × 180 mm`.
+   - **Important (`a1-printer` MCP server limit):** The `a1-printer` MCP server (`http://and-1.local:8733/mcp`) auto-slices raw `.stl`/`.3mf` files with hardcoded **`0.20 mm` layers, NO brim, and NO supports**. That is too coarse for `9–12 mm` miniatures, causes tiny parts like `car` (`12 × 6 mm`, `23 mm²` bed contact) to pop off the textured PEI plate into spaghetti, and will fail Plate 4 (`city_deck_main`).
+   - **Correct workflow:** Slice each plate in **Bambu Studio** (or **OrcaSlicer**) using the exact layer height, brim (`5 mm` outer brim on `car` and `bogie`), and support settings listed below (only **Plate 4** needs **Tree (auto), On build plate only**), then export a **sliced `.gcode.3mf`** (`File → Export → Export plate sliced file`) and upload *that* file — `a1-printer` prints `.gcode.3mf` unchanged!
 
 ---
 
