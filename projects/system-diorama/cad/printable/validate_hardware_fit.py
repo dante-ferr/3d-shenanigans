@@ -62,6 +62,48 @@ def stl_stats(path: Path) -> tuple[int, float]:
     return n_tris, abs(vol6) / 6.0
 
 
+def _blender_manifold_intersect(name: str, scad_a: str, scad_b: str, tmpdir: Path) -> tuple[bool, int, float]:
+    """Exact Blender MANIFOLD 3D boolean fallback when OpenSCAD CGAL crashes on a complex STL."""
+    import re
+    def _to_stl(scad_src: str, tag: str) -> Path:
+        m = re.fullmatch(r'\s*import\("([^"]+)",\s*convexity=\d+\);\s*', scad_src)
+        if m:
+            return Path(m.group(1))
+        sp = tmpdir / f"{name}_{tag}.scad"
+        op = tmpdir / f"{name}_{tag}.stl"
+        sp.write_text(f"$fn = 24;\nunion() {{ {scad_src} }}\n", encoding="utf-8")
+        subprocess.run(["openscad", "-o", str(op), str(sp)], check=True, capture_output=True, text=True)
+        return op
+
+    stl_a = _to_stl(scad_a, "a")
+    stl_b = _to_stl(scad_b, "b")
+    expr = (
+        "import bpy, bmesh\n"
+        "bpy.ops.wm.read_factory_settings(use_empty=True)\n"
+        f"bpy.ops.wm.stl_import(filepath={str(stl_a)!r})\n"
+        "a = bpy.context.selected_objects[0]\n"
+        f"bpy.ops.wm.stl_import(filepath={str(stl_b)!r})\n"
+        "b = bpy.context.selected_objects[0]\n"
+        "m = a.modifiers.new('Bool', 'BOOLEAN')\n"
+        "m.operation = 'INTERSECT'\n"
+        "m.solver = 'EXACT'\n"
+        "m.object = b\n"
+        "bpy.context.view_layer.objects.active = a\n"
+        "bpy.ops.object.modifier_apply(modifier=m.name)\n"
+        "bm = bmesh.new()\n"
+        "bm.from_mesh(a.data)\n"
+        "print(f'BLENDER_BOOL {len(bm.faces)} {abs(bm.calc_volume()):.6f}')\n"
+        "bm.free()\n"
+    )
+    res = subprocess.run(["blender", "--background", "--python-expr", expr], capture_output=True, text=True)
+    for line in (res.stdout + "\n" + res.stderr).splitlines():
+        if line.startswith("BLENDER_BOOL "):
+            _, f_s, v_s = line.split()
+            tris, vol = int(f_s), float(v_s)
+            return (tris == 0 or vol < 0.01), tris, vol
+    raise RuntimeError(f"Blender MANIFOLD boolean failed for '{name}':\n{res.stderr.strip()}")
+
+
 def check_intersection(name: str, scad_a: str, scad_b: str, tmpdir: Path) -> tuple[bool, int, float]:
     scad_path = tmpdir / f"{name}.scad"
     stl_path = tmpdir / f"{name}.stl"
@@ -78,10 +120,17 @@ def check_intersection(name: str, scad_a: str, scad_b: str, tmpdir: Path) -> tup
         capture_output=True,
         text=True,
     )
-    # OpenSCAD prints "Current top level object is empty." and exits 0 (or non-zero) with no STL when empty.
+    diag = (proc.stderr or "") + (proc.stdout or "")
+    diag_l = diag.lower()
+    # Never silently treat a CGAL mesh crash as "empty intersection" — run exact Blender MANIFOLD boolean instead!
+    if "not closed" in diag_l or "not a valid 2-manifold" in diag_l or "error:" in diag_l:
+        return _blender_manifold_intersect(name, scad_a, scad_b, tmpdir)
+    # OpenSCAD prints "Current top level object is empty." when A ∩ B == ∅.
     if not stl_path.exists() or stl_path.stat().st_size == 0:
-        return True, 0, 0.0
-    if proc.returncode != 0 and "empty" in (proc.stderr + proc.stdout).lower():
+        if "empty" in diag_l:
+            return True, 0, 0.0
+        raise RuntimeError(f"OpenSCAD produced no STL for '{name}' without reporting empty:\n{diag.strip()}")
+    if proc.returncode != 0 and "empty" in diag_l:
         return True, 0, 0.0
     tris, vol = stl_stats(stl_path)
     return (tris == 0 or vol < 0.01), tris, vol

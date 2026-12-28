@@ -232,19 +232,20 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
         stalls = int(lot.get("stalls", 4))
         add_rule("parking-lot", deck, [px_l + 0.05, py_l + 0.05, pz - 0.85], [px_l + pw_l - 0.05, py_l + pd_l - 0.05, pz + 0.8], PARKING_ASPHALT)
         stall_w = pw_l / stalls
+        z_lot = pz - 0.20
         for k in range(1, stalls):
             add_rule(
                 f"parking-stall-line-{k}",
                 deck,
-                [px_l + k * stall_w - 0.36, py_l + 2.15, pz - 0.90],
-                [px_l + k * stall_w + 0.36, py_l + pd_l - 0.35, pz - 0.42],
+                [px_l + k * stall_w - 0.36, py_l + 2.15, z_lot - 0.10],
+                [px_l + k * stall_w + 0.36, py_l + pd_l - 0.35, z_lot + 0.30],
                 ROAD_MARKING,
             )
         add_rule(
             "parking-entry-line",
             deck,
-            [px_l + 0.35, py_l + 1.45, pz - 0.90],
-            [px_l + pw_l - 0.35, py_l + 2.20, pz - 0.40],
+            [px_l + 0.35, py_l + 1.45, z_lot - 0.10],
+            [px_l + pw_l - 0.35, py_l + 2.20, z_lot + 0.30],
             ROAD_MARKING,
         )
 
@@ -254,12 +255,12 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
     z_terr = z_main + float(L.left_terrace["rise"])
     z_apron = float(L.apron["h"]) + L.curb
 
-    # Crisp white crosswalk & exit stop bars (floor at z_road-0.20=40.10 nudges -0.15 -> 39.95 -> match z=39.80..40.28!)
+    # Plain white crosswalk & exit stop bars sitting 0.20 mm above the road.
     for k in range(-2, 3):
         cx_bar = 94.0 + k * 1.55
-        add_rule(f"crosswalk-{k+3}", deck, [cx_bar - 0.42, 16.85, z_road - 0.50], [cx_bar + 0.42, 22.15, z_road - 0.02], ROAD_MARKING)
-    add_rule("stopbar-left", deck, [48.05, 16.85, z_road - 0.50], [48.90, 22.15, z_road - 0.02], ROAD_MARKING)
-    add_rule("stopbar-right", deck, [125.85, 7.95, z_road - 0.50], [131.15, 8.80, z_road - 0.02], ROAD_MARKING)
+        add_rule(f"crosswalk-{k+3}", deck, [cx_bar - 0.42, 16.85, z_road - 0.10], [cx_bar + 0.42, 22.15, z_road + 0.30], ROAD_MARKING)
+    add_rule("stopbar-left", deck, [48.05, 16.85, z_road - 0.10], [48.90, 22.15, z_road + 0.30], ROAD_MARKING)
+    add_rule("stopbar-right", deck, [125.85, 7.95, z_road - 0.10], [131.15, 8.80, z_road + 0.30], ROAD_MARKING)
 
     add_rule("parked-car-1", deck, [5.0, 27.9, z_terr - 0.1], [10.0, 36.1, z_terr + 3.6], PARKED_CAR_1)
     add_rule("parked-car-2", deck, [19.0, 28.1, z_terr - 0.1], [24.0, 36.3, z_terr + 3.6], PARKED_CAR_2)

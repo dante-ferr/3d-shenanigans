@@ -432,14 +432,14 @@ difference() {{
 # Single source of truth for LED wire-routing rails & group-LED diffuser supports
 # (consumed by BOTH _generate_led_harness_scad() AND led_wiring_topology() for the Hardware graph!)
 # Rails sit at z=32.5..35.7 (below all 24 underside 5050 LED strips at z>=36.2 AND overlapping all 6 plinth ledges!)
-# Outer edges stay at 4.6 / 145.4 / 75.4 (clear of deck snap skirt); inner channel widened to 3.6 mm (>= 7.8 mm clear of bogie!).
-HARNESS_RAIL_W = 5.4
+# Outer edges stay at 4.6 / 145.4 / 75.4 (clear of deck snap skirt); inner channel widened to 5.0 mm (>= 6.2 mm clear of bogie!).
+HARNESS_RAIL_W = 7.0
 HARNESS_RAILS: list[dict] = [
     {"id": "west", "label": "West Rail", "axis": "y", "x": 4.6, "y": 4.6, "w": HARNESS_RAIL_W, "d": 70.8},
     {"id": "south", "label": "South Rail", "axis": "x", "x": 4.6, "y": 4.6, "w": 140.8, "d": HARNESS_RAIL_W},
-    {"id": "east", "label": "East Rail", "axis": "y", "x": 140.0, "y": 4.6, "w": HARNESS_RAIL_W, "d": 70.8},
-    {"id": "north-w", "label": "North-W Rail", "axis": "x", "x": 4.6, "y": 70.0, "w": 47.4, "d": HARNESS_RAIL_W},
-    {"id": "north-e", "label": "North-E Rail", "axis": "x", "x": 77.5, "y": 70.0, "w": 67.9, "d": HARNESS_RAIL_W},
+    {"id": "east", "label": "East Rail", "axis": "y", "x": 138.4, "y": 4.6, "w": HARNESS_RAIL_W, "d": 70.8},
+    {"id": "north-w", "label": "North-W Rail", "axis": "x", "x": 4.6, "y": 68.4, "w": 47.4, "d": HARNESS_RAIL_W},
+    {"id": "north-e", "label": "North-E Rail", "axis": "x", "x": 77.5, "y": 68.4, "w": 67.9, "d": HARNESS_RAIL_W},
 ]
 
 # All 5 group-LED diffuser shelves sized >= 17.2 x 10.4 mm clear interior (fits real 16.7 x 10.0 mm cut WS2812B strip!)
@@ -671,9 +671,9 @@ def _generate_led_harness_scad() -> str:
     z_bot = 32.5          # Rests solidly on the 6 plinth inner ledges (z=32.3, +0.20 mm clearance!)
     plate_t = 1.0         # 1.0 mm flat trough floor (z=32.5..33.5)
     rail_h = 2.2          # 2.2 mm upright U-channel walls (z=33.5..35.7, strictly below all underside 5050 LED strips at z>=36.2!)
-    ch_w = 3.6            # 3.6 mm roomy open-top wire channel width (easily fits a 3-wire ribbon!)
-    wall_t = 0.9          # 0.9 mm U-channel side walls (total rail width = 5.4 mm)
-    rail_w = ch_w + 2.0 * wall_t  # 5.4 mm
+    ch_w = 5.0            # 5.0 mm generous open-top wire channel width (easily fits 3–9 wires!)
+    wall_t = 1.0          # 1.0 mm U-channel side walls (total rail width = 7.0 mm)
+    rail_w = ch_w + 2.0 * wall_t  # 7.0 mm
 
     def _u_rail_x(x0: float, x1: float, y0: float) -> str:
         """Open-top U-channel along X (flat bottom at z_bot, walls rising UP)."""
@@ -820,14 +820,14 @@ def _generate_led_harness_scad() -> str:
                 )
             )
 
-    # 4 slim zero-rattle bumper posts on the outer rail wall rising to 0.15 mm below city_deck_main's actual underside!
-    # Main deck underside = 39.30 -> bumper top = 39.15; Left terrace underside at (4.6, 26) = 46.10 -> bumper top = 45.95.
+    # 4 slim zero-rattle bumper posts on the outer rail wall rising to 0.15 mm below city_deck_main's exact ceiling!
+    # West/South/East sit under the z=39.30 flat deck underside (-> 39.15); North-E sits under a z=38.20 boss (-> 38.05).
     bumper_z0 = z_bot + plate_t + rail_h - 0.1
     for bx_p, by_p, bw_p, bd_p, z_top_b in [
-        (4.6, 26.0, wall_t, 4.0, 45.95),              # West rail (touches left terrace underside z=46.10!)
-        (54.0, 4.6, 4.0, wall_t, 39.15),              # South rail (touches main deck underside z=39.30!)
-        (145.4 - wall_t, 58.0, wall_t, 4.0, 39.15),   # East rail (touches main deck underside z=39.30!)
-        (96.0, 75.4 - wall_t, 4.0, wall_t, 39.15),    # North-E rail (touches main deck underside z=39.30!)
+        (4.6, 26.0, wall_t, 4.0, 39.15),              # West rail (0.15 mm below deck underside z=39.30)
+        (54.0, 4.6, 4.0, wall_t, 39.15),              # South rail (0.15 mm below deck underside z=39.30)
+        (145.4 - wall_t, 58.0, wall_t, 4.0, 39.15),   # East rail (0.15 mm below deck underside z=39.30)
+        (96.0, 75.4 - wall_t, 4.0, wall_t, 38.05),    # North-E rail (0.15 mm below socket boss z=38.20)
     ]:
         perimeter_solids.append(scad_box(bx_p, by_p, bumper_z0, bw_p, bd_p, z_top_b - bumper_z0))
 
@@ -896,6 +896,11 @@ def _generate_led_harness_scad() -> str:
             [[0, 1, 2, 3], [0, 3, 4], [1, 5, 2], [0, 4, 5, 1], [3, 2, 5, 4]],
         ),
         tapered_chimney,
+        # 2 vertical lid bumper posts rising to z=39.15 in verified boss-free z=39.30 deck zones (0.15 mm snug clearance!):
+        #   1) East rim center (x=72.5..73.5, y=38.7..41.3) — flush with East face x=73.5 for flat ry90 printing!
+        #   2) South-West rim (x=59.9..60.9, y=31.0..33.6) — opposite corner for rock-solid anti-tilt lock!
+        scad_box(ox1 - t_w, 38.7, z_top_shroud - 0.1, t_w, 2.6, 39.15 - (z_top_shroud - 0.1)),
+        scad_box(ox0, 31.0, z_top_shroud - 0.1, t_w, 2.6, 39.15 - (z_top_shroud - 0.1)),
     ]) + "\n}"
 
     # 3 & 4. Apron-West & Apron-East floor-standing cradles (z_floor=3.2 -> z_shelf=8.6..10.0)

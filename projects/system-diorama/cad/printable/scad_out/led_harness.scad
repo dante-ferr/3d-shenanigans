@@ -6,24 +6,24 @@ color([0.200, 0.620, 0.660]) union() {
   // 1. Main perimeter open-top wire-routing frame + LED #16 (B1+W2) & LED #21 (S5+RF) shelves
   difference() {
     union() {
-      translate([4.6, 4.6, 32.5]) cube([5.4, 70.8, 3.2]);
-      translate([4.6, 4.6, 32.5]) cube([140.8, 5.4, 3.2]);
-      translate([140, 4.6, 32.5]) cube([5.4, 70.8, 3.2]);
-      translate([4.6, 70, 32.5]) cube([47.4, 5.4, 3.2]);
-      translate([77.5, 70, 32.5]) cube([67.9, 5.4, 3.2]);
+      translate([4.6, 4.6, 32.5]) cube([7, 70.8, 3.2]);
+      translate([4.6, 4.6, 32.5]) cube([140.8, 7, 3.2]);
+      translate([138.4, 4.6, 32.5]) cube([7, 70.8, 3.2]);
+      translate([4.6, 68.4, 32.5]) cube([47.4, 7, 3.2]);
+      translate([77.5, 68.4, 32.5]) cube([67.9, 7, 3.2]);
       translate([77.7, 62.7, 32.5]) cube([19.2, 12.6, 1]);
       translate([132.9, 9.7, 32.5]) cube([12.6, 19.2, 1]);
-      translate([4.6, 26, 35.6]) cube([0.9, 4, 10.35]);
-      translate([54, 4.6, 35.6]) cube([4, 0.9, 3.55]);
-      translate([144.5, 58, 35.6]) cube([0.9, 4, 3.55]);
-      translate([96, 74.5, 35.6]) cube([4, 0.9, 3.55]);
+      translate([4.6, 26, 35.6]) cube([1, 4, 3.55]);
+      translate([54, 4.6, 35.6]) cube([4, 1, 3.55]);
+      translate([144.4, 58, 35.6]) cube([1, 4, 3.55]);
+      translate([96, 74.4, 35.6]) cube([4, 1, 2.45]);
     }
     union() {
-      translate([5.5, 5.5, 33.5]) cube([3.6, 69, 2.8]);
-      translate([5.5, 5.5, 33.5]) cube([139, 3.6, 2.8]);
-      translate([140.9, 5.5, 33.5]) cube([3.6, 69, 2.8]);
-      translate([5.5, 70.9, 33.5]) cube([46.5, 3.6, 2.8]);
-      translate([77.5, 70.9, 33.5]) cube([67, 3.6, 2.8]);
+      translate([5.6, 5.6, 33.5]) cube([5, 68.8, 2.8]);
+      translate([5.6, 5.6, 33.5]) cube([138.8, 5, 2.8]);
+      translate([139.4, 5.6, 33.5]) cube([5, 68.8, 2.8]);
+      translate([5.6, 69.4, 33.5]) cube([46.4, 5, 2.8]);
+      translate([77.5, 69.4, 33.5]) cube([66.9, 5, 2.8]);
       translate([77.75, 62.75, 33.5]) cube([19.1, 12.5, 3.2]);
       translate([132.95, 9.75, 33.5]) cube([12.5, 19.1, 3.2]);
     }
@@ -37,8 +37,8 @@ color([0.200, 0.620, 0.660]) union() {
     translate([76.7, 74.3, 32.5]) cube([21.2, 1, 5.55]);
   }
   union() {
-    translate([76.5, 71.4, 32.45]) cube([1.4, 2.6, 3.65]);
-    translate([96.7, 71.4, 32.45]) cube([1.4, 2.6, 3.65]);
+    translate([76.5, 70.6, 32.45]) cube([1.4, 2.6, 3.65]);
+    translate([96.7, 70.6, 32.45]) cube([1.4, 2.6, 3.65]);
   }
 }
   difference() {
@@ -49,8 +49,8 @@ color([0.200, 0.620, 0.660]) union() {
     translate([131.9, 28.9, 32.5]) cube([13.6, 1, 5.55]);
   }
   union() {
-    translate([141.4, 8.5, 32.45]) cube([2.6, 1.4, 3.65]);
-    translate([141.4, 28.7, 32.45]) cube([2.6, 1.4, 3.65]);
+    translate([140.6, 8.5, 32.45]) cube([2.6, 1.4, 3.65]);
+    translate([140.6, 28.7, 32.45]) cube([2.6, 1.4, 3.65]);
   }
 }
   // 2. Courtyard LED #13 (N9+E9) floor-standing pedestal (locks into plinth floor collar)
@@ -65,6 +65,8 @@ color([0.200, 0.620, 0.660]) union() {
       translate([72, 38.9, 35.1]) cube([3, 2.6, 3.4]);
     }
   }
+  translate([72.5, 38.7, 37.95]) cube([1, 2.6, 1.2]);
+  translate([59.9, 31, 37.95]) cube([1, 2.6, 1.2]);
 }
   // 3. Apron-West LED #22 (P1+P2+P3) floor-standing cradle
   union() {

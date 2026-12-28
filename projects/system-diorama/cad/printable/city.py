@@ -5,7 +5,7 @@ Features:
   exact 1.0 mm cycle road deck, 24 LED holes, 1.2 mm deep recessed keyed sockets with
   engraved assembly codes (1-10, LW, M, T, C, W1, W2, E1-E3, A1-A4), Art-Deco 'SYS-TOWN'
   plaque, and chunky printable street/plaza props (parked mini-cars, benches, planters,
-  hedges, bollards, civic steps, cafe kiosk, balustrades, recessed crosswalk & stop bars).
+  hedges, bollards, civic steps, cafe kiosk, balustrades, plain crosswalk & stop bars).
 - 20 modular bldg_*.stl blocks in assembled world coordinates, each with a flat solid
   keyed 1.0 mm base plate, centered LED aperture, matching underside engraved assembly
   code (readable when flipped!), hollow light shafts, internal light-baffle walls, and
@@ -1296,8 +1296,8 @@ def _build_apron_ramp_and_roads(L) -> tuple[str, str]:
     cut_profile = [
         (70.0, z_low + road_h),
         (low_x, z_low + road_h),
-        (curve_x, z_high + road_h),
-        (140.0, z_high + road_h),
+        (curve_x, z_high + road_h - 0.005),
+        (140.0, z_high + road_h - 0.005),
         (140.0, z_high + 5.0),
         (70.0, z_high + 5.0),
     ]
@@ -1537,9 +1537,22 @@ def _prop_cafe_kiosk(cx: float, cy: float, z0: float) -> str:
   }}"""
 
 
+# Plain street marks sit on the pavement. A 0.04 mm embed keeps the union manifold.
+MARK_RAISE = 0.20
+MARK_EMBED = 0.04
+
+
+def _plain_mark(x: float, y: float, z_surface: float, w: float, d: float) -> str:
+    """Uncarved rectangular paint guide sitting on the road or parking surface."""
+    return scad_color(
+        ROAD_MARKING,
+        scad_box(x, y, z_surface - MARK_EMBED, w, d, MARK_RAISE + MARK_EMBED),
+    )
+
+
 def _build_street_props(L) -> tuple[list[str], list[str]]:
     props: list[str] = []
-    road_mark_cuts: list[str] = []
+    road_marks: list[str] = []
 
     z_main = float(L.plinth["h"]) + L.curb
     z_road = float(L.plinth["h"]) + L.road_h
@@ -1589,13 +1602,14 @@ def _build_street_props(L) -> tuple[list[str], list[str]]:
     props.append(_prop_cyber_pylon(130.5, 76.2, z_main, height=3.6))
     props.append(_prop_cyber_pylon(120.5, 36.5, z_main, height=2.9))
 
+    # Crosswalk bars run across the front road (along Y), stacked along the road (along X).
     for k in range(-2, 3):
         cx_bar = 94.0 + k * 1.55
-        road_mark_cuts.append(scad_box(cx_bar - 0.40, 16.9, z_road - 0.20, 0.80, 5.20, 0.45))
-    road_mark_cuts.append(scad_box(48.1, 16.9, z_road - 0.20, 0.75, 5.20, 0.45))
-    road_mark_cuts.append(scad_box(125.9, 8.0, z_road - 0.20, 5.20, 0.75, 0.45))
+        road_marks.append(_plain_mark(cx_bar - 0.40, 16.9, z_road, 0.80, 5.20))
+    road_marks.append(_plain_mark(48.1, 16.9, z_road, 0.75, 5.20))
+    road_marks.append(_plain_mark(125.9, 8.0, z_road, 5.20, 0.75))
 
-    return props, road_mark_cuts
+    return props, road_marks
 
 
 def _build_stop10_le_staircase(L) -> tuple[list[str], list[str]]:
@@ -1853,16 +1867,18 @@ def generate_city_deck_scad() -> str:
     road_cuts_list.append(scad_polyhedron(lr_cut_verts, lr_faces))
     cuts.append(scad_color(ROAD_ASPHALT, "union() {\n" + "\n".join(road_cuts_list) + "\n}"))
 
-    # 4. Parking lot recess, stall lines & wheel stops
+    # 4. Parking lot recess, plain stall lines & wheel stops
+    parking_marks: list[str] = []
     for lot in L.data.get("parking", []):
         px_l, py_l, pw_l, pd_l = float(lot["x"]), float(lot["y"]), float(lot["w"]), float(lot["d"])
         pz_l = L.walk_z(px_l + pw_l / 2.0)
         stalls = int(lot.get("stalls", 4))
-        cuts.append(scad_color(PARKING_ASPHALT, scad_box(px_l, py_l, pz_l - 0.20, pw_l, pd_l, 1.0)))
+        z_lot = pz_l - 0.20
+        cuts.append(scad_color(PARKING_ASPHALT, scad_box(px_l, py_l, z_lot, pw_l, pd_l, 1.0)))
         stall_w = pw_l / stalls
         for k in range(1, stalls):
-            cuts.append(scad_color(ROAD_MARKING, scad_box(px_l + k * stall_w - 0.35, py_l + 2.2, pz_l - 0.65, 0.70, pd_l - 2.6, 0.80)))
-        cuts.append(scad_color(ROAD_MARKING, scad_box(px_l + 0.4, py_l + 1.5, pz_l - 0.60, pw_l - 0.8, 0.65, 0.75)))
+            parking_marks.append(_plain_mark(px_l + k * stall_w - 0.35, py_l + 2.2, z_lot, 0.70, pd_l - 2.6))
+        parking_marks.append(_plain_mark(px_l + 0.4, py_l + 1.5, z_lot, pw_l - 0.8, 0.65))
         for k in range(stalls):
             post_union.append(scad_color(PLANTER_STONE, scad_box(px_l + (k + 0.5) * stall_w - 2.0, py_l + pd_l - 1.5, pz_l - 0.25, 4.0, 0.9, 0.75)))
 
@@ -1942,10 +1958,8 @@ def generate_city_deck_scad() -> str:
             post_union.append(upward_collar)
         cuts.append(sock_cut)
 
-    # 6. Chunky Street/Plaza Details + Crisp Recessed Road Markings + Subtle Plaza PCB Circuit Traces
-    street_props, road_mark_cuts = _build_street_props(L)
-    if road_mark_cuts:
-        cuts.append(scad_color(ROAD_MARKING, "union() {\n" + "\n".join(road_mark_cuts) + "\n}"))
+    # 6. Chunky Street/Plaza Details + Plain Road Markings + Subtle Plaza PCB Circuit Traces
+    street_props, road_marks = _build_street_props(L)
     cuts.extend(_build_plaza_circuit_traces(L))
     stair_cuts, stair_parapets = _build_stop10_le_staircase(L)
     cuts.extend(stair_cuts)
@@ -1955,7 +1969,7 @@ def generate_city_deck_scad() -> str:
     cuts.append(scad_color(PLINTH_CHARCOAL, scad_box(7.6, 1.10, 24.45, 6.8, 0.55, 1.10)))
     cuts.append(scad_color(PLINTH_CHARCOAL, scad_box(101.6, 1.10, 24.45, 6.8, 0.55, 1.10)))
 
-    post_union.extend([_build_sys_town_plaque(), *street_props, *stair_parapets])
+    post_union.extend([_build_sys_town_plaque(), *street_props, *road_marks, *parking_marks, *stair_parapets])
 
     scad = [
         "// System Diorama - Printable Modular Keyed City Deck + Street Props + Engraved Socket Codes",

@@ -66,10 +66,10 @@ Printing everything at once is risky on a tight mechanical + electronic build. P
 ## Stage 2 — Plate 2: Interlocking LED Harness (`0.4 mm` nozzle, ~7.67 g PLA, ~42 min)
 
 **Open & Print:** [`print/plates/plate_02_led_harness.3mf`](plates/plate_02_led_harness.3mf)
-- 4 pcs: `led_harness` (widened `3.6 × 2.2 mm` open-top perimeter wire frame with `#2`/`#10` opaque light-baffle chimneys + `#20` courtyard pedestal laid 100% flat on its flush east wall/column + `#12`/`#18` apron cradles) — **`0.4 mm` nozzle**, `0.16 mm High Quality`, 3 walls, 15% gyroid, **`5 mm` outer brim**, **no supports**
+- 4 pcs: `led_harness` (widened `5.0 × 2.2 mm` open-top perimeter wire frame with 4 lid bumpers + `#2`/`#10` opaque light-baffle chimneys + `#20` courtyard pedestal with 2 lid bumpers laid 100% flat on its flush east wall/column + `#12`/`#18` apron cradles) — **`0.4 mm` nozzle**, `0.16 mm High Quality`, 3 walls, 15% gyroid, **`5 mm` outer brim**, **no supports**
 
 **Verify:**
-- [ ] **Strip-segment seat check:** Test-drop a cut `16.7 × 10.0 mm` 5050 WS2812B LED strip piece into the `#2`, `#10`, `#12`, `#18`, and `#20` chambers; confirm the widened `3.6 × 2.2 mm` open-top U-channel perimeter rails and wire notches are clean and unobstructed.
+- [ ] **Strip-segment seat check:** Test-drop a cut `16.7 × 10.0 mm` 5050 WS2812B LED strip piece into the `#2`, `#10`, `#12`, `#18`, and `#20` chambers; confirm the widened `5.0 × 2.2 mm` open-top U-channel perimeter rails and wire notches are clean and unobstructed.
 
 ---
 
@@ -111,7 +111,7 @@ Printing everything at once is risky on a tight mechanical + electronic build. P
 **Wire the 24-LED Chain (follow `/hardware` 2D Soldering View):**
 - [ ] **24-LED WS2812B wiring (`0 → 23`, 1-pass spatial sweep):**
   - Mount the 19 deck LEDs over their numbered underside apertures (`0`–`23`) and seat the 5 group LEDs (`#2`, `#10`, `#12`, `#18`, `#20`) inside their Stage 2 baffled chambers.
-  - Tuck outer perimeter wires into the **widened `3.6 × 2.2 mm` open-top U-channel wire rails** (max 1 bundle on North/East/West!); route the **single belt underpass (`#19 → #20`)** down along the plinth floor (`z < 24 mm`, strictly below the belt/bogie!).
+  - Tuck outer perimeter wires into the **widened `5.0 × 2.2 mm` open-top U-channel wire rails** (max 1 bundle on North/East/West!); route the **single belt underpass (`#19 → #20`)** down along the plinth floor (`z < 24 mm`, strictly below the belt/bogie!).
   - Test every LED over serial (`led <name> <r> <g> <b>` + `all 255 255 255` to verify the `250 mA` cap).
 - [ ] **Apron snap-click:** Click both `city_deck_apron` halves onto the front plinth tie-plate snap nubs.
 
