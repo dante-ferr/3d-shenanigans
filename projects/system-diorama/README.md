@@ -9,9 +9,11 @@ OLED, and a classical four-column court monument.
 ## Intent
 
 - Use an ornate modern city language with a darker hand-paint palette, printed
-  on a **Bambu Lab A1 mini** (`180 × 180 × 180 mm`, `0.4 mm` nozzle) in
-  single-color PLA and hand-painted with acrylics. See
-  [docs/theme.md](docs/theme.md).
+  on a **Bambu Lab A1 mini** (`180 × 180 × 180 mm`) in single-color PLA using a
+  **hybrid `0.4 mm` + `0.2 mm` quick-swap nozzle workflow** (`0.4 mm` for the
+  plinth, decks, harness & drivetrain; `0.2 mm` for the 20 buildings, arches &
+  vintage car; ~193.6 g PLA / ~24 h 23 min total), then hand-painted with
+  acrylics. See [docs/theme.md](docs/theme.md).
 - Keep workspace stops generic. All 20 building blocks snap into keyed,
   removable sockets on the city deck (`Option A` beveled side-dimple interlocks)
   and stay seated even if the diorama is turned upside down.

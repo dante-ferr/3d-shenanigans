@@ -2,10 +2,10 @@
 
 Generated parametrically from the 29 assembled-coordinate STLs in [`print/`](../) by [`cad/printable/prepare_plates.py`](../../cad/printable/prepare_plates.py).
 
-- **Printer:** Bambu Lab A1 mini (`180 × 180 × 180 mm` build volume, `0.4 mm` nozzle, PLA)
+- **Printer:** Bambu Lab A1 mini (`180 × 180 × 180 mm` build volume, **hybrid `0.4 mm` + `0.2 mm` quick-swap nozzles**, Generic PLA, Textured PEI Plate)
 - **Format:** Each plate is exported as both **`.3mf`** (recommended — every part is a separate, individually selectable object pre-positioned on the `180 × 180 mm` bed) and **`.stl`** (merged plate mesh).
 - **Verified invariants:** Every single part has `z_min == 0.000 mm`, `>= 6.0 mm` bed margin on all 4 sides, and `>= 5.0 mm` XY spacing between neighboring parts.
-- **Total estimated filament:** **~204.8 g PLA** across **7 plates** (**45** oriented parts).
+- **Bambu Studio verified totals:** **~193.6 g PLA** and **~24 h 24 min** across **7 plates** (**45** oriented parts): `0.4 mm` structure/drive plates (1, 3, 4, 5) = **~155.6 g / ~9 h 18 min**; `0.2 mm` miniature plates (0, 2, 6) = **~38.0 g / ~15 h 05 min**.
 
 Rebuild all plates at any time with:
 
@@ -15,29 +15,29 @@ python3 projects/system-diorama/cad/printable/prepare_plates.py
 
 ---
 
-## Build Plate Summary (Gradual Print & Test Order)
+## Build Plate Summary (Hybrid 0.4 mm + 0.2 mm Nozzle Plan)
 
-Aligned 1-to-1 with [`print/TESTING.md`](../TESTING.md) so you test mechanical tolerances and electronics fit before committing to the large plinth and deck prints.
+Aligned 1-to-1 with [`print/TESTING.md`](../TESTING.md) so you print all big structural/mechanical plates on your **`0.4 mm` nozzle** (~9 h 18 min total) and swap once to the **`0.2 mm` nozzle** for the hero miniature buildings, arches, and vintage car (~15 h 05 min total).
 
-| Plate | File (`.3mf` / `.stl`) | Included Parts | Footprint (`X × Y × Z mm`) | Est. Filament | Est. Print Time | Layer Height | Bambu Studio Supports |
-| :---: | --- | --- | :---: | :---: | :---: | :---: | --- |
-| **0** | [`plate_00_quality_test.3mf`](plate_00_quality_test.3mf) / [`plate_00_quality_test.stl`](plate_00_quality_test.stl) | 2 pcs: `car.stl`, `bldg_stop6.stl` | `32.3 × 12.4 × 12.0` | `~0.9 g` | ~12 min | `0.12 mm (detail)` | **NONE** |
-| **1** | [`plate_01_drive_test.3mf`](plate_01_drive_test.3mf) / [`plate_01_drive_test.stl`](plate_01_drive_test.stl) | 10 pcs: `pulley_20t.stl`, `bogie.stl`, `corner_rollers.stl` | `148.2 × 14.8 × 11.2` | `~2.5 g` | ~27 min | `0.12 mm (or 0.16 mm)` | **NONE** |
-| **2** | [`plate_02_fit_coupon.3mf`](plate_02_fit_coupon.3mf) / [`plate_02_fit_coupon.stl`](plate_02_fit_coupon.stl) | 4 pcs: `bldg_load_pair.stl`, `bldg_stop8.stl`, `arches.stl` | `96.9 × 26.0 × 35.0` | `~15.1 g` | ~1 h 00 min | `0.16 mm (or 0.12 mm detail)` | **NONE** |
-| **3** | [`plate_03_plinth_base.3mf`](plate_03_plinth_base.3mf) / [`plate_03_plinth_base.stl`](plate_03_plinth_base.stl) | 1 pcs: `plinth_base.stl` | `150.0 × 103.8 × 39.3` | `~94.8 g` | ~3 h 25 min | `0.20 mm (or 0.16 mm)` | **NONE** |
-| **4** | [`plate_04_city_deck_main.3mf`](plate_04_city_deck_main.3mf) / [`plate_04_city_deck_main.stl`](plate_04_city_deck_main.stl) | 1 pcs: `city_deck_main.stl` | `150.0 × 100.0 × 13.9` | `~41.6 g` | ~2 h 27 min | `0.16 mm` | **Tree (auto), On build plate only** |
-| **5** | [`plate_05_apron_and_harness.3mf`](plate_05_apron_and_harness.3mf) / [`plate_05_apron_and_harness.stl`](plate_05_apron_and_harness.stl) | 6 pcs: `city_deck_apron.stl`, `led_harness.stl` | `146.8 × 112.0 × 25.9` | `~19.6 g` | ~1 h 07 min | `0.16 mm` | **NONE** |
-| **6** | [`plate_06_buildings.3mf`](plate_06_buildings.3mf) / [`plate_06_buildings.stl`](plate_06_buildings.stl) | 21 pcs (17 remaining `bldg_*.stl` blocks: Monument, Stops 1–5/7/9–10, Tower, Court, Apron W/Mid/P7P8/F4, West ×2 & East ×3 fillers) | `165.6 × 59.6 × 35.0` | `~30.3 g` | ~2 h 13 min | `0.16 mm (or 0.12 mm detail)` | **NONE** |
+| Plate | File (`.3mf` / `.stl`) | Included Parts | Nozzle | Footprint (`X × Y × Z mm`) | Est. Filament | Est. Print Time | Layer Height | Bambu Studio Supports |
+| :---: | --- | --- | :---: | :---: | :---: | :---: | :---: | --- |
+| **0** | [`plate_00_quality_test.3mf`](plate_00_quality_test.3mf) / [`plate_00_quality_test.stl`](plate_00_quality_test.stl) | 2 pcs: `car.stl`, `bldg_stop6.stl` | **`0.2 mm`** | `32.3 × 12.4 × 12.0` | `~0.77 g` | ~38 min | `0.08 mm High Quality` | **NONE** |
+| **1** | [`plate_01_drive_test.3mf`](plate_01_drive_test.3mf) / [`plate_01_drive_test.stl`](plate_01_drive_test.stl) | 10 pcs: `pulley_20t.stl`, `bogie.stl`, `corner_rollers.stl` | **`0.4 mm`** | `148.2 × 14.8 × 11.2` | `~2.56 g` | ~29 min | `0.12 mm High Quality` | **NONE** |
+| **2** | [`plate_02_fit_coupon.3mf`](plate_02_fit_coupon.3mf) / [`plate_02_fit_coupon.stl`](plate_02_fit_coupon.stl) | 4 pcs: `bldg_load_pair.stl`, `bldg_stop8.stl`, `arches.stl` | **`0.2 mm`** | `96.9 × 26.0 × 35.0` | `~10.84 g` | ~3 h 45 min | `0.08 mm High Quality` | **NONE** |
+| **3** | [`plate_03_plinth_base.3mf`](plate_03_plinth_base.3mf) / [`plate_03_plinth_base.stl`](plate_03_plinth_base.stl) | 1 pcs: `plinth_base.stl` | **`0.4 mm`** | `150.0 × 103.8 × 39.3` | `~97.00 g` | ~3 h 30 min | `0.20 mm Standard` | **NONE** |
+| **4** | [`plate_04_city_deck_main.3mf`](plate_04_city_deck_main.3mf) / [`plate_04_city_deck_main.stl`](plate_04_city_deck_main.stl) | 1 pcs: `city_deck_main.stl` | **`0.4 mm`** | `150.0 × 100.0 × 13.9` | `~39.93 g` | ~4 h 00 min | `0.16 mm High Quality` | **Tree (auto), On build plate only** |
+| **5** | [`plate_05_apron_and_harness.3mf`](plate_05_apron_and_harness.3mf) / [`plate_05_apron_and_harness.stl`](plate_05_apron_and_harness.stl) | 6 pcs: `city_deck_apron.stl`, `led_harness.stl` | **`0.4 mm`** | `146.8 × 112.0 × 25.9` | `~16.11 g` | ~1 h 20 min | `0.16 mm High Quality` | **NONE** |
+| **6** | [`plate_06_buildings.3mf`](plate_06_buildings.3mf) / [`plate_06_buildings.stl`](plate_06_buildings.stl) | 21 pcs (17 remaining `bldg_*.stl` blocks: Monument, Stops 1–5/7/9–10, Tower, Court, Apron W/Mid/P7P8/F4, West ×2 & East ×3 fillers) | **`0.2 mm`** | `165.6 × 59.6 × 35.0` | `~26.35 g` | ~10 h 42 min | `0.08 mm High Quality` | **NONE** |
 
 ### Plate-by-Plate Slicer Notes
 
-- **Plate 0 (`plate_00_quality_test.3mf`) — Stage 0 (Quality Quick-Check):** 3 walls, 15% gyroid. Margin `>= 73.8 mm`, `8.0 mm` min XY gap. Ultra-fast quality check of the sculpted coupe (`car`) and a rotated building (`6`). Add a 3 mm outer brim on `car`.
-- **Plate 1 (`plate_01_drive_test.3mf`) — Stage 1 (Drive Micro-Test):** 3–4 walls, 25–100% infill (100% on pulley_20t). Margin `>= 15.9 mm`, `8.0 mm` min XY gap. Add 3 mm outer brim on bogie. All 8 rollers included (toggle 6 off in Bambu Studio if testing 2 first). Reuse `car` from Plate 0.
-- **Plate 2 (`plate_02_fit_coupon.3mf`) — Stage 2 (OLED & Detail Coupon):** 3 walls, 15% gyroid. Margin `>= 41.6 mm`, `8.0 mm` min XY gap. Verify 0.96" OLED fit in LW (`bldg_load_pair`), micro-bevels on `bldg_stop8`, and zero-support flat-laid arches.
-- **Plate 3 (`plate_03_plinth_base.3mf`) — Stage 3 (Plinth & Bench Run):** 3 walls, 15% gyroid. Margin `>= 15.0 mm`, single object. 30° display bezel, 45° pin corbels, Hall gusset, and USB bay roof are all self-supporting.
-- **Plate 4 (`plate_04_city_deck_main.3mf`) — Stage 4a (City Deck Main):** 3 walls, 15% gyroid. Margin `>= 15.0 mm`, single object. ONLY plate requiring supports. Tree supports touch only the hidden underside (z = 39.3); top roads & sockets stay untouched.
-- **Plate 5 (`plate_05_apron_and_harness.3mf`) — Stage 4b (Apron & LED Harness):** 3 walls, 15% gyroid. Margin `>= 16.6 mm`, `6.0 mm` min XY gap. All 2 apron pieces + 4 LED harness pieces individually oriented flat for 0–2.8% overhang and zero supports.
-- **Plate 6 (`plate_06_buildings.3mf`) — Stage 6 (Remaining Buildings):** 2–3 walls, 15% gyroid. Margin `>= 7.2 mm`, `6.0 mm` min XY gap. All remaining modular building pieces flat peg-down on keyed bases; prime & hand-paint individually.
+- **Plate 0 (`plate_00_quality_test.3mf`) — Stage 0 (Quality Quick-Check):** 3 walls, 15% gyroid. Margin `>= 73.8 mm`, `8.0 mm` min XY gap. Ultra-fast detail check of the sculpted coupe (`car`) and rotated building `6`. Add a 5 mm outer brim. (Also slices on 0.4 mm @ 0.08 mm in ~27 min / 0.86 g.)
+- **Plate 1 (`plate_01_drive_test.3mf`) — Stage 1 (Drive Micro-Test):** 4 walls, 40% gyroid (100% on pulley_20t). Margin `>= 15.9 mm`, `8.0 mm` min XY gap. Keep 0.4 mm nozzle for stronger gear teeth & rollers. Add 3 mm outer brim. Reuse `car` from Plate 0.
+- **Plate 2 (`plate_02_fit_coupon.3mf`) — Stage 2 (OLED & Detail Coupon):** 3 walls, 15% gyroid. Margin `>= 41.6 mm`, `8.0 mm` min XY gap. 0.2 mm nozzle makes LW/LE louvers, stop8 windows, and balustraded arches ultra-crisp. Add 3 mm outer brim.
+- **Plate 3 (`plate_03_plinth_base.3mf`) — Stage 3 (Plinth & Bench Run):** 3 walls, 15% gyroid. Margin `>= 15.0 mm`, single object. 0.4 mm nozzle saves ~12+ hours on the large 150 × 100 mm plinth. 30° display bezel, 45° pin corbels, Hall gusset, and USB bay roof are self-supporting.
+- **Plate 4 (`plate_04_city_deck_main.3mf`) — Stage 4a (City Deck Main):** 3 walls, 15% gyroid. Margin `>= 15.0 mm`, single object. ONLY plate requiring supports. 0.4 mm nozzle keeps print time at ~4 h; tree supports touch only the hidden underside (z = 39.3).
+- **Plate 5 (`plate_05_apron_and_harness.3mf`) — Stage 4b (Apron & LED Harness):** 3 walls, 15% gyroid. Margin `>= 16.6 mm`, `6.0 mm` min XY gap. 0.4 mm nozzle for fast structural decks & wire trays. All 2 apron pieces + 4 LED harness pieces lie flat for zero supports.
+- **Plate 6 (`plate_06_buildings.3mf`) — Stage 6 (Remaining Buildings):** 3 walls, 15% gyroid. Margin `>= 7.2 mm`, `6.0 mm` min XY gap. 0.2 mm nozzle for razor-sharp fluted monument columns, dormers, and tiny windows (~10 h 42 min overnight). Add 3 mm outer brim for small filler bases.
 
 ---
 

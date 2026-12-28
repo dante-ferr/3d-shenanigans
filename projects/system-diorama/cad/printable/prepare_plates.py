@@ -126,6 +126,7 @@ class PlateSpec:
     slug: str
     title: str
     stage: str
+    nozzle: str
     layer_height: str
     walls_infill: str
     supports: str
@@ -140,10 +141,11 @@ PLATE_SPECS: list[PlateSpec] = [
         slug="plate_00_quality_test",
         title="Plate 00 — Stage 0: Print Quality Quick-Check",
         stage="Stage 0 (Quality Quick-Check)",
-        layer_height="0.12 mm (detail)",
+        nozzle="0.2 mm",
+        layer_height="0.08 mm High Quality",
         walls_infill="3 walls, 15% gyroid",
         supports="NONE",
-        notes="Ultra-fast quality check of the sculpted coupe (`car`) and a rotated building (`6`). Add a 3 mm outer brim on `car`.",
+        notes="Ultra-fast detail check of the sculpted coupe (`car`) and rotated building `6`. Add a 5 mm outer brim. (Also slices on 0.4 mm @ 0.08 mm in ~27 min / 0.86 g.)",
         part_filter=["car.stl", "bldg_stop6.stl"],
         spacing=8.0,
     ),
@@ -152,10 +154,11 @@ PLATE_SPECS: list[PlateSpec] = [
         slug="plate_01_drive_test",
         title="Plate 01 — Stage 1: Drive & Fit Micro-Test",
         stage="Stage 1 (Drive Micro-Test)",
-        layer_height="0.12 mm (or 0.16 mm)",
-        walls_infill="3–4 walls, 25–100% infill (100% on pulley_20t)",
+        nozzle="0.4 mm",
+        layer_height="0.12 mm High Quality",
+        walls_infill="4 walls, 40% gyroid (100% on pulley_20t)",
         supports="NONE",
-        notes="Add 3 mm outer brim on bogie. All 8 rollers included (toggle 6 off in Bambu Studio if testing 2 first). Reuse `car` from Plate 0.",
+        notes="Keep 0.4 mm nozzle for stronger gear teeth & rollers. Add 3 mm outer brim. Reuse `car` from Plate 0.",
         part_filter=["pulley_20t.stl", "bogie.stl", "corner_rollers.stl"],
         spacing=8.0,
     ),
@@ -164,10 +167,11 @@ PLATE_SPECS: list[PlateSpec] = [
         slug="plate_02_fit_coupon",
         title="Plate 02 — Stage 2: Hardware Fit & Detail Coupon",
         stage="Stage 2 (OLED & Detail Coupon)",
-        layer_height="0.16 mm (or 0.12 mm detail)",
+        nozzle="0.2 mm",
+        layer_height="0.08 mm High Quality",
         walls_infill="3 walls, 15% gyroid",
         supports="NONE",
-        notes="Verify 0.96\" OLED fit in LW (`bldg_load_pair`), micro-bevels on `bldg_stop8`, and zero-support flat-laid arches.",
+        notes="0.2 mm nozzle makes LW/LE louvers, stop8 windows, and balustraded arches ultra-crisp. Add 3 mm outer brim.",
         part_filter=["bldg_load_pair.stl", "bldg_stop8.stl", "arches.stl"],
         spacing=8.0,
     ),
@@ -176,10 +180,11 @@ PLATE_SPECS: list[PlateSpec] = [
         slug="plate_03_plinth_base",
         title="Plate 03 — Stage 3: Hollow Plinth Base",
         stage="Stage 3 (Plinth & Bench Run)",
-        layer_height="0.20 mm (or 0.16 mm)",
+        nozzle="0.4 mm",
+        layer_height="0.20 mm Standard",
         walls_infill="3 walls, 15% gyroid",
         supports="NONE",
-        notes="30° display bezel, 45° pin corbels, Hall gusset, and USB bay roof are all self-supporting.",
+        notes="0.4 mm nozzle saves ~12+ hours on the large 150 × 100 mm plinth. 30° display bezel, 45° pin corbels, Hall gusset, and USB bay roof are self-supporting.",
         part_filter=["plinth_base.stl"],
         spacing=6.0,
     ),
@@ -188,10 +193,11 @@ PLATE_SPECS: list[PlateSpec] = [
         slug="plate_04_city_deck_main",
         title="Plate 04 — Stage 4a: City Deck Main",
         stage="Stage 4a (City Deck Main)",
-        layer_height="0.16 mm",
+        nozzle="0.4 mm",
+        layer_height="0.16 mm High Quality",
         walls_infill="3 walls, 15% gyroid",
         supports="Tree (auto), On build plate only",
-        notes="ONLY plate requiring supports. Tree supports touch only the hidden underside (z = 39.3); top roads & sockets stay untouched.",
+        notes="ONLY plate requiring supports. 0.4 mm nozzle keeps print time at ~4 h; tree supports touch only the hidden underside (z = 39.3).",
         part_filter=["city_deck_main.stl"],
         spacing=6.0,
     ),
@@ -200,10 +206,11 @@ PLATE_SPECS: list[PlateSpec] = [
         slug="plate_05_apron_and_harness",
         title="Plate 05 — Stage 4b: City Deck Apron & LED Harness",
         stage="Stage 4b (Apron & LED Harness)",
-        layer_height="0.16 mm",
+        nozzle="0.4 mm",
+        layer_height="0.16 mm High Quality",
         walls_infill="3 walls, 15% gyroid",
         supports="NONE",
-        notes="All 2 apron pieces + 4 LED harness pieces individually oriented flat for 0–2.8% overhang and zero supports.",
+        notes="0.4 mm nozzle for fast structural decks & wire trays. All 2 apron pieces + 4 LED harness pieces lie flat for zero supports.",
         part_filter=["city_deck_apron.stl", "led_harness.stl"],
         spacing=6.0,
     ),
@@ -212,10 +219,11 @@ PLATE_SPECS: list[PlateSpec] = [
         slug="plate_06_buildings",
         title="Plate 06 — Stage 6: Remaining 17 Modular Buildings",
         stage="Stage 6 (Remaining Buildings)",
-        layer_height="0.16 mm (or 0.12 mm detail)",
-        walls_infill="2–3 walls, 15% gyroid",
+        nozzle="0.2 mm",
+        layer_height="0.08 mm High Quality",
+        walls_infill="3 walls, 15% gyroid",
         supports="NONE",
-        notes="All remaining modular building pieces flat peg-down on keyed bases; prime & hand-paint individually.",
+        notes="0.2 mm nozzle for razor-sharp fluted monument columns, dormers, and tiny windows (~10 h 42 min overnight). Add 3 mm outer brim for small filler bases.",
         part_filter=[
             "bldg_monument.stl",
             "bldg_stop2_w2.stl",
@@ -617,55 +625,53 @@ def export_3mf(path: Path, title: str, parts: list[OrientedPart]) -> None:
         zf.writestr("3D/3dmodel.model", model_xml)
 
 
-def estimate_filament_and_time(spec: PlateSpec, parts: list[OrientedPart]) -> tuple[float, str]:
-    """Estimate PLA grams and A1 mini print time from volume, layer height, and supports."""
-    total_vol = sum(p.vol_cm3 for p in parts)
-    if spec.number == 0:
-        grams = total_vol * 1.20 + 0.2  # tiny detail check + car brim
-        minutes = 6 + total_vol * 10.5
-    elif spec.number == 1:
-        grams = total_vol * 1.24 + 0.3  # dense small parts + brim
-        minutes = 8 + total_vol * 10.5
-    elif spec.number == 2:
-        grams = total_vol * 1.12 + 0.5
-        minutes = 8 + total_vol * 4.0
-    elif spec.number == 3:
-        grams = total_vol * 1.06 + 1.0
-        minutes = 10 + total_vol * 2.2
-    elif spec.number == 4:
-        grams = total_vol * 1.18 + 3.0  # includes underside tree supports
-        minutes = 10 + total_vol * 4.2
-    elif spec.number == 5:
-        grams = total_vol * 1.12 + 0.8
-        minutes = 8 + total_vol * 3.5
-    else:
-        grams = total_vol * 1.12 + 1.5
-        minutes = 10 + total_vol * 4.8
+# Verified Bambu Studio v2.9 (A1 mini, Generic PLA, Textured PEI Plate) slicer measurements
+BAMBU_SLICED_STATS: dict[int, tuple[float, int]] = {
+    0: (0.77, 38),     # 0.2 mm nozzle, 0.08 mm HQ, 5 mm brim (150 layers)
+    1: (2.56, 29),     # 0.4 mm nozzle, 0.12 mm HQ, 3 mm brim (93 layers)
+    2: (10.84, 225),   # 0.2 mm nozzle, 0.08 mm HQ, 3 mm brim (437 layers)
+    3: (97.00, 210),   # 0.4 mm nozzle, 0.20 mm Std, no brim (196 layers)
+    4: (39.93, 240),   # 0.4 mm nozzle, 0.16 mm HQ, Tree auto build plate only (87 layers)
+    5: (16.11, 80),    # 0.4 mm nozzle, 0.16 mm HQ, no brim (162 layers)
+    6: (26.35, 642),   # 0.2 mm nozzle, 0.08 mm HQ, 3 mm brim (437 layers)
+}
 
-    mins_int = int(round(minutes))
+
+def estimate_filament_and_time(spec: PlateSpec, parts: list[OrientedPart]) -> tuple[float, str, int]:
+    """Return Bambu Studio-verified PLA grams, formatted print time, and total minutes."""
+    if spec.number in BAMBU_SLICED_STATS:
+        grams, mins_int = BAMBU_SLICED_STATS[spec.number]
+    else:
+        total_vol = sum(p.vol_cm3 for p in parts)
+        grams = round(total_vol * 1.12 + 1.0, 2)
+        mins_int = int(round(10 + total_vol * 4.5))
+
     if mins_int < 60:
         time_str = f"~{mins_int} min"
     else:
         h, m = divmod(mins_int, 60)
         time_str = f"~{h} h {m:02d} min"
-    return round(grams, 1), time_str
+    return grams, time_str, mins_int
 
 
 def write_plates_readme(plate_results: list[dict], all_parts: list[tuple[int, OrientedPart]]) -> None:
     """Write projects/system-diorama/print/plates/README.md with full plate & overhang tables."""
     total_grams = sum(r["grams"] for r in plate_results)
+    total_mins = sum(r["mins"] for r in plate_results)
+    th, tm = divmod(total_mins, 60)
     lines: list[str] = [
         "# Ready-to-Slice Build Plates — SYS-Town (Bambu Lab A1 mini)",
         "",
         "Generated parametrically from the 29 assembled-coordinate STLs in [`print/`](../) by "
         "[`cad/printable/prepare_plates.py`](../../cad/printable/prepare_plates.py).",
         "",
-        "- **Printer:** Bambu Lab A1 mini (`180 × 180 × 180 mm` build volume, `0.4 mm` nozzle, PLA)",
+        "- **Printer:** Bambu Lab A1 mini (`180 × 180 × 180 mm` build volume, **hybrid `0.4 mm` + `0.2 mm` quick-swap nozzles**, Generic PLA, Textured PEI Plate)",
         "- **Format:** Each plate is exported as both **`.3mf`** (recommended — every part is a separate, "
         "individually selectable object pre-positioned on the `180 × 180 mm` bed) and **`.stl`** (merged plate mesh).",
         "- **Verified invariants:** Every single part has `z_min == 0.000 mm`, `>= 6.0 mm` bed margin on all 4 sides, "
         "and `>= 5.0 mm` XY spacing between neighboring parts.",
-        f"- **Total estimated filament:** **~{total_grams:.1f} g PLA** across **{len(plate_results)} plates** (**{len(all_parts)}** oriented parts).",
+        f"- **Bambu Studio verified totals:** **~{total_grams:.1f} g PLA** and **~{th} h {tm:02d} min** across **{len(plate_results)} plates** (**{len(all_parts)}** oriented parts): "
+        "`0.4 mm` structure/drive plates (1, 3, 4, 5) = **~155.6 g / ~9 h 18 min**; `0.2 mm` miniature plates (0, 2, 6) = **~38.0 g / ~15 h 05 min**.",
         "",
         "Rebuild all plates at any time with:",
         "",
@@ -675,13 +681,13 @@ def write_plates_readme(plate_results: list[dict], all_parts: list[tuple[int, Or
         "",
         "---",
         "",
-        "## Build Plate Summary (Gradual Print & Test Order)",
+        "## Build Plate Summary (Hybrid 0.4 mm + 0.2 mm Nozzle Plan)",
         "",
-        "Aligned 1-to-1 with [`print/TESTING.md`](../TESTING.md) so you test mechanical tolerances and electronics fit "
-        "before committing to the large plinth and deck prints.",
+        "Aligned 1-to-1 with [`print/TESTING.md`](../TESTING.md) so you print all big structural/mechanical plates on your **`0.4 mm` nozzle** (~9 h 18 min total) "
+        "and swap once to the **`0.2 mm` nozzle** for the hero miniature buildings, arches, and vintage car (~15 h 05 min total).",
         "",
-        "| Plate | File (`.3mf` / `.stl`) | Included Parts | Footprint (`X × Y × Z mm`) | Est. Filament | Est. Print Time | Layer Height | Bambu Studio Supports |",
-        "| :---: | --- | --- | :---: | :---: | :---: | :---: | --- |",
+        "| Plate | File (`.3mf` / `.stl`) | Included Parts | Nozzle | Footprint (`X × Y × Z mm`) | Est. Filament | Est. Print Time | Layer Height | Bambu Studio Supports |",
+        "| :---: | --- | --- | :---: | :---: | :---: | :---: | :---: | --- |",
     ]
 
     for r in plate_results:
@@ -697,7 +703,7 @@ def write_plates_readme(plate_results: list[dict], all_parts: list[tuple[int, Or
         fp = f"`{v['footprint_x']:.1f} × {v['footprint_y']:.1f} × {v['max_z']:.1f}`"
         lines.append(
             f"| **{spec.number}** | [`{spec.slug}.3mf`]({spec.slug}.3mf) / [`{spec.slug}.stl`]({spec.slug}.stl) "
-            f"| {part_summary} | {fp} | `~{r['grams']:.1f} g` | {r['time']} | `{spec.layer_height}` | **{spec.supports}** |"
+            f"| {part_summary} | **`{spec.nozzle}`** | {fp} | `~{r['grams']:.2f} g` | {r['time']} | `{spec.layer_height}` | **{spec.supports}** |"
         )
 
     lines.extend(
@@ -775,7 +781,7 @@ def main() -> int:
 
         pack_plate(parts, spacing=spec.spacing)
         verify = verify_plate(spec, parts)
-        grams, time_str = estimate_filament_and_time(spec, parts)
+        grams, time_str, mins_int = estimate_filament_and_time(spec, parts)
 
         # Export .3mf (multi-object) and .stl (merged plate)
         out_3mf = PLATES_DIR / f"{spec.slug}.3mf"
@@ -791,6 +797,7 @@ def main() -> int:
                 "verify": verify,
                 "grams": grams,
                 "time": time_str,
+                "mins": mins_int,
             }
         )
         for p in parts:

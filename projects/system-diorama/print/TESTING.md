@@ -1,17 +1,26 @@
 # Gradual Print & Test Guide — SYS-Town (Bambu Lab A1 mini)
 
-Printing everything at once is risky on a tight mechanical + electronic build. Print in **7 ready-to-slice `.3mf` plates** from [`print/plates/`](plates/README.md) (starting with **Stage 0: ~0.9 g / ~12 min** for just `car` + `6` to inspect print quality) so you verify detail, tolerances, and electronics at each stage before committing to the next plate.
+Printing everything at once is risky on a tight mechanical + electronic build. Print in **7 ready-to-slice `.3mf` plates** from [`print/plates/`](plates/README.md) using a **hybrid `0.4 mm` + `0.2 mm` quick-swap nozzle strategy** so large structural parts print fast while tiny buildings, arches, and the `12 mm` car get razor-sharp miniature detail.
 
-| Stage | Plate | Parts | Est. Filament | Est. Print Time | Supports |
-| :---: | --- | --- | :---: | :---: | --- |
-| **0** | [`plate_00_quality_test.3mf`](plates/plate_00_quality_test.3mf) | `car` + `6` (`bldg_stop6`) **ONLY** | ~0.9 g | ~12 min | None |
-| **1** | [`plate_01_drive_test.3mf`](plates/plate_01_drive_test.3mf) | Pulley, bogie, 8× rollers | ~2.5 g | ~27 min | None |
-| **2** | [`plate_02_fit_coupon.3mf`](plates/plate_02_fit_coupon.3mf) | `LW+LE`, `stop8`, 2× arches | ~15.1 g | ~1 h 00 min | None |
-| **3** | [`plate_03_plinth_base.3mf`](plates/plate_03_plinth_base.3mf) | Hollow plinth base | ~94.8 g | ~3 h 25 min | None |
-| **4** | [`plate_04_city_deck_main.3mf`](plates/plate_04_city_deck_main.3mf) | Main city deck | ~41.6 g | ~2 h 27 min | Tree (auto), build plate only |
-| **5** | [`plate_05_apron_and_harness.3mf`](plates/plate_05_apron_and_harness.3mf) | Front apron ×2, LED harness ×4 | ~19.6 g | ~1 h 07 min | None |
-| **6** | [`plate_06_buildings.3mf`](plates/plate_06_buildings.3mf) | Remaining 21 building pieces | ~30.3 g | ~2 h 13 min | None |
-| **Total** | **7 plates (45 parts)** | Full SYS-Town diorama | **~204.8 g** | **~10 h 51 min** | Plate 4 only |
+### Hybrid Nozzle & Time-Optimization Plan (Bambu Studio Verified)
+
+- **Keep your `0.4 mm` nozzle** for all structural & mechanical plates (**Plates 1, 3, 4, 5** → **~155.6 g PLA**, **~9 h 18 min**). Printing the large plinth and decks on `0.2 mm` would add 15+ hours with almost zero visual gain.
+- **Swap once to the `0.2 mm` nozzle** (15-second magnetic hotend swap on the A1 mini) for all hero miniature plates (**Plates 0, 2, 6** → **~38.0 g PLA**, **~15 h 05 min**). You can run all four `0.4 mm` plates first while waiting for your `0.2 mm` hotend, then do one swap for the miniatures.
+
+| Stage | Plate | Parts | Nozzle | Profile & Brim | Est. Filament | Est. Print Time | Supports |
+| :---: | --- | --- | :---: | --- | :---: | :---: | --- |
+| **0** | [`plate_00_quality_test.3mf`](plates/plate_00_quality_test.3mf) | `car` + `6` (`bldg_stop6`) **ONLY** | **`0.2 mm`**\* | `0.08 mm HQ`, `5 mm` brim | **0.77 g** | **~38 min** | None |
+| **1** | [`plate_01_drive_test.3mf`](plates/plate_01_drive_test.3mf) | Pulley, bogie, 8× rollers | **`0.4 mm`** | `0.12 mm HQ`, `3 mm` brim | **2.56 g** | **~29 min** | None |
+| **2** | [`plate_02_fit_coupon.3mf`](plates/plate_02_fit_coupon.3mf) | `LW+LE`, `stop8`, 2× arches | **`0.2 mm`** | `0.08 mm HQ`, `3 mm` brim | **10.84 g** | **~3 h 45 min** | None |
+| **3** | [`plate_03_plinth_base.3mf`](plates/plate_03_plinth_base.3mf) | Hollow plinth base | **`0.4 mm`** | `0.20 mm Std`, no brim | **97.00 g** | **~3 h 30 min** | None |
+| **4** | [`plate_04_city_deck_main.3mf`](plates/plate_04_city_deck_main.3mf) | Main city deck | **`0.4 mm`** | `0.16 mm HQ`, no brim | **39.93 g** | **~4 h 00 min** | Tree (auto), build plate only |
+| **5** | [`plate_05_apron_and_harness.3mf`](plates/plate_05_apron_and_harness.3mf) | Front apron ×2, LED harness ×4 | **`0.4 mm`** | `0.16 mm HQ`, no brim | **16.11 g** | **~1 h 20 min** | None |
+| **6** | [`plate_06_buildings.3mf`](plates/plate_06_buildings.3mf) | Remaining 21 building pieces | **`0.2 mm`** | `0.08 mm HQ`, `3 mm` brim | **26.35 g** | **~10 h 42 min** | None |
+| **Subtotal** | **Plates 1, 3, 4, 5 (18 parts)** | Structure & drivetrain | **`0.4 mm`** | 15% gyroid (`40%` Plate 1) | **155.60 g** | **~9 h 18 min** | Plate 4 only |
+| **Subtotal** | **Plates 0, 2, 6 (27 parts)** | Buildings, arches & car | **`0.2 mm`** | `0.08 mm HQ`, 15% gyroid | **37.96 g** | **~15 h 05 min** | None |
+| **Total** | **7 plates (45 parts)** | Full SYS-Town diorama | **Hybrid** | 1 single hotend swap | **~193.6 g** | **~24 h 23 min** | Plate 4 only |
+
+*\*Plate 0 also slices on a `0.4 mm` nozzle at `0.08 mm High Quality` + `5 mm` outer brim (**0.86 g PLA**, **~27 min**) as a fast pre-upgrade baseline.*
 
 ---
 
@@ -29,21 +38,21 @@ Printing everything at once is risky on a tight mechanical + electronic build. P
 
 ---
 
-## Stage 0 — Plate 0: Print Quality Quick-Check (~0.9 g PLA, ~12 min)
+## Stage 0 — Plate 0: Print Quality Quick-Check (`0.2 mm` nozzle, ~0.77 g PLA, ~38 min)
 
 **Open & Print:** [`print/plates/plate_00_quality_test.3mf`](plates/plate_00_quality_test.3mf)
-- 2 pcs **ONLY**: `car` + `6` (`bldg_stop6`) (`0.12 mm`, 3 walls, 15% gyroid, **no supports**, add a `3 mm` outer brim on `car`)
+- 2 pcs **ONLY**: `car` + `6` (`bldg_stop6`) — **`0.2 mm` nozzle**, `0.08 mm High Quality`, 3 walls, 15% gyroid, **no supports**, **`5 mm` outer brim** *(or `0.4 mm` nozzle @ `0.08 mm HQ` for ~27 min / 0.86 g)*
 
 **Inspect print quality before committing to the full build:**
 - [ ] **Fine detail & micro-bevels:** Check `car`'s curved fenders, windshield recess, headlights/grille, and `bldg_stop6`'s recessed windows, roof tiles, corner quoins, and underside code `6`.
-- [ ] **Magnet pockets & snap dimples:** Verify `car`'s `2×` bottom pockets (`Ø 4.24 × 2.05 mm`) and `bldg_stop6`'s keyed base + Option A beveled side-dimple snap nubs came out crisp on your `0.4 mm` nozzle.
+- [ ] **Magnet pockets & snap dimples:** Verify `car`'s `2×` bottom pockets (`Ø 4.24 × 2.05 mm`) and `bldg_stop6`'s keyed base + Option A beveled side-dimple snap nubs came out crisp.
 
 ---
 
-## Stage 1 — Plate 1: Drive Mechanism Micro-Test (~2.5 g PLA, ~27 min)
+## Stage 1 — Plate 1: Drive Mechanism Micro-Test (`0.4 mm` nozzle, ~2.56 g PLA, ~29 min)
 
 **Open & Print:** [`print/plates/plate_01_drive_test.3mf`](plates/plate_01_drive_test.3mf)
-- 10 pcs: `pulley_20t`, `bogie` (flipped flat), `corner_rollers` ×8 (`0.12 mm`, 3–4 walls, **no supports**, optional `3 mm` outer brim on `bogie`; reuse `car` from Stage 0)
+- 10 pcs: `pulley_20t`, `bogie` (flipped flat), `corner_rollers` ×8 — **`0.4 mm` nozzle**, `0.12 mm High Quality`, 4 walls, 40% gyroid (100% on `pulley_20t`), **no supports**, **`3 mm` outer brim**; reuse `car` from Stage 0
 
 **Verify before printing anything larger:**
 - [ ] **Pulley shaft fit:** `pulley_20t` slips cleanly over the `28BYJ-48` lower round shank (`Ø 5.2 mm` counterbore) and onto the `5 × 3 mm` double-flat shaft without splitting or wobbling.
@@ -52,10 +61,10 @@ Printing everything at once is risky on a tight mechanical + electronic build. P
 
 ---
 
-## Stage 2 — Plate 2: Tight-Fit Hardware & Detail Coupon (~15.1 g PLA, ~1 h)
+## Stage 2 — Plate 2: Tight-Fit Hardware & Detail Coupon (`0.2 mm` nozzle, ~10.84 g PLA, ~3 h 45 min)
 
 **Open & Print:** [`print/plates/plate_02_fit_coupon.3mf`](plates/plate_02_fit_coupon.3mf)
-- 4 pcs: `bldg_load_pair` (`LW + LE`), `bldg_stop8`, `arches` ×2 (laid flat on E/W side — **no supports**; `0.16 mm` or `0.12 mm`)
+- 4 pcs: `bldg_load_pair` (`LW + LE`), `bldg_stop8`, `arches` ×2 (laid flat on E/W side — **no supports**; **`0.2 mm` nozzle**, `0.08 mm High Quality`, 3 walls, `3 mm` outer brim)
 
 **Verify:**
 - [ ] **0.96" OLED fit:** Slide your `27 × 30 mm` portrait I2C OLED PCB up into `LW`'s internal slot from the bottom; verify the glass centers in the front window and the 4 rear pins clear the back wall.
@@ -63,10 +72,10 @@ Printing everything at once is risky on a tight mechanical + electronic build. P
 
 ---
 
-## Stage 3 — Plate 3: Hollow Plinth Base & Bench Run (~94.8 g PLA, ~3 h 25 min)
+## Stage 3 — Plate 3: Hollow Plinth Base & Bench Run (`0.4 mm` nozzle, ~97.00 g PLA, ~3 h 30 min)
 
 **Open & Print:** [`print/plates/plate_03_plinth_base.3mf`](plates/plate_03_plinth_base.3mf)
-- 1 pc: `plinth_base` (`0.20 mm` or `0.16 mm`, 3 walls, 15% gyroid, **no supports**)
+- 1 pc: `plinth_base` (**`0.4 mm` nozzle**, `0.20 mm Standard`, 3 walls, 15% gyroid, **no brim**, **no supports**)
 
 **Verify (open-top, before printing the decks):**
 - [ ] **Roller spin:** Drop all 8 `corner_rollers` from Plate 1 onto the `3.0 mm` pins; every roller should spin freely with zero rubbing.
@@ -77,10 +86,10 @@ Printing everything at once is risky on a tight mechanical + electronic build. P
 
 ---
 
-## Stage 4 — Plate 4: Main City Deck (~41.6 g PLA, ~2 h 27 min)
+## Stage 4 — Plate 4: Main City Deck (`0.4 mm` nozzle, ~39.93 g PLA, ~4 h 00 min)
 
 **Open & Print:** [`print/plates/plate_04_city_deck_main.3mf`](plates/plate_04_city_deck_main.3mf)
-- 1 pc: `city_deck_main` (`0.16 mm`, 3 walls, 15% gyroid, **Tree (auto), On build plate only**)
+- 1 pc: `city_deck_main` (**`0.4 mm` nozzle**, `0.16 mm High Quality`, 3 walls, 15% gyroid, **no brim**, **Tree (auto), On build plate only**)
 
 **Verify:**
 - [ ] **Lid snap-click:** Peel off the shallow `2.4 mm` underside tree supports and click `city_deck_main` onto `plinth_base` — confirm all **6 beveled snap nubs** lock cleanly.
@@ -89,10 +98,10 @@ Printing everything at once is risky on a tight mechanical + electronic build. P
 
 ---
 
-## Stage 5 — Plate 5: Front Apron Deck & Interlocking LED Harness (~19.6 g PLA, ~1 h 07 min)
+## Stage 5 — Plate 5: Front Apron Deck & Interlocking LED Harness (`0.4 mm` nozzle, ~16.11 g PLA, ~1 h 20 min)
 
 **Open & Print:** [`print/plates/plate_05_apron_and_harness.3mf`](plates/plate_05_apron_and_harness.3mf)
-- 6 pcs: `city_deck_apron` ×2 (left & right), `led_harness` ×4 (main perimeter open-top wire frame with `#16`/`#21` baffles + `#13` courtyard tapered pedestal laid flat on west wall + `#22`/`#23` apron cradles; `0.16 mm`, **no supports**)
+- 6 pcs: `city_deck_apron` ×2 (left & right), `led_harness` ×4 (main perimeter open-top wire frame with `#16`/`#21` baffles + `#13` courtyard tapered pedestal laid flat on west wall + `#22`/`#23` apron cradles; **`0.4 mm` nozzle**, `0.16 mm High Quality`, **no brim**, **no supports**)
 
 **Verify & Wire the 24-LED Chain (follow `/hardware` 2D Soldering View):**
 - [ ] **Harness dry-fit:** Drop the perimeter wire frame onto the **6 plinth inner wall ledges**, drop the `#13` courtyard pedestal into its floor collar, and stand `#22`/`#23` cradles on the apron floor.
@@ -104,10 +113,10 @@ Printing everything at once is risky on a tight mechanical + electronic build. P
 
 ---
 
-## Stage 6 — Plate 6: Remaining Modular Buildings (~30.3 g PLA, ~2 h 13 min)
+## Stage 6 — Plate 6: Remaining Modular Buildings (`0.2 mm` nozzle, ~26.35 g PLA, ~10 h 42 min)
 
 **Open & Print:** [`print/plates/plate_06_buildings.3mf`](plates/plate_06_buildings.3mf)
-- 21 pcs: all remaining modular building pieces (including rotated `1`, `W1`, `E2`, `A2` and decoupled `A5`; `0.16 mm` or `0.12 mm`, **no supports**; reuse `6` from Stage 0)
+- 21 pcs: all remaining modular building pieces (including rotated `1`, `W1`, `E2`, `A2` and decoupled `A5`; **`0.2 mm` nozzle**, `0.08 mm High Quality`, 3 walls, 15% gyroid, **`3 mm` outer brim**, **no supports**; reuse `6` from Stage 0 — ideal overnight print)
 
 **Final Assembly:**
 1. Dry-fit all 20 blocks + `arches` into `city_deck_main` & `city_deck_apron` (every building's underside code matches its socket code and `plan.svg`).
