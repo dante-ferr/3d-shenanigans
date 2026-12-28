@@ -2,6 +2,16 @@
 
 Printing everything at once is risky on a tight mechanical + electronic build. Print in **6 ready-to-slice `.3mf` plates** from [`print/plates/`](plates/README.md) (starting with ~2.7 g of drive test parts) so you verify tolerances and electronics at each stage before committing to the next plate.
 
+| Stage | Plate | Parts | Est. Filament | Est. Print Time | Supports |
+| :---: | --- | --- | :---: | :---: | --- |
+| **1** | [`plate_01_drive_test.3mf`](plates/plate_01_drive_test.3mf) | Pulley, bogie, car, 8× rollers | ~2.7 g | ~28 min | None |
+| **2** | [`plate_02_fit_coupon.3mf`](plates/plate_02_fit_coupon.3mf) | `LW+LE`, `stop8`, 2× arches | ~15.1 g | ~1 h 00 min | None |
+| **3** | [`plate_03_plinth_base.3mf`](plates/plate_03_plinth_base.3mf) | Hollow plinth base | ~94.8 g | ~3 h 25 min | None |
+| **4** | [`plate_04_city_deck_main.3mf`](plates/plate_04_city_deck_main.3mf) | Main city deck | ~41.6 g | ~2 h 27 min | Tree (auto), build plate only |
+| **5** | [`plate_05_apron_and_harness.3mf`](plates/plate_05_apron_and_harness.3mf) | Front apron ×2, LED harness ×4 | ~19.6 g | ~1 h 07 min | None |
+| **6** | [`plate_06_buildings.3mf`](plates/plate_06_buildings.3mf) | Remaining 22 building blocks | ~30.8 g | ~2 h 16 min | None |
+| **Total** | **6 plates (45 parts)** | Full SYS-Town diorama | **~204.6 g** | **~10 h 43 min** | Plate 4 only |
+
 ---
 
 ## Pre-Print Digital Checks (Before Touching Filament)
