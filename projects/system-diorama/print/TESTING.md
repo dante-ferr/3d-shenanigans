@@ -1,6 +1,6 @@
 # Gradual Print & Test Guide — SYS-Town (Bambu Lab A1 mini)
 
-Generated from [`cad/printable/templates/TESTING.md`](../cad/printable/templates/TESTING.md) and the Bambu Studio stats in [`cad/printable/prepare_plates.py`](../cad/printable/prepare_plates.py). Edit the template, then rebuild with `python3 cad/printable/prepare_plates.py --docs-only`. The live `/printable` viewer reads the same numbers from [`print_plan.json`](print_plan.json).
+Generated from [`cad/printable/templates/TESTING.md`](../cad/printable/templates/TESTING.md) and the Bambu Studio stats in [`cad/printable/prepare_plates.py`](../cad/printable/prepare_plates.py). Edit the template, then rebuild with `make plates`. The live `/printable` viewer reads the same numbers from [`print_plan.json`](print_plan.json).
 
 Printing everything at once is risky on a tight mechanical + electronic build. Print in **9 ready-to-slice `.3mf` plates** from [`print/plates/`](plates/README.md) using a **hybrid `0.4 mm` + `0.2 mm` quick-swap nozzle strategy** so all hidden/structural parts print fast on `0.4 mm` (Stages 1–3) while every visible top surface — both city decks, all 20 buildings, arches, and the `12 mm` car — gets razor-sharp `0.2 mm` detail (Stages 0 & 4–8).
 
@@ -32,7 +32,7 @@ Printing everything at once is risky on a tight mechanical + electronic build. P
 
 1. **Automated 0.4 mm printability, label clearance & 3D CSG hardware check:**
    ```bash
-   python3 projects/system-diorama/cad/printable/validate_printability.py
+   make check
    ```
    Confirm **29/29** STLs `[PASS]`, **24/24** `test_labels.py` `[PASS]`, and **49/49** 3D CSG checks `[PASS]` (`0.000 mm³`, including 200-pose swept bogie and `16.7 × 10.0 mm` WS2812B strip-fit checks).
 2. **Slice in Bambu Studio / OrcaSlicer first (do NOT auto-slice raw `.3mf` via the `a1-printer` MCP server!):**

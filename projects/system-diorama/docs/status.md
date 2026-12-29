@@ -84,11 +84,12 @@ make pipeline
 make dev
 ```
 
-`make build` rebuilds concept views, printable STLs, painted previews, plates,
-`print_plan.json`, `TESTING.md`, and then runs the print checks. `make help`
-lists the smaller targets: `plan`, `photos`, `prompts`, `stl`, `plates`,
-`check`, and `scene`. `make pipeline` rebuilds the drawings, photographs, and
-prompts. It copies the current sketches into `style/` first.
+`make env` creates the uv environment in the repository `.venv`. `make build`
+syncs that environment, then rebuilds concept views, printable STLs, painted
+previews, plates, `print_plan.json`, `TESTING.md`, and the print checks.
+`make help` lists the smaller targets: `plan`, `photos`, `prompts`, `stl`,
+`plates`, `check`, and `scene`. `make pipeline` rebuilds the drawings,
+photographs, and prompts. It copies the current sketches into `style/` first.
 
 The live server listens on `http://127.0.0.1:8765`. Stop it when you
 finish. A server left running keeps rewriting the plan and reloading the

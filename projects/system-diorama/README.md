@@ -63,8 +63,12 @@ Concept views: [docs/concepts](docs/concepts/README.md).
 Display notes: [docs/display.md](docs/display.md).
 Current state and handoff: [docs/status.md](docs/status.md).
 
-Run `make build` from this folder, or from the repository root, to rebuild concept
-views, printable STLs, painted previews, plates, print docs, and the print checks.
+Python CAD scripts need Python 3.11 or newer, NumPy, and [uv](https://docs.astral.sh/uv/).
+`make env` creates the repository `.venv`. `make build` syncs that environment
+first, then rebuilds concept views, printable STLs, painted previews, plates,
+print docs, and the print checks. Run `make build` from this folder or from the
+repository root.
+
 Run `make dev` to open the interactive Studio (`http://127.0.0.1:3000/printable`
 for the 3D printable viewer and filament/time estimates, `/hardware` for the live
 2D LED **Soldering View** wire map and jumper checklist). Run `make help` for the

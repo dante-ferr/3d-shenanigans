@@ -23,7 +23,9 @@ finished colors and fine detail. Height, shape, and building locations stay
 as they appear in the photograph.
 
 From this project folder, or the repository root, rebuild every generated
-artifact with `make build`. Rebuild concept views alone with `make pipeline`.
+artifact with `make build`. That target syncs the uv environment in the
+repository `.venv` and runs the CAD scripts with that interpreter. Rebuild
+concept views alone with `make pipeline`.
 Serve the live model with `make dev`. That server also keeps
 `docs/concepts/current/drawings/plan.svg` current. Stop the server when
 you finish. Run `make help` for the other targets. The artist restyles a

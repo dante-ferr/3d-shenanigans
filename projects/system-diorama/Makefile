@@ -2,18 +2,22 @@
 # Run these targets from this directory, or with:
 #   make -C projects/system-diorama <target>
 
-PYTHON ?= python3
 ROOT := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+REPO := $(abspath $(ROOT)../..)
 PIPELINE := $(ROOT)docs/concepts/pipeline
+UV ?= uv
+VENV := $(REPO)/.venv
+PYTHON := $(VENV)/bin/python
 
 .DEFAULT_GOAL := help
 
-.PHONY: help dev serve pipeline rebuild plan photos prompts scene hardware-fit colors stl plates check build
+.PHONY: help env dev serve pipeline rebuild plan photos prompts scene hardware-fit colors stl plates check build
 
 help:
 	@echo "System diorama"
 	@echo
 	@echo "  make build         Rebuild every generated artifact, then run the print checks"
+	@echo "  make env           Create or update the uv Python environment"
 	@echo "  make dev           Unified Next.js studio at http://127.0.0.1:3000"
 	@echo "  make serve         Alias for make dev"
 	@echo
@@ -31,38 +35,43 @@ help:
 	@echo
 	@echo "Stop the live server when you finish."
 
+env:
+	@command -v $(UV) >/dev/null || { echo "uv is required to create the Python environment."; exit 1; }
+	@$(UV) sync --directory $(REPO)
+
 dev serve:
 	pnpm --dir $(ROOT)web dev
 
-pipeline rebuild:
+pipeline rebuild: env
 	$(PYTHON) $(PIPELINE)/run_pipeline.py
 
-plan:
+plan: env
 	$(PYTHON) $(PIPELINE)/make_plan.py
 
-photos:
+photos: env
 	$(PYTHON) $(PIPELINE)/photograph.py
 
-prompts:
+prompts: env
 	$(PYTHON) $(PIPELINE)/artist_prompt.py
 
-hardware-fit:
+hardware-fit: env
 	$(PYTHON) $(PIPELINE)/hardware_fit.py
 
-scene:
+scene: env
 	@cd $(ROOT)cad && $(PYTHON) model.py
 
-colors:
+colors: env
 	@cd $(ROOT) && $(if $(PALETTE),DIORAMA_PALETTE=$(PALETTE) ,)$(PYTHON) -c "from cad.printable.palette import _SELECTED_NAME, generate_preview_colors_json; p = generate_preview_colors_json(); print(f'[{_SELECTED_NAME}] {p}')"
 
-stl:
+stl: env
 	@cd $(ROOT) && $(PYTHON) cad/printable/build.py --previews
 
-plates:
+plates: env
 	@cd $(ROOT) && $(PYTHON) cad/printable/prepare_plates.py
 
-check:
+check: env
 	@cd $(ROOT) && $(PYTHON) cad/printable/validate_printability.py
 	@cd $(ROOT) && $(PYTHON) cad/printable/validate_overlay.py
 
 build: pipeline hardware-fit stl plates check
+

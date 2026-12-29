@@ -5,7 +5,7 @@ All `.stl` files in this folder are exported in **assembled world coordinates** 
 Parametric CAD source: [`cad/printable/`](../cad/printable/) (reads `layout.toml` and `cad/diorama/hardware.py` directly). Rebuild every generated artifact with `make build`. Rebuild only the STLs and painted previews with:
 
 ```bash
-python3 cad/printable/build.py --previews
+make stl
 ```
 
 ---

@@ -52,6 +52,11 @@ limited to repository-wide instructions. Read the project's `README.md` and
 - For kinetic or electronic pieces, hide the mechanism when the object is meant
   to read as a sculpture, and keep motion as quiet as the design allows.
 - Use Conventional Commits: `<type>[optional scope][!]: <description>`.
+- Python CAD scripts need Python 3.11 or newer and NumPy. `make env` creates
+  the uv environment in `.venv`. `make build` and the other Python targets run
+  `uv sync` first, then use that interpreter. OpenSCAD, Blender, `rsvg-convert`,
+  and the Next.js studio stay outside that environment. Blender scripts run
+  under Blender's own Python.
 
 ## Projects
 

@@ -10,7 +10,7 @@ Generated parametrically from the 29 assembled-coordinate STLs in [`print/`](../
 Rebuild all plates at any time with:
 
 ```bash
-python3 projects/system-diorama/cad/printable/prepare_plates.py
+make plates
 ```
 
 ---

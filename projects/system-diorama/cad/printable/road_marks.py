@@ -91,6 +91,10 @@ def road_mark_specs() -> list[FlatMark]:
 
 def imprint_flat_road_marks(tris: np.ndarray) -> np.ndarray:
     """Split upward deck faces along marking outlines. Height stays unchanged."""
+    if np is None:
+        raise ImportError(
+            "numpy is required to imprint flat road markings on the city deck STL"
+        )
     marks = road_mark_specs()
     if tris.size == 0 or not marks:
         return tris

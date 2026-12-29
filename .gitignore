@@ -10,3 +10,5 @@ projects/system-diorama/docs/concepts/archive/
 node_modules/
 .next/
 next-env.d.ts
+.venv/
+

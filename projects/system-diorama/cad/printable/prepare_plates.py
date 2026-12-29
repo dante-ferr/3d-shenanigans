@@ -989,7 +989,7 @@ def write_plates_readme(
         "Rebuild all plates at any time with:",
         "",
         "```bash",
-        "python3 projects/system-diorama/cad/printable/prepare_plates.py",
+        "make plates",
         "```",
         "",
         "---",

@@ -19,6 +19,20 @@ try:
 except ImportError:  # pragma: no cover - optional when only querying CAD layout/topology
     np = None  # type: ignore[assignment]
 
+
+def require_numpy():
+    """Return numpy, or raise if this interpreter cannot import it.
+
+    Layout and topology helpers can load without numpy. STL export, inspection,
+    and mesh repair cannot.
+    """
+    if np is None:
+        raise ImportError(
+            "numpy is required to export or inspect STL files, "
+            f"but it is not installed for {sys.executable}"
+        )
+    return np
+
 CAD_DIR = Path(__file__).resolve().parents[1]
 PROJECT_DIR = CAD_DIR.parent
 PRINT_DIR = PROJECT_DIR / "print"
@@ -118,6 +132,7 @@ def scad_rounded_rect_2d(x0: float, y0: float, x1: float, y1: float, r: float, f
 
 def _parse_stl_tris(path: Path) -> np.ndarray:
     """Read ASCII or binary STL into an (N, 3, 3) float32 array of triangles."""
+    require_numpy()
     data = path.read_bytes()
     if len(data) >= 84:
         tri_count = struct.unpack_from("<I", data, 80)[0]
@@ -143,6 +158,7 @@ def _parse_stl_tris(path: Path) -> np.ndarray:
 
 def _write_binary_stl(path: Path, tris: np.ndarray, header_text: str) -> None:
     """Write an (N, 3, 3) triangle array as compact binary STL."""
+    require_numpy()
     n = tris.shape[0]
     u = tris[:, 1, :] - tris[:, 0, :]
     v = tris[:, 2, :] - tris[:, 0, :]
@@ -166,6 +182,7 @@ def _write_binary_stl(path: Path, tris: np.ndarray, header_text: str) -> None:
 
 def inspect_stl(path: Path) -> dict:
     """Compute bounding box, triangle count, volume, and edge manifoldness of an STL."""
+    require_numpy()
     tris = _parse_stl_tris(path)
     n = int(tris.shape[0])
     if n == 0:
@@ -218,6 +235,7 @@ def inspect_stl(path: Path) -> dict:
 
 def export_scad_to_stl(scad_source: str, name: str, *, quiet: bool = False) -> dict:
     """Write .scad source, render via OpenSCAD to temp file, convert to binary STL, and atomically publish."""
+    require_numpy()
     SCAD_OUT_DIR.mkdir(parents=True, exist_ok=True)
     PRINT_DIR.mkdir(parents=True, exist_ok=True)
 
