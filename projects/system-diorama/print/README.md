@@ -2,7 +2,7 @@
 
 All `.stl` files in this folder are exported in **assembled world coordinates** (matching `layout.toml`, origin `(0, 0, 0)` at the front-left corner of the main plinth) so they render both assembled and exploded in the live Next.js studio (`Printable 3D (Live)`), together with [`preview_colors.json`](preview_colors.json) for the **Painted / Clay** toggle.
 
-Parametric CAD source: [`cad/printable/`](../cad/printable/) (reads `layout.toml` and `cad/diorama/hardware.py` directly). Rebuild all parts and painted previews with:
+Parametric CAD source: [`cad/printable/`](../cad/printable/) (reads `layout.toml` and `cad/diorama/hardware.py` directly). Rebuild every generated artifact with `make build`. Rebuild only the STLs and painted previews with:
 
 ```bash
 python3 cad/printable/build.py --previews
@@ -14,10 +14,12 @@ python3 cad/printable/build.py --previews
 
 Use **single-color matte PLA** (light gray, bone, or warm clay-white makes primer & acrylic hand-painting effortless). Every part fits comfortably inside the **180 × 180 × 180 mm** Bambu Lab A1 mini build plate.
 
+<!-- print-plan-totals:start -->
 - **`0.4 mm` nozzle** → internal & structural plates (**Stages 1–3**: drivetrain, `led_harness`, `plinth_base` — **~107.2 g / ~4 h 41 min**).
 - **`0.2 mm` nozzle** → all visible top surfaces (**Stages 0 & 4–8**: `city_deck_main`, `city_deck_apron`, all 20 buildings, arches, and `12 mm` car — **~77.1 g / ~25 h 51 min**).
 
 > **Ready to print?** Open the pre-oriented, zero-knife-edge **9 `.3mf` build plates** in **[`plates/README.md`](plates/README.md)** and follow the gradual bench-test guide in **[`TESTING.md`](TESTING.md)** (total **~184.4 g PLA**, **~30 h 32 min** with 1 quick-swap nozzle change)!
+<!-- print-plan-totals:end -->
 
 | File(s) | Bed Orientation in Bambu Studio | Layer Height | Walls / Infill | Supports | Notes |
 | --- | --- | --- | --- | --- | --- |

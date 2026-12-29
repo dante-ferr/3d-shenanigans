@@ -41,6 +41,8 @@ Status of every item below: proposal, unless a rule is marked locked.
 | Artist prompts | `docs/concepts/pipeline/artist_prompt.py` |
 | Live view | `docs/concepts/pipeline/serve.py` |
 | Hardware proposals | `docs/hardware.md` |
+| Print plates, filament, and time | `cad/printable/prepare_plates.py` (`PLATE_SPECS`, `BAMBU_SLICED_STATS`) |
+| Generated print plan | `print/print_plan.json`, `print/TESTING.md`, `print/plates/README.md` |
 
 Do not keep a second hand-edited mesh or a second plan.
 
@@ -77,14 +79,16 @@ only the surface details.
 Run these from `projects/system-diorama`.
 
 ```bash
-make plan
+make build
 make pipeline
-make serve
+make dev
 ```
 
-`make help` lists the other targets: `photos`, `prompts`, and `scene`.
-`make pipeline` rebuilds the drawings, photographs, and prompts. It
-copies the current sketches into `style/` first.
+`make build` rebuilds concept views, printable STLs, painted previews, plates,
+`print_plan.json`, `TESTING.md`, and then runs the print checks. `make help`
+lists the smaller targets: `plan`, `photos`, `prompts`, `stl`, `plates`,
+`check`, and `scene`. `make pipeline` rebuilds the drawings, photographs, and
+prompts. It copies the current sketches into `style/` first.
 
 The live server listens on `http://127.0.0.1:8765`. Stop it when you
 finish. A server left running keeps rewriting the plan and reloading the

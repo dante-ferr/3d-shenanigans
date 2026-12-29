@@ -1,5 +1,7 @@
 # Gradual Print & Test Guide — SYS-Town (Bambu Lab A1 mini)
 
+Generated from [`cad/printable/templates/TESTING.md`](../cad/printable/templates/TESTING.md) and the Bambu Studio stats in [`cad/printable/prepare_plates.py`](../cad/printable/prepare_plates.py). Edit the template, then rebuild with `python3 cad/printable/prepare_plates.py --docs-only`. The live `/printable` viewer reads the same numbers from [`print_plan.json`](print_plan.json).
+
 Printing everything at once is risky on a tight mechanical + electronic build. Print in **9 ready-to-slice `.3mf` plates** from [`print/plates/`](plates/README.md) using a **hybrid `0.4 mm` + `0.2 mm` quick-swap nozzle strategy** so all hidden/structural parts print fast on `0.4 mm` (Stages 1–3) while every visible top surface — both city decks, all 20 buildings, arches, and the `12 mm` car — gets razor-sharp `0.2 mm` detail (Stages 0 & 4–8).
 
 ### Hybrid Nozzle & Time-Optimization Plan (Bambu Studio Verified)
@@ -13,14 +15,14 @@ Printing everything at once is risky on a tight mechanical + electronic build. P
 | **1** | [`plate_01_drive_test.3mf`](plates/plate_01_drive_test.3mf) | Pulley, bogie, 8× rollers | **`0.4 mm`** | `0.12 mm HQ`, `3 mm` brim | **2.56 g** | **~29 min** | None |
 | **2** | [`plate_02_led_harness.3mf`](plates/plate_02_led_harness.3mf) | LED harness ×5 (wire frame + baffles + 3 apron cradles) | **`0.4 mm`** | `0.16 mm HQ`, **`5 mm` brim** | **7.67 g** | **~42 min** | None |
 | **3** | [`plate_03_plinth_base.3mf`](plates/plate_03_plinth_base.3mf) | Hollow plinth base | **`0.4 mm`** | `0.20 mm Std`, no brim | **97.00 g** | **~3 h 30 min** | None |
-| **4** | [`plate_04_city_deck_main.3mf`](plates/plate_04_city_deck_main.3mf) | Main city deck (plazas, benches, stairs, `SYS-TOWN`) | **`0.2 mm`** | `0.10 mm Std`, no brim | **32.25 g** | **~8 h 48 min** | Tree (auto), build plate only |
+| **4** | [`plate_04_city_deck_main.3mf`](plates/plate_04_city_deck_main.3mf) | Main city deck (plazas, benches, stairs, `SYS-TOWN`) | **`0.2 mm`** | `0.10 mm Std`, no brim | **32.25 g** | **~8 h 48 min** | Tree (auto), On build plate only |
 | **5** | [`plate_05_city_deck_apron.3mf`](plates/plate_05_city_deck_apron.3mf) | Front apron deck ×2 (left & right ramp) | **`0.2 mm`** | `0.10 mm Std`, no brim | **6.84 g** | **~1 h 39 min** | None |
 | **6** | [`plate_06_fit_coupon.3mf`](plates/plate_06_fit_coupon.3mf) | `LW+LE`, `stop8`, 2× arches | **`0.2 mm`** | `0.08 mm HQ`, `3 mm` brim | **10.84 g** | **~3 h 45 min** | None |
 | **7** | [`plate_07_buildings_a.3mf`](plates/plate_07_buildings_a.3mf) | Tall & hero buildings (8 pcs: `M`, `T`, `1`–`4`, `A1`, `A3`) | **`0.2 mm`** | `0.08 mm HQ`, `3 mm` brim | **15.72 g** | **~6 h 39 min** | None |
 | **8** | [`plate_08_buildings_b.3mf`](plates/plate_08_buildings_b.3mf) | Low buildings & scenery (13 pcs: `5`/`7`/`9`/`10`, `C`, `A2`/`A4`/`A5`, `W1`–`W2`, `E1`–`E3`) | **`0.2 mm`** | `0.08 mm HQ`, `3 mm` brim | **10.70 g** | **~4 h 22 min** | None |
-| **Subtotal** | **Stages 1–3 (15 parts)** | Drivetrain, harness & plinth | **`0.4 mm`** | 15% gyroid (`40%` Plate 1) | **107.23 g** | **~4 h 41 min** | None |
+| **Subtotal** | **Stages 1–3 (16 parts)** | Drivetrain, harness & plinth | **`0.4 mm`** | 15% gyroid (`40%` Plate 1) | **107.23 g** | **~4 h 41 min** | None |
 | **Subtotal** | **Stages 0 & 4–8 (30 parts)** | Decks, buildings, arches & car | **`0.2 mm`** | `0.08–0.10 mm`, 15% gyroid | **77.12 g** | **~25 h 51 min** | Plate 4 only |
-| **Total** | **9 plates (45 parts)** | Full SYS-Town diorama | **Hybrid** | 1 single hotend swap | **~184.4 g** | **~30 h 32 min** | Plate 4 only |
+| **Total** | **9 plates (46 parts)** | Full SYS-Town diorama | **Hybrid** | 1 single hotend swap | **~184.4 g** | **~30 h 32 min** | Plate 4 only |
 
 *\*Plate 0 also slices on a `0.4 mm` nozzle at `0.08 mm High Quality` + `5 mm` outer brim (**0.86 g PLA**, **~27 min**) as a fast pre-upgrade baseline.*
 

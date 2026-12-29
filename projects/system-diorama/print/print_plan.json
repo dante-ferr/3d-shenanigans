@@ -1,0 +1,451 @@
+{
+  "generated_by": "cad/printable/prepare_plates.py",
+  "printer": {
+    "name": "Bambu Lab A1 mini",
+    "build_volume_mm": [
+      180,
+      180,
+      180
+    ],
+    "nozzles_mm": [
+      0.4,
+      0.2
+    ]
+  },
+  "source_stl_count": 29,
+  "oriented_part_count": 46,
+  "plate_count": 9,
+  "total_grams": 184.35,
+  "total_minutes": 1832,
+  "groups": {
+    "structural": {
+      "nozzle_mm": 0.4,
+      "plates": [
+        1,
+        2,
+        3
+      ],
+      "grams": 107.23,
+      "minutes": 281,
+      "oriented_parts": 16
+    },
+    "visible": {
+      "nozzle_mm": 0.2,
+      "plates": [
+        0,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "grams": 77.12,
+      "minutes": 1551,
+      "oriented_parts": 30
+    }
+  },
+  "plate_0_baseline_04": {
+    "grams": 0.86,
+    "minutes": 27
+  },
+  "plates": [
+    {
+      "number": 0,
+      "slug": "plate_00_quality_test",
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "layer_height": "0.08 mm High Quality",
+      "brim": "5 mm brim",
+      "supports": "NONE",
+      "grams": 0.77,
+      "minutes": 38,
+      "time": "~38 min",
+      "oriented_parts": 2,
+      "source_stls": [
+        "car.stl",
+        "bldg_stop6.stl"
+      ]
+    },
+    {
+      "number": 1,
+      "slug": "plate_01_drive_test",
+      "nozzle": "0.4 mm",
+      "nozzle_mm": 0.4,
+      "layer_height": "0.12 mm High Quality",
+      "brim": "3 mm brim",
+      "supports": "NONE",
+      "grams": 2.56,
+      "minutes": 29,
+      "time": "~29 min",
+      "oriented_parts": 10,
+      "source_stls": [
+        "pulley_20t.stl",
+        "bogie.stl",
+        "corner_rollers.stl"
+      ]
+    },
+    {
+      "number": 2,
+      "slug": "plate_02_led_harness",
+      "nozzle": "0.4 mm",
+      "nozzle_mm": 0.4,
+      "layer_height": "0.16 mm High Quality",
+      "brim": "5 mm brim",
+      "supports": "NONE",
+      "grams": 7.67,
+      "minutes": 42,
+      "time": "~42 min",
+      "oriented_parts": 5,
+      "source_stls": [
+        "led_harness.stl"
+      ]
+    },
+    {
+      "number": 3,
+      "slug": "plate_03_plinth_base",
+      "nozzle": "0.4 mm",
+      "nozzle_mm": 0.4,
+      "layer_height": "0.20 mm Standard",
+      "brim": "no brim",
+      "supports": "NONE",
+      "grams": 97.0,
+      "minutes": 210,
+      "time": "~3 h 30 min",
+      "oriented_parts": 1,
+      "source_stls": [
+        "plinth_base.stl"
+      ]
+    },
+    {
+      "number": 4,
+      "slug": "plate_04_city_deck_main",
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "layer_height": "0.10 mm Standard",
+      "brim": "no brim",
+      "supports": "Tree (auto), On build plate only",
+      "grams": 32.25,
+      "minutes": 528,
+      "time": "~8 h 48 min",
+      "oriented_parts": 1,
+      "source_stls": [
+        "city_deck_main.stl"
+      ]
+    },
+    {
+      "number": 5,
+      "slug": "plate_05_city_deck_apron",
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "layer_height": "0.10 mm Standard",
+      "brim": "no brim",
+      "supports": "NONE",
+      "grams": 6.84,
+      "minutes": 99,
+      "time": "~1 h 39 min",
+      "oriented_parts": 2,
+      "source_stls": [
+        "city_deck_apron.stl"
+      ]
+    },
+    {
+      "number": 6,
+      "slug": "plate_06_fit_coupon",
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "layer_height": "0.08 mm High Quality",
+      "brim": "3 mm brim",
+      "supports": "NONE",
+      "grams": 10.84,
+      "minutes": 225,
+      "time": "~3 h 45 min",
+      "oriented_parts": 4,
+      "source_stls": [
+        "bldg_load_pair.stl",
+        "bldg_stop8.stl",
+        "arches.stl"
+      ]
+    },
+    {
+      "number": 7,
+      "slug": "plate_07_buildings_a",
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "layer_height": "0.08 mm High Quality",
+      "brim": "3 mm brim",
+      "supports": "NONE",
+      "grams": 15.72,
+      "minutes": 399,
+      "time": "~6 h 39 min",
+      "oriented_parts": 8,
+      "source_stls": [
+        "bldg_monument.stl",
+        "bldg_stop2_w2.stl",
+        "bldg_stop3.stl",
+        "bldg_apron_p7p8.stl",
+        "bldg_tower.stl",
+        "bldg_apron_w.stl",
+        "bldg_stop1_b1.stl",
+        "bldg_stop4_w4.stl"
+      ]
+    },
+    {
+      "number": 8,
+      "slug": "plate_08_buildings_b",
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "layer_height": "0.08 mm High Quality",
+      "brim": "3 mm brim",
+      "supports": "NONE",
+      "grams": 10.7,
+      "minutes": 262,
+      "time": "~4 h 22 min",
+      "oriented_parts": 13,
+      "source_stls": [
+        "bldg_stop5_s5.stl",
+        "bldg_stop9.stl",
+        "bldg_stop10.stl",
+        "bldg_apron_f4.stl",
+        "bldg_apron_mid.stl",
+        "bldg_fillers_west.stl",
+        "bldg_court_n9e9.stl",
+        "bldg_fillers_east.stl",
+        "bldg_stop7_e7.stl"
+      ]
+    }
+  ],
+  "stls": {
+    "car.stl": {
+      "plate": 0,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 0.16,
+      "minutes": 8.13,
+      "vol_cm3": 0.1269
+    },
+    "bldg_stop6.stl": {
+      "plate": 0,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 0.61,
+      "minutes": 29.87,
+      "vol_cm3": 0.4665
+    },
+    "pulley_20t.stl": {
+      "plate": 1,
+      "nozzle": "0.4 mm",
+      "nozzle_mm": 0.4,
+      "grams": 1.2,
+      "minutes": 13.59,
+      "vol_cm3": 0.8465
+    },
+    "bogie.stl": {
+      "plate": 1,
+      "nozzle": "0.4 mm",
+      "nozzle_mm": 0.4,
+      "grams": 0.32,
+      "minutes": 3.62,
+      "vol_cm3": 0.2253
+    },
+    "corner_rollers.stl": {
+      "plate": 1,
+      "nozzle": "0.4 mm",
+      "nozzle_mm": 0.4,
+      "grams": 1.04,
+      "minutes": 11.79,
+      "vol_cm3": 0.7348
+    },
+    "led_harness.stl": {
+      "plate": 2,
+      "nozzle": "0.4 mm",
+      "nozzle_mm": 0.4,
+      "grams": 7.67,
+      "minutes": 42.0,
+      "vol_cm3": 7.4801
+    },
+    "plinth_base.stl": {
+      "plate": 3,
+      "nozzle": "0.4 mm",
+      "nozzle_mm": 0.4,
+      "grams": 97.0,
+      "minutes": 210.0,
+      "vol_cm3": 88.4512
+    },
+    "city_deck_main.stl": {
+      "plate": 4,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 32.25,
+      "minutes": 528.0,
+      "vol_cm3": 31.7877
+    },
+    "city_deck_apron.stl": {
+      "plate": 5,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 6.84,
+      "minutes": 99.0,
+      "vol_cm3": 10.8685
+    },
+    "bldg_load_pair.stl": {
+      "plate": 6,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 9.3,
+      "minutes": 193.05,
+      "vol_cm3": 10.8599
+    },
+    "bldg_stop8.stl": {
+      "plate": 6,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 0.92,
+      "minutes": 19.06,
+      "vol_cm3": 1.0723
+    },
+    "arches.stl": {
+      "plate": 6,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 0.62,
+      "minutes": 12.89,
+      "vol_cm3": 0.7252
+    },
+    "bldg_monument.stl": {
+      "plate": 7,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 2.86,
+      "minutes": 72.66,
+      "vol_cm3": 2.7662
+    },
+    "bldg_stop2_w2.stl": {
+      "plate": 7,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 3.37,
+      "minutes": 85.47,
+      "vol_cm3": 3.2538
+    },
+    "bldg_stop3.stl": {
+      "plate": 7,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 2.31,
+      "minutes": 58.69,
+      "vol_cm3": 2.2342
+    },
+    "bldg_apron_p7p8.stl": {
+      "plate": 7,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 1.63,
+      "minutes": 41.47,
+      "vol_cm3": 1.5787
+    },
+    "bldg_tower.stl": {
+      "plate": 7,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 0.9,
+      "minutes": 22.84,
+      "vol_cm3": 0.8697
+    },
+    "bldg_apron_w.stl": {
+      "plate": 7,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 2.09,
+      "minutes": 52.99,
+      "vol_cm3": 2.0173
+    },
+    "bldg_stop1_b1.stl": {
+      "plate": 7,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 1.08,
+      "minutes": 27.52,
+      "vol_cm3": 1.0477
+    },
+    "bldg_stop4_w4.stl": {
+      "plate": 7,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 1.48,
+      "minutes": 37.36,
+      "vol_cm3": 1.4228
+    },
+    "bldg_stop5_s5.stl": {
+      "plate": 8,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 2.1,
+      "minutes": 51.47,
+      "vol_cm3": 1.977
+    },
+    "bldg_stop9.stl": {
+      "plate": 8,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 1.12,
+      "minutes": 27.43,
+      "vol_cm3": 1.0535
+    },
+    "bldg_stop10.stl": {
+      "plate": 8,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 1.17,
+      "minutes": 28.55,
+      "vol_cm3": 1.0967
+    },
+    "bldg_apron_f4.stl": {
+      "plate": 8,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 1.33,
+      "minutes": 32.67,
+      "vol_cm3": 1.2547
+    },
+    "bldg_apron_mid.stl": {
+      "plate": 8,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 0.87,
+      "minutes": 21.26,
+      "vol_cm3": 0.8167
+    },
+    "bldg_fillers_west.stl": {
+      "plate": 8,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 1.22,
+      "minutes": 29.95,
+      "vol_cm3": 1.1502
+    },
+    "bldg_court_n9e9.stl": {
+      "plate": 8,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 0.92,
+      "minutes": 22.45,
+      "vol_cm3": 0.8621
+    },
+    "bldg_fillers_east.stl": {
+      "plate": 8,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 0.86,
+      "minutes": 21.17,
+      "vol_cm3": 0.8131
+    },
+    "bldg_stop7_e7.stl": {
+      "plate": 8,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 1.11,
+      "minutes": 27.05,
+      "vol_cm3": 1.039
+    }
+  }
+}

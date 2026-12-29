@@ -6,13 +6,20 @@ splits multi-body STLs into connected components, applies optimal support-minimi
 orientations, packs them onto 180 x 180 x 180 mm plates matching the gradual test
 workflow in `print/TESTING.md`, verifies bounds/spacing/z_min mathematically, and
 exports both `.3mf` (multi-object, individually selectable in Bambu Studio) and
-binary `.stl` plates into `projects/system-diorama/print/plates/` along with
-`projects/system-diorama/print/plates/README.md`.
+binary `.stl` plates into `projects/system-diorama/print/plates/`.
+
+`PLATE_SPECS` and `BAMBU_SLICED_STATS` are the single source of truth for nozzle,
+filament, and print-time numbers. This script writes those numbers into
+`print/print_plan.json`, `print/TESTING.md`, `print/plates/README.md`, and the
+print totals in `print/README.md` and `README.md`.
 """
 
 from __future__ import annotations
 
+import argparse
+import json
 import math
+import re
 import struct
 import zipfile
 from collections import defaultdict
@@ -134,6 +141,8 @@ class PlateSpec:
     supports: str
     notes: str
     part_filter: list[str]  # list of source STL filenames (in desired order)
+    brim: str = "no brim"
+    testing_parts: str = ""
     spacing: float = 6.0
 
 
@@ -149,6 +158,8 @@ PLATE_SPECS: list[PlateSpec] = [
         supports="NONE",
         notes="Ultra-fast detail check of the sculpted coupe (`car`) and rotated building `6`. Add a 5 mm outer brim. (Also slices on 0.4 mm @ 0.08 mm in ~27 min / 0.86 g.)",
         part_filter=["car.stl", "bldg_stop6.stl"],
+        brim="5 mm brim",
+        testing_parts="`car` + `6` (`bldg_stop6`) **ONLY**",
         spacing=8.0,
     ),
     PlateSpec(
@@ -162,6 +173,8 @@ PLATE_SPECS: list[PlateSpec] = [
         supports="NONE",
         notes="Keep 0.4 mm nozzle for stronger gear teeth & rollers. Add 3 mm outer brim. Reuse `car` from Plate 0.",
         part_filter=["pulley_20t.stl", "bogie.stl", "corner_rollers.stl"],
+        brim="3 mm brim",
+        testing_parts="Pulley, bogie, 8× rollers",
         spacing=8.0,
     ),
     PlateSpec(
@@ -175,6 +188,8 @@ PLATE_SPECS: list[PlateSpec] = [
         supports="NONE",
         notes="100% hidden inside plinth — print on 0.4 mm nozzle with 5 mm outer brim. All 4 pieces (including flush-column riser) lie 100% flat with zero floating legs.",
         part_filter=["led_harness.stl"],
+        brim="5 mm brim",
+        testing_parts="LED harness ×5 (wire frame + baffles + 3 apron cradles)",
         spacing=6.0,
     ),
     PlateSpec(
@@ -188,6 +203,8 @@ PLATE_SPECS: list[PlateSpec] = [
         supports="NONE",
         notes="Last 0.4 mm plate! 30° display bezel, 45° pin corbels, Hall gusset, and USB bay roof are self-supporting.",
         part_filter=["plinth_base.stl"],
+        brim="no brim",
+        testing_parts="Hollow plinth base",
         spacing=6.0,
     ),
     PlateSpec(
@@ -201,6 +218,8 @@ PLATE_SPECS: list[PlateSpec] = [
         supports="Tree (auto), On build plate only",
         notes="ONLY plate requiring supports. 0.2 mm nozzle makes benches, planters, café kiosk, bollards, 0.72 mm plaza circuit traces, stairs, and SYS-TOWN lettering crisp.",
         part_filter=["city_deck_main.stl"],
+        brim="no brim",
+        testing_parts="Main city deck (plazas, benches, stairs, `SYS-TOWN`)",
         spacing=6.0,
     ),
     PlateSpec(
@@ -214,6 +233,8 @@ PLATE_SPECS: list[PlateSpec] = [
         supports="NONE",
         notes="0.2 mm nozzle matches city_deck_main's crispness on the lower apron ramp, curbs, and A1–A5 sockets. Zero supports.",
         part_filter=["city_deck_apron.stl"],
+        brim="no brim",
+        testing_parts="Front apron deck ×2 (left & right ramp)",
         spacing=6.0,
     ),
     PlateSpec(
@@ -227,6 +248,8 @@ PLATE_SPECS: list[PlateSpec] = [
         supports="NONE",
         notes="0.2 mm nozzle makes LW/LE louvers, stop8 windows, and balustraded arches ultra-crisp. Add 3 mm outer brim.",
         part_filter=["bldg_load_pair.stl", "bldg_stop8.stl", "arches.stl"],
+        brim="3 mm brim",
+        testing_parts="`LW+LE`, `stop8`, 2× arches",
         spacing=8.0,
     ),
     PlateSpec(
@@ -249,6 +272,8 @@ PLATE_SPECS: list[PlateSpec] = [
             "bldg_stop1_b1.stl",
             "bldg_stop4_w4.stl",
         ],
+        brim="3 mm brim",
+        testing_parts="Tall & hero buildings (8 pcs: `M`, `T`, `1`–`4`, `A1`, `A3`)",
         spacing=6.0,
     ),
     PlateSpec(
@@ -272,6 +297,8 @@ PLATE_SPECS: list[PlateSpec] = [
             "bldg_fillers_east.stl",
             "bldg_stop7_e7.stl",
         ],
+        brim="3 mm brim",
+        testing_parts="Low buildings & scenery (13 pcs: `5`/`7`/`9`/`10`, `C`, `A2`/`A4`/`A5`, `W1`–`W2`, `E1`–`E3`)",
         spacing=6.0,
     ),
 ]
@@ -658,7 +685,7 @@ def export_3mf(path: Path, title: str, parts: list[OrientedPart]) -> None:
 BAMBU_SLICED_STATS: dict[int, tuple[float, int]] = {
     0: (0.77, 38),     # 0.2 mm nozzle, 0.08 mm HQ, 5 mm brim (150 layers)
     1: (2.56, 29),     # 0.4 mm nozzle, 0.12 mm HQ, 3 mm brim (93 layers)
-    2: (7.67, 42),     # 0.4 mm nozzle, 0.16 mm HQ, no brim (87 layers)
+    2: (7.67, 42),     # 0.4 mm nozzle, 0.16 mm HQ, 5 mm brim (87 layers)
     3: (97.00, 210),   # 0.4 mm nozzle, 0.20 mm Std, no brim (196 layers)
     4: (32.25, 528),   # 0.2 mm nozzle, 0.10 mm Std, Tree auto build plate only (139 layers)
     5: (6.84, 99),     # 0.2 mm nozzle, 0.10 mm Std, no brim (259 layers)
@@ -666,6 +693,39 @@ BAMBU_SLICED_STATS: dict[int, tuple[float, int]] = {
     7: (15.72, 399),   # 0.2 mm nozzle, 0.08 mm HQ, 3 mm brim (437 layers)
     8: (10.70, 262),   # 0.2 mm nozzle, 0.08 mm HQ, 3 mm brim (237 layers)
 }
+PLATE_0_BASELINE_04: tuple[float, int] = (0.86, 27)  # 0.4 mm nozzle, 0.08 mm HQ, 5 mm brim
+STRUCTURAL_PLATES = (1, 2, 3)
+VISIBLE_PLATES = (0, 4, 5, 6, 7, 8)
+TESTING_TEMPLATE = Path(__file__).resolve().parent / "templates" / "TESTING.md"
+PRINT_PLAN_PATH = PRINT_DIR / "print_plan.json"
+TESTING_PATH = PRINT_DIR / "TESTING.md"
+PRINT_README_PATH = PRINT_DIR / "README.md"
+PROJECT_README_PATH = ROOT / "README.md"
+
+
+def round_half_up(value: float, digits: int) -> float:
+    """Round half away from zero so 184.35 g displays as 184.4 g."""
+    factor = 10 ** digits
+    return math.floor(value * factor + 0.5) / factor
+
+
+def format_grams(grams: float, digits: int = 2) -> str:
+    return f"{grams:.{digits}f}"
+
+
+def format_grams_1(grams: float) -> str:
+    return f"{round_half_up(grams, 1):.1f}"
+
+
+def format_print_time(mins_int: int) -> str:
+    if mins_int < 60:
+        return f"~{mins_int} min"
+    h, m = divmod(mins_int, 60)
+    return f"~{h} h {m:02d} min"
+
+
+def format_print_time_plain(mins_int: int) -> str:
+    return format_print_time(mins_int).lstrip("~")
 
 
 def estimate_filament_and_time(spec: PlateSpec, parts: list[OrientedPart]) -> tuple[float, str, int]:
@@ -676,24 +736,245 @@ def estimate_filament_and_time(spec: PlateSpec, parts: list[OrientedPart]) -> tu
         total_vol = sum(p.vol_cm3 for p in parts)
         grams = round(total_vol * 1.12 + 1.0, 2)
         mins_int = int(round(10 + total_vol * 4.5))
+    return grams, format_print_time(mins_int), mins_int
 
-    if mins_int < 60:
-        time_str = f"~{mins_int} min"
+
+def testing_profile(spec: PlateSpec) -> str:
+    layer = spec.layer_height.replace(" High Quality", " HQ").replace(" Standard", " Std")
+    if spec.brim == "no brim":
+        brim = "no brim"
     else:
-        h, m = divmod(mins_int, 60)
-        time_str = f"~{h} h {m:02d} min"
-    return grams, time_str, mins_int
+        brim_txt = spec.brim.replace(" brim", "")
+        brim = f"**`{brim_txt}` brim**" if spec.number == 2 else f"`{brim_txt}` brim"
+    return f"`{layer}`, {brim}"
 
 
-def write_plates_readme(plate_results: list[dict], all_parts: list[tuple[int, OrientedPart]]) -> None:
+def testing_supports(spec: PlateSpec) -> str:
+    if spec.supports.upper() == "NONE":
+        return "None"
+    return spec.supports
+
+
+def build_print_plan(
+    plate_results: list[dict],
+    all_parts: list[tuple[int, OrientedPart]],
+    source_stl_count: int,
+) -> dict:
+    """Build the shared print-plan payload used by docs and the live viewer."""
+    plates = []
+    stls: dict[str, dict] = {}
+    for r in plate_results:
+        spec: PlateSpec = r["spec"]
+        parts: list[OrientedPart] = r["parts"]
+        plates.append(
+            {
+                "number": spec.number,
+                "slug": spec.slug,
+                "nozzle": spec.nozzle,
+                "nozzle_mm": float(spec.nozzle.split()[0]),
+                "layer_height": spec.layer_height,
+                "brim": spec.brim,
+                "supports": spec.supports,
+                "grams": r["grams"],
+                "minutes": r["mins"],
+                "time": r["time"],
+                "oriented_parts": len(parts),
+                "source_stls": list(spec.part_filter),
+            }
+        )
+        vol_by_stl: dict[str, float] = defaultdict(float)
+        for p in parts:
+            vol_by_stl[p.source_stl] += p.vol_cm3
+        total_vol = sum(vol_by_stl.values()) or 1.0
+        allocated_grams = 0.0
+        allocated_mins = 0.0
+        stl_names = list(spec.part_filter)
+        for i, stl_name in enumerate(stl_names):
+            share = vol_by_stl[stl_name] / total_vol
+            if i == len(stl_names) - 1:
+                grams = round(r["grams"] - allocated_grams, 2)
+                minutes = round(r["mins"] - allocated_mins, 2)
+            else:
+                grams = round(r["grams"] * share, 2)
+                minutes = round(r["mins"] * share, 2)
+                allocated_grams += grams
+                allocated_mins += minutes
+            stls[stl_name] = {
+                "plate": spec.number,
+                "nozzle": spec.nozzle,
+                "nozzle_mm": float(spec.nozzle.split()[0]),
+                "grams": grams,
+                "minutes": minutes,
+                "vol_cm3": round(vol_by_stl[stl_name], 4),
+            }
+
+    def group(plate_numbers: tuple[int, ...], nozzle_mm: float) -> dict:
+        selected = [p for p in plates if p["number"] in plate_numbers]
+        return {
+            "nozzle_mm": nozzle_mm,
+            "plates": list(plate_numbers),
+            "grams": round(sum(p["grams"] for p in selected), 2),
+            "minutes": sum(p["minutes"] for p in selected),
+            "oriented_parts": sum(p["oriented_parts"] for p in selected),
+        }
+
+    structural = group(STRUCTURAL_PLATES, 0.4)
+    visible = group(VISIBLE_PLATES, 0.2)
+    total_grams = round(sum(p["grams"] for p in plates), 2)
+    total_minutes = sum(p["minutes"] for p in plates)
+    baseline_grams, baseline_mins = PLATE_0_BASELINE_04
+    return {
+        "generated_by": "cad/printable/prepare_plates.py",
+        "printer": {
+            "name": "Bambu Lab A1 mini",
+            "build_volume_mm": [180, 180, 180],
+            "nozzles_mm": [0.4, 0.2],
+        },
+        "source_stl_count": source_stl_count,
+        "oriented_part_count": len(all_parts),
+        "plate_count": len(plates),
+        "total_grams": total_grams,
+        "total_minutes": total_minutes,
+        "groups": {"structural": structural, "visible": visible},
+        "plate_0_baseline_04": {"grams": baseline_grams, "minutes": baseline_mins},
+        "plates": plates,
+        "stls": stls,
+    }
+
+
+def render_summary_table(plan: dict) -> str:
+    rows = [
+        "| Stage | Plate | Parts | Nozzle | Profile & Brim | Est. Filament | Est. Print Time | Supports |",
+        "| :---: | --- | --- | :---: | --- | :---: | :---: | --- |",
+    ]
+    specs = {spec.number: spec for spec in PLATE_SPECS}
+    for plate in plan["plates"]:
+        spec = specs[plate["number"]]
+        nozzle = f"**`{spec.nozzle}`**\\*" if spec.number == 0 else f"**`{spec.nozzle}`**"
+        rows.append(
+            f"| **{spec.number}** | [`{spec.slug}.3mf`](plates/{spec.slug}.3mf) | {spec.testing_parts} "
+            f"| {nozzle} | {testing_profile(spec)} | **{format_grams(plate['grams'])} g** | "
+            f"**{plate['time']}** | {testing_supports(spec)} |"
+        )
+    structural = plan["groups"]["structural"]
+    visible = plan["groups"]["visible"]
+    rows.extend(
+        [
+            f"| **Subtotal** | **Stages 1–3 ({structural['oriented_parts']} parts)** | Drivetrain, harness & plinth | "
+            f"**`0.4 mm`** | 15% gyroid (`40%` Plate 1) | **{format_grams(structural['grams'])} g** | "
+            f"**{format_print_time(structural['minutes'])}** | None |",
+            f"| **Subtotal** | **Stages 0 & 4–8 ({visible['oriented_parts']} parts)** | Decks, buildings, arches & car | "
+            f"**`0.2 mm`** | `0.08–0.10 mm`, 15% gyroid | **{format_grams(visible['grams'])} g** | "
+            f"**{format_print_time(visible['minutes'])}** | Plate 4 only |",
+            f"| **Total** | **{plan['plate_count']} plates ({plan['oriented_part_count']} parts)** | Full SYS-Town diorama | "
+            f"**Hybrid** | 1 single hotend swap | **~{format_grams_1(plan['total_grams'])} g** | "
+            f"**{format_print_time(plan['total_minutes'])}** | Plate 4 only |",
+        ]
+    )
+    return "\n".join(rows)
+
+
+def template_values(plan: dict) -> dict[str, str]:
+    structural = plan["groups"]["structural"]
+    visible = plan["groups"]["visible"]
+    baseline = plan["plate_0_baseline_04"]
+    values = {
+        "plate_count": str(plan["plate_count"]),
+        "source_stl_count": str(plan["source_stl_count"]),
+        "oriented_part_count": str(plan["oriented_part_count"]),
+        "structural_grams_1": format_grams_1(structural["grams"]),
+        "structural_time": format_print_time(structural["minutes"]),
+        "visible_grams_1": format_grams_1(visible["grams"]),
+        "visible_time": format_print_time(visible["minutes"]),
+        "total_grams_1": format_grams_1(plan["total_grams"]),
+        "total_time": format_print_time(plan["total_minutes"]),
+        "summary_table": render_summary_table(plan),
+        "plate_0_baseline_grams": format_grams(baseline["grams"]),
+        "plate_0_baseline_time": format_print_time(baseline["minutes"]),
+        "plate_0_baseline_time_plain": format_print_time_plain(baseline["minutes"]),
+    }
+    specs = {spec.number: spec for spec in PLATE_SPECS}
+    for plate in plan["plates"]:
+        spec = specs[plate["number"]]
+        values[f"stage_{plate['number']}_stats"] = (
+            f"`{spec.nozzle}` nozzle, ~{format_grams(plate['grams'])} g PLA, {plate['time']}"
+        )
+    return values
+
+
+def render_template(path: Path, values: dict[str, str]) -> str:
+    text = path.read_text(encoding="utf-8")
+    missing = sorted({m.group(1) for m in re.finditer(r"\{\{([a-z0-9_]+)\}\}", text)} - set(values))
+    if missing:
+        raise RuntimeError(f"{path.name} is missing template values: {missing}")
+    for key, value in values.items():
+        text = text.replace(f"{{{{{key}}}}}", value)
+    leftover = re.findall(r"\{\{[^}]+\}\}", text)
+    if leftover:
+        raise RuntimeError(f"{path.name} still has unreplaced placeholders: {leftover}")
+    return text
+
+
+def write_print_plan_json(plan: dict) -> None:
+    PRINT_PLAN_PATH.write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
+
+
+def write_testing_md(plan: dict) -> None:
+    TESTING_PATH.write_text(render_template(TESTING_TEMPLATE, template_values(plan)), encoding="utf-8")
+
+
+def replace_marked_block(path: Path, marker: str, body: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    pattern = re.compile(
+        rf"(<!-- {re.escape(marker)}:start -->\n).*?(<!-- {re.escape(marker)}:end -->)",
+        re.DOTALL,
+    )
+    if not pattern.search(text):
+        raise RuntimeError(f"{path} is missing <!-- {marker}:start/end --> markers")
+    path.write_text(pattern.sub(rf"\1{body}\n\2", text), encoding="utf-8")
+
+
+def sync_readme_totals(plan: dict) -> None:
+    structural = plan["groups"]["structural"]
+    visible = plan["groups"]["visible"]
+    print_body = "\n".join(
+        [
+            f"- **`0.4 mm` nozzle** → internal & structural plates (**Stages 1–3**: drivetrain, `led_harness`, `plinth_base` — **~{format_grams_1(structural['grams'])} g / {format_print_time(structural['minutes'])}**).",
+            f"- **`0.2 mm` nozzle** → all visible top surfaces (**Stages 0 & 4–8**: `city_deck_main`, `city_deck_apron`, all 20 buildings, arches, and `12 mm` car — **~{format_grams_1(visible['grams'])} g / {format_print_time(visible['minutes'])}**).",
+            "",
+            f"> **Ready to print?** Open the pre-oriented, zero-knife-edge **{plan['plate_count']} `.3mf` build plates** in **[`plates/README.md`](plates/README.md)** and follow the gradual bench-test guide in **[`TESTING.md`](TESTING.md)** (total **~{format_grams_1(plan['total_grams'])} g PLA**, **{format_print_time(plan['total_minutes'])}** with 1 quick-swap nozzle change)!",
+        ]
+    )
+    project_body = (
+        "  on a **Bambu Lab A1 mini** (`180 × 180 × 180 mm`) in single-color PLA using a\n"
+        "  **hybrid `0.4 mm` + `0.2 mm` quick-swap nozzle workflow** (`0.4 mm` for the\n"
+        "  plinth, LED harness & drivetrain; `0.2 mm` for both city decks, all 20\n"
+        f"  buildings, arches & vintage car; ~{format_grams_1(plan['total_grams'])} g PLA / {format_print_time(plan['total_minutes'])} total), then\n"
+        "  hand-painted with acrylics. See [docs/theme.md](docs/theme.md)."
+    )
+    replace_marked_block(PRINT_README_PATH, "print-plan-totals", print_body)
+    replace_marked_block(PROJECT_README_PATH, "print-plan-totals", project_body)
+
+
+def write_print_docs(plan: dict, plate_results: list[dict], all_parts: list[tuple[int, OrientedPart]]) -> None:
+    write_print_plan_json(plan)
+    write_testing_md(plan)
+    write_plates_readme(plate_results, all_parts, plan)
+    sync_readme_totals(plan)
+
+
+def write_plates_readme(
+    plate_results: list[dict],
+    all_parts: list[tuple[int, OrientedPart]],
+    plan: dict,
+) -> None:
     """Write projects/system-diorama/print/plates/README.md with full plate & overhang tables."""
-    total_grams = sum(r["grams"] for r in plate_results)
-    total_mins = sum(r["mins"] for r in plate_results)
-    th, tm = divmod(total_mins, 60)
+    structural = plan["groups"]["structural"]
+    visible = plan["groups"]["visible"]
     lines: list[str] = [
         "# Ready-to-Slice Build Plates — SYS-Town (Bambu Lab A1 mini)",
         "",
-        "Generated parametrically from the 29 assembled-coordinate STLs in [`print/`](../) by "
+        f"Generated parametrically from the {plan['source_stl_count']} assembled-coordinate STLs in [`print/`](../) by "
         "[`cad/printable/prepare_plates.py`](../../cad/printable/prepare_plates.py).",
         "",
         "- **Printer:** Bambu Lab A1 mini (`180 × 180 × 180 mm` build volume, **hybrid `0.4 mm` + `0.2 mm` quick-swap nozzles**, Generic PLA, Textured PEI Plate)",
@@ -701,8 +982,9 @@ def write_plates_readme(plate_results: list[dict], all_parts: list[tuple[int, Or
         "individually selectable object pre-positioned on the `180 × 180 mm` bed) and **`.stl`** (merged plate mesh).",
         "- **Verified invariants:** Every single part has `z_min == 0.000 mm`, `>= 6.0 mm` bed margin on all 4 sides, "
         "and `>= 5.0 mm` XY spacing between neighboring parts.",
-        f"- **Bambu Studio verified totals:** **~{total_grams:.1f} g PLA** and **~{th} h {tm:02d} min** across **{len(plate_results)} plates** (**{len(all_parts)}** oriented parts): "
-        "`0.4 mm` internal/structural plates (1, 2, 3) = **~107.2 g / ~4 h 41 min**; `0.2 mm` visible deck & miniature plates (0, 4, 5, 6, 7, 8) = **~77.1 g / ~25 h 51 min**.",
+        f"- **Bambu Studio verified totals:** **~{format_grams_1(plan['total_grams'])} g PLA** and **{format_print_time(plan['total_minutes'])}** across **{plan['plate_count']} plates** (**{plan['oriented_part_count']}** oriented parts): "
+        f"`0.4 mm` internal/structural plates (1, 2, 3) = **~{format_grams_1(structural['grams'])} g / {format_print_time(structural['minutes'])}**; "
+        f"`0.2 mm` visible deck & miniature plates (0, 4, 5, 6, 7, 8) = **~{format_grams_1(visible['grams'])} g / {format_print_time(visible['minutes'])}**.",
         "",
         "Rebuild all plates at any time with:",
         "",
@@ -714,8 +996,10 @@ def write_plates_readme(plate_results: list[dict], all_parts: list[tuple[int, Or
         "",
         "## Build Plate Summary (Hybrid 0.4 mm + 0.2 mm Nozzle Plan)",
         "",
-        "Aligned 1-to-1 with [`print/TESTING.md`](../TESTING.md) so you print all internal/structural plates on your **`0.4 mm` nozzle** (Stages 1–3, ~4 h 41 min total) "
-        "and swap once to the **`0.2 mm` nozzle** for every visible top surface — both city decks, all 20 buildings, arches, and the vintage car (Stages 0 & 4–8, ~25 h 51 min total).",
+        "Aligned 1-to-1 with [`print/TESTING.md`](../TESTING.md) so you print all internal/structural plates on your **`0.4 mm` nozzle** "
+        f"(Stages 1–3, {format_print_time(structural['minutes'])} total) "
+        "and swap once to the **`0.2 mm` nozzle** for every visible top surface — both city decks, all 20 buildings, arches, and the vintage car "
+        f"(Stages 0 & 4–8, {format_print_time(visible['minutes'])} total).",
         "",
         "| Plate | File (`.3mf` / `.stl`) | Included Parts | Nozzle | Footprint (`X × Y × Z mm`) | Est. Filament | Est. Print Time | Layer Height | Bambu Studio Supports |",
         "| :---: | --- | --- | :---: | :---: | :---: | :---: | :---: | --- |",
@@ -787,6 +1071,14 @@ def write_plates_readme(plate_results: list[dict], all_parts: list[tuple[int, Or
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--docs-only",
+        action="store_true",
+        help="Rebuild print_plan.json, TESTING.md, and plate/print README totals without rewriting .3mf/.stl plates.",
+    )
+    args = parser.parse_args()
+
     PLATES_DIR.mkdir(parents=True, exist_ok=True)
     by_stl = load_and_orient_all_parts()
 
@@ -817,12 +1109,12 @@ def main() -> int:
         verify = verify_plate(spec, parts)
         grams, time_str, mins_int = estimate_filament_and_time(spec, parts)
 
-        # Export .3mf (multi-object) and .stl (merged plate)
-        out_3mf = PLATES_DIR / f"{spec.slug}.3mf"
-        out_stl = PLATES_DIR / f"{spec.slug}.stl"
-        export_3mf(out_3mf, spec.title, parts)
-        merged_tris = np.concatenate([p.tris_bed for p in parts], axis=0)
-        save_binary_stl(out_stl, merged_tris, f"SYS-Town {spec.slug} A1-mini plate")
+        if not args.docs_only:
+            out_3mf = PLATES_DIR / f"{spec.slug}.3mf"
+            out_stl = PLATES_DIR / f"{spec.slug}.stl"
+            export_3mf(out_3mf, spec.title, parts)
+            merged_tris = np.concatenate([p.tris_bed for p in parts], axis=0)
+            save_binary_stl(out_stl, merged_tris, f"SYS-Town {spec.slug} A1-mini plate")
 
         plate_results.append(
             {
@@ -845,9 +1137,19 @@ def main() -> int:
             f"z_min_err={verify['max_zmin_err']:.6f} | ~{grams:4.1f}g | {time_str:10s} | {spec.supports}"
         )
 
-    write_plates_readme(plate_results, all_parts)
-    print(f"\nWrote {len(PLATE_SPECS)} .3mf plates, {len(PLATE_SPECS)} .stl plates, and plates/README.md.")
-    print(f"Total: {len(all_stls)} source STLs -> {len(all_parts)} oriented parts, all verified PASS.")
+    plan = build_print_plan(plate_results, all_parts, len(all_stls))
+    write_print_docs(plan, plate_results, all_parts)
+    if args.docs_only:
+        print("\nWrote print_plan.json, TESTING.md, plates/README.md, and README print totals.")
+    else:
+        print(
+            f"\nWrote {len(PLATE_SPECS)} .3mf plates, {len(PLATE_SPECS)} .stl plates, "
+            "plates/README.md, print_plan.json, and TESTING.md."
+        )
+    print(
+        f"Total: {len(all_stls)} source STLs -> {len(all_parts)} oriented parts, "
+        f"~{format_grams_1(plan['total_grams'])} g PLA, {format_print_time(plan['total_minutes'])}, all verified PASS."
+    )
     return 0
 
 

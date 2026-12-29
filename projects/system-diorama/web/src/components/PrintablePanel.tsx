@@ -32,25 +32,31 @@ interface ParsedStl {
   max: [number, number, number];
 }
 
-// Realistic PLA & print-time estimates for Bambu Lab A1 mini (0.4 mm nozzle, 3 walls, 15% gyroid):
-// Thin-walled hollow parts (~1.4-2.0 mm walls) print ~86-92% solid; A1 mini averages ~2.4-3.8 cm^3/hr at 0.12 mm
-// and ~5.5-7.5 cm^3/hr at 0.16 mm including retractions, travel, bed leveling (~6 min/plate), and detail moves.
-const PLA_DENSITY_G_CM3 = 1.24;
-function estimateFilamentGrams(name: string, volCm3: number): number {
-  const n = name.toLowerCase();
-  const fillFactor = n.includes("pulley") ? 1.0 : n.includes("deck") ? 0.90 : 0.86;
-  const supportAndBrim = n.includes("car") || n.includes("bogie") ? 1.12 : 1.05;
-  return volCm3 * PLA_DENSITY_G_CM3 * fillFactor * supportAndBrim;
+interface PrintPlanStl {
+  plate: number;
+  nozzle: string;
+  nozzle_mm: number;
+  grams: number;
+  minutes: number;
+  vol_cm3: number;
 }
 
-function estimatePrintMinutes(name: string, volCm3: number, heightMm: number): number {
-  const n = name.toLowerCase();
-  const is016 = n.includes("plinth") || n.includes("deck_main") || n.includes("deck_apron");
-  // Effective throughput on A1 mini for detailed miniature walls: ~0.42 g/min at 0.16 mm, ~0.24 g/min at 0.12 mm
-  const grams = estimateFilamentGrams(name, volCm3);
-  const gPerMin = is016 ? 0.42 : 0.24;
-  const layerOverhead = heightMm * (is016 ? 0.12 : 0.22);
-  return Math.max(3, grams / gPerMin + layerOverhead);
+interface PrintPlan {
+  printer: { name: string; build_volume_mm: number[]; nozzles_mm: number[] };
+  source_stl_count: number;
+  total_grams: number;
+  total_minutes: number;
+  stls: Record<string, PrintPlanStl>;
+}
+
+function applyPrintPlan(part: ParsedStl, plan: PrintPlan | null): ParsedStl {
+  const stats = plan?.stls[part.name];
+  if (!stats) return { ...part, grams: 0, minutes: 0 };
+  return { ...part, grams: stats.grams, minutes: stats.minutes };
+}
+
+function formatPlanGrams(grams: number): string {
+  return (Math.floor(grams * 10 + 0.5) / 10).toFixed(1);
 }
 
 function formatDuration(totalMin: number): string {
@@ -170,14 +176,13 @@ function parseStl(
       minZ = Math.min(minZ, az, bz, cz); maxZ = Math.max(maxZ, az, bz, cz);
     }
     const volCm3 = Math.abs(vol6) / 6000;
-    const heightMm = triCount ? Math.max(0, maxZ - minZ) : 0;
     return {
       name,
       verts: out,
       triCount,
       volCm3,
-      grams: estimateFilamentGrams(name, volCm3),
-      minutes: estimatePrintMinutes(name, volCm3, heightMm),
+      grams: 0,
+      minutes: 0,
       min: [minX, minY, minZ],
       max: [maxX, maxY, maxZ],
     };
@@ -224,14 +229,13 @@ function parseStl(
     minZ = Math.min(minZ, az, bz, cz); maxZ = Math.max(maxZ, az, bz, cz);
   }
   const volCm3 = Math.abs(vol6) / 6000;
-  const heightMm = triCount ? Math.max(0, maxZ - minZ) : 0;
   return {
     name,
     verts: out,
     triCount,
     volCm3,
-    grams: estimateFilamentGrams(name, volCm3),
-    minutes: estimatePrintMinutes(name, volCm3, heightMm),
+    grams: 0,
+    minutes: 0,
     min: triCount ? [minX, minY, minZ] : [0, 0, 0],
     max: triCount ? [maxX, maxY, maxZ] : [0, 0, 0],
   };
@@ -348,6 +352,7 @@ export function PrintablePanel() {
   const [live, setLive] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<string>("");
   const [parsed, setParsed] = useState<ParsedStl[]>([]);
+  const [printPlan, setPrintPlan] = useState<PrintPlan | null>(null);
   const revRef = useRef<string>("");
   const rawCacheRef = useRef<Map<string, { mtimeMs: number; buf: ArrayBuffer }>>(new Map());
   const hoveredPartRef = useRef<string | null>(null);
@@ -362,10 +367,26 @@ export function PrintablePanel() {
     try {
       const res = await fetch("/api/printable", { cache: "no-store" });
       if (!res.ok) return;
-      const data = (await res.json()) as { files: PrintableFile[]; rev: string; hasColors?: boolean };
+      const data = (await res.json()) as {
+        files: PrintableFile[];
+        rev: string;
+        hasColors?: boolean;
+        hasPrintPlan?: boolean;
+      };
       if (!force && data.rev === revRef.current) return;
       revRef.current = data.rev;
       setFiles(data.files);
+
+      let plan: PrintPlan | null = null;
+      if (data.hasPrintPlan) {
+        try {
+          const pres = await fetch(`/api/printable?file=print_plan.json&t=${Date.now()}`, { cache: "no-store" });
+          if (pres.ok) plan = (await pres.json()) as PrintPlan;
+        } catch {
+          plan = null;
+        }
+      }
+      setPrintPlan(plan);
 
       let colorRules: ColorRule[] = [];
       if (painted && data.hasColors) {
@@ -404,7 +425,7 @@ export function PrintablePanel() {
                 ? 28
                 : 56;
         const fileRules = colorRules.filter((r) => !r.file || r.file === f.name);
-        results.push(parseStl(buf, f.name, colorForPart(f.name, i), zOff, fileRules));
+        results.push(applyPrintPlan(parseStl(buf, f.name, colorForPart(f.name, i), zOff, fileRules), plan));
       }
       setParsed(results);
       setLastUpdated(new Date().toLocaleTimeString());
@@ -499,9 +520,16 @@ export function PrintablePanel() {
     },
   });
   const totalTris = useMemo(() => visibleParts.reduce((s, p) => s + p.triCount, 0), [visibleParts]);
-  const totalGrams = useMemo(() => visibleParts.reduce((s, p) => s + p.grams, 0), [visibleParts]);
+  const allPartsVisible = visibleParts.length === files.length && files.length > 0;
+  const totalGrams = useMemo(() => {
+    if (printPlan && allPartsVisible) return printPlan.total_grams;
+    return visibleParts.reduce((s, p) => s + p.grams, 0);
+  }, [allPartsVisible, printPlan, visibleParts]);
   const totalVolCm3 = useMemo(() => visibleParts.reduce((s, p) => s + p.volCm3, 0), [visibleParts]);
-  const totalMinutes = useMemo(() => visibleParts.reduce((s, p) => s + p.minutes, 0), [visibleParts]);
+  const totalMinutes = useMemo(() => {
+    if (printPlan && allPartsVisible) return printPlan.total_minutes;
+    return visibleParts.reduce((s, p) => s + p.minutes, 0);
+  }, [allPartsVisible, printPlan, visibleParts]);
 
   const bounds = useMemo(() => {
     if (visibleParts.length === 0) return { min: [0, 0, 0] as [number, number, number], max: [150, 80, 80] as [number, number, number] };
@@ -769,19 +797,19 @@ export function PrintablePanel() {
           Printable STL Parts ({files.length})
         </h2>
         <p className="mb-2.5 text-[11px] text-slate-500">
-          Bambu Lab A1 mini · 180 × 180 × 180 mm · 0.4 mm nozzle
+          Bambu Lab A1 mini · 180 × 180 × 180 mm · hybrid 0.4 mm + 0.2 mm nozzles
         </p>
 
         <div className="mb-3 rounded-lg border border-amber-400/25 bg-slate-950/80 p-2.5">
           <div className="flex items-baseline justify-between">
             <span className="text-[11px] font-medium text-slate-400">Est. PLA / Time</span>
             <span className="font-mono text-sm font-bold text-amber-300">
-              {totalGrams.toFixed(1)} g · ~{formatDuration(totalMinutes)}
+              {printPlan ? `${formatPlanGrams(totalGrams)} g · ~${formatDuration(totalMinutes)}` : "loading plan…"}
             </span>
           </div>
           <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-slate-500">
             <span>{totalVolCm3.toFixed(1)} cm³ mesh</span>
-            <span>{(totalGrams / 10).toFixed(1)}% of 1 kg spool</span>
+            <span>{printPlan ? `${(Number(formatPlanGrams(totalGrams)) / 10).toFixed(1)}% of 1 kg spool` : "—"}</span>
           </div>
         </div>
 
@@ -822,7 +850,7 @@ export function PrintablePanel() {
                       <span className="truncate font-mono text-[11px] font-medium">{f.name}</span>
                     </div>
                     <div className="mt-0.5 pl-4 text-[10px] text-slate-500">
-                      {p ? `${p.grams.toFixed(1)} g · ~${formatDuration(p.minutes)}` : "loading…"} · {(f.size / 1024).toFixed(0)} KB
+                      {p && printPlan ? `${p.grams.toFixed(1)} g · ~${formatDuration(p.minutes)}` : "loading…"} · {(f.size / 1024).toFixed(0)} KB
                     </div>
                   </div>
                   {isHidden ? <EyeOff className="h-3.5 w-3.5 shrink-0" /> : <Eye className="h-3.5 w-3.5 shrink-0 text-amber-400" />}

@@ -9,11 +9,13 @@ OLED, and a classical four-column court monument.
 ## Intent
 
 - Use an ornate modern city language with a darker hand-paint palette, printed
+<!-- print-plan-totals:start -->
   on a **Bambu Lab A1 mini** (`180 × 180 × 180 mm`) in single-color PLA using a
   **hybrid `0.4 mm` + `0.2 mm` quick-swap nozzle workflow** (`0.4 mm` for the
   plinth, LED harness & drivetrain; `0.2 mm` for both city decks, all 20
   buildings, arches & vintage car; ~184.4 g PLA / ~30 h 32 min total), then
   hand-painted with acrylics. See [docs/theme.md](docs/theme.md).
+<!-- print-plan-totals:end -->
 - Keep workspace stops generic. All 20 building blocks snap into keyed,
   removable sockets on the city deck (`Option A` beveled side-dimple interlocks)
   and stay seated even if the diorama is turned upside down.
@@ -61,7 +63,9 @@ Concept views: [docs/concepts](docs/concepts/README.md).
 Display notes: [docs/display.md](docs/display.md).
 Current state and handoff: [docs/status.md](docs/status.md).
 
-Run `make dev` from this folder to open the interactive Studio (`http://127.0.0.1:3000/printable`
-for the 3D printable viewer & filament/time estimates, `/hardware` for the live
+Run `make build` from this folder, or from the repository root, to rebuild concept
+views, printable STLs, painted previews, plates, print docs, and the print checks.
+Run `make dev` to open the interactive Studio (`http://127.0.0.1:3000/printable`
+for the 3D printable viewer and filament/time estimates, `/hardware` for the live
 2D LED **Soldering View** wire map and jumper checklist). Run `make help` for the
 other targets.

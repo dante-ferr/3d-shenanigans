@@ -5,7 +5,7 @@ Generated parametrically from the 29 assembled-coordinate STLs in [`print/`](../
 - **Printer:** Bambu Lab A1 mini (`180 × 180 × 180 mm` build volume, **hybrid `0.4 mm` + `0.2 mm` quick-swap nozzles**, Generic PLA, Textured PEI Plate)
 - **Format:** Each plate is exported as both **`.3mf`** (recommended — every part is a separate, individually selectable object pre-positioned on the `180 × 180 mm` bed) and **`.stl`** (merged plate mesh).
 - **Verified invariants:** Every single part has `z_min == 0.000 mm`, `>= 6.0 mm` bed margin on all 4 sides, and `>= 5.0 mm` XY spacing between neighboring parts.
-- **Bambu Studio verified totals:** **~184.3 g PLA** and **~30 h 32 min** across **9 plates** (**46** oriented parts): `0.4 mm` internal/structural plates (1, 2, 3) = **~107.2 g / ~4 h 41 min**; `0.2 mm` visible deck & miniature plates (0, 4, 5, 6, 7, 8) = **~77.1 g / ~25 h 51 min**.
+- **Bambu Studio verified totals:** **~184.4 g PLA** and **~30 h 32 min** across **9 plates** (**46** oriented parts): `0.4 mm` internal/structural plates (1, 2, 3) = **~107.2 g / ~4 h 41 min**; `0.2 mm` visible deck & miniature plates (0, 4, 5, 6, 7, 8) = **~77.1 g / ~25 h 51 min**.
 
 Rebuild all plates at any time with:
 
