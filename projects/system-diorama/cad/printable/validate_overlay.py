@@ -17,6 +17,8 @@ import math
 import sys
 from pathlib import Path
 
+import numpy as np
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "cad"))
@@ -32,6 +34,53 @@ from cad.printable.overlay import (
     WIRE_RADIUS,
     printable_electronics_overlay,
 )
+from cad.printable.validate_printability import load_stl_tris
+
+PRINT_DIR = ROOT / "print"
+
+
+def _points_inside_stl(tris: np.ndarray, pts: np.ndarray) -> np.ndarray:
+    """Exact +X ray-casting point-in-mesh test against a closed manifold STL."""
+    v0, v1, v2 = tris[:, 0], tris[:, 1], tris[:, 2]
+    ymin = np.minimum(np.minimum(v0[:, 1], v1[:, 1]), v2[:, 1])
+    ymax = np.maximum(np.maximum(v0[:, 1], v1[:, 1]), v2[:, 1])
+    zmin = np.minimum(np.minimum(v0[:, 2], v1[:, 2]), v2[:, 2])
+    zmax = np.maximum(np.maximum(v0[:, 2], v1[:, 2]), v2[:, 2])
+    xmax = np.maximum(np.maximum(v0[:, 0], v1[:, 0]), v2[:, 0])
+
+    p = pts + np.array([1.23e-5, 2.34e-5, 3.45e-5])
+    inside = np.zeros(len(p), dtype=bool)
+    for idx in range(len(p)):
+        px, py, pz = p[idx]
+        cand = np.where((ymin <= py) & (ymax >= py) & (zmin <= pz) & (zmax >= pz) & (xmax >= px))[0]
+        if len(cand) == 0:
+            continue
+        a = v0[cand]
+        e1 = v1[cand] - a
+        e2 = v2[cand] - a
+        hy, hz = -e2[:, 2], e2[:, 1]
+        det = e1[:, 1] * hy + e1[:, 2] * hz
+        valid = np.abs(det) > 1e-12
+        if not np.any(valid):
+            continue
+        a, e1, e2, hy, hz, det = a[valid], e1[valid], e2[valid], hy[valid], hz[valid], det[valid]
+        inv_det = 1.0 / det
+        sx, sy, sz = px - a[:, 0], py - a[:, 1], pz - a[:, 2]
+        u = (sy * hy + sz * hz) * inv_det
+        m1 = (u >= 0.0) & (u <= 1.0)
+        if not np.any(m1):
+            continue
+        sx, sy, sz, e1, e2, inv_det, u = sx[m1], sy[m1], sz[m1], e1[m1], e2[m1], inv_det[m1], u[m1]
+        qx = sy * e1[:, 2] - sz * e1[:, 1]
+        qy = sz * e1[:, 0] - sx * e1[:, 2]
+        qz = sx * e1[:, 1] - sy * e1[:, 0]
+        v = qx * inv_det
+        m2 = (v >= 0.0) & (u + v <= 1.0)
+        if not np.any(m2):
+            continue
+        t = (e2[m2, 0] * qx[m2] + e2[m2, 1] * qy[m2] + e2[m2, 2] * qz[m2]) * inv_det[m2]
+        inside[idx] = (int(np.sum(t > 0.0)) % 2) == 1
+    return inside
 
 
 def _aabb_overlap(a: tuple[float, ...], b: tuple[float, ...], eps: float = 0.05) -> bool:
@@ -258,7 +307,38 @@ def main() -> int:
 
     errors.extend(wire_overlaps[:25])
 
-    print(f"Overlay validator checked {len(strips)} LED strips and {len(all_segs)} 3D wire segments:")
+    # 8. Real-STL point-in-mesh collision audit against actual printed STLs
+    stl_names = ("plinth_base.stl", "city_deck_main.stl", "city_deck_apron.stl", "led_harness.stl")
+    meshes = {name: load_stl_tris(PRINT_DIR / name) for name in stl_names if (PRINT_DIR / name).exists()}
+
+    for s in strips:
+        w_s = STRIP_L if s["along_x"] else STRIP_W
+        d_s = STRIP_W if s["along_x"] else STRIP_L
+        xs = np.linspace(s["x"] - w_s / 2.0 + 0.3, s["x"] + w_s / 2.0 - 0.3, 5)
+        ys = np.linspace(s["y"] - d_s / 2.0 + 0.3, s["y"] + d_s / 2.0 - 0.3, 5)
+        pts = np.array([[x, y, s["z"] + 0.5] for x in xs for y in ys], dtype=np.float64)
+        for mname, tris in meshes.items():
+            n_in = int(np.sum(_points_inside_stl(tris, pts)))
+            if n_in > 0:
+                errors.append(f"stl_strip_clip: LED #{s['idx']} ({s['fwName']}/{s['code']}) inside {mname} ({n_in}/25 pts)")
+
+    for w in wires:
+        pts_list: list[np.ndarray] = []
+        for c_pts in w["conductors"]:
+            for pa, pb in zip(c_pts, c_pts[1:]):
+                a_arr, b_arr = np.array(pa, dtype=np.float64), np.array(pb, dtype=np.float64)
+                n_st = max(2, int(math.ceil(float(np.linalg.norm(b_arr - a_arr)) / 1.0)))
+                for k_st in range(1, n_st):
+                    pts_list.append(a_arr + (b_arr - a_arr) * (k_st / n_st))
+        if not pts_list:
+            continue
+        pts = np.array(pts_list, dtype=np.float64)
+        for mname, tris in meshes.items():
+            n_in = int(np.sum(_points_inside_stl(tris, pts)))
+            if n_in > 0:
+                errors.append(f"stl_wire_clip: W{w['from']}->{w['to']} ({w['kind']}) inside {mname} ({n_in} pts)")
+
+    print(f"Overlay validator checked {len(strips)} LED strips and {len(all_segs)} 3D wire segments against {len(meshes)} real STLs:")
     if errors:
         for err in errors:
             print(f"  [FAIL] {err}")

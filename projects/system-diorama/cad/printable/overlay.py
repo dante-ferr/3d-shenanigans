@@ -565,57 +565,59 @@ def _build_3d_wires(topo: dict, strips: list[dict]) -> list[dict]:
             z_hop_ap = 36.05 if going_into_apron else 36.70
 
             if going_into_apron and is_east_apron:
-                # #11 (115.31) -> South rail straight west to tx=102.8 -> hop over front rail wall -> APRON_E tunnel -> #12!
-                rail_layer, z_r = alloc_rail_layer("south", 105.6, tx)
+                # #11 (115.31) -> hop over South rail north wall directly at tx=103.2 -> y=13.2 (clear of backing wall!)
+                # -> drop to tun_z=4.6 -> south under South rail through APRON_E tunnel -> #12!
                 cl = [
-                    (105.6, float(src_pads[1][1]), z_hop_ap),
-                    (105.6, r_s, z_hop_ap),
-                    (105.6, r_s, z_r),
-                    (tx, r_s, z_r),
-                    (tx, r_s, z_hop_ap),
-                    (tx, 3.2, z_hop_ap),
-                    (tx, 3.2, tun_z),
+                    (tx, float(src_pads[1][1]), z_hop_ap),
+                    (tx, 13.2, z_hop_ap),
+                    (tx, 13.2, tun_z),
                     (tx, y_ap, tun_z),
                     (dst_ex[0], y_ap, tun_z),
                     (dst_ex[0], dst_ex[1], tun_z),
                     dst_ex,
                 ]
             elif not going_into_apron and is_east_apron:
-                # #12 (APRON_E) -> up tunnel at tx=99.2 -> hop over front rail wall -> straight to #13 (98.5)!
+                # #12 (APRON_E) -> north through APRON_E tunnel at tx=100.5, tun_z=6.2 -> under South rail to y=13.2
+                # -> rise inside cavity (clear of backing wall & South rail!) to z_hop_ap -> straight to #13!
                 cl = [
                     src_ex,
                     (src_ex[0], src_ex[1], tun_z),
                     (src_ex[0], y_ap, tun_z),
                     (tx, y_ap, tun_z),
-                    (tx, 3.2, tun_z),
-                    (tx, 3.2, z_hop_ap),
+                    (tx, 13.2, tun_z),
+                    (tx, 13.2, z_hop_ap),
                     (tx, float(dst_pads[1][1]), z_hop_ap),
                     (float(dst_pads[1][0]), float(dst_pads[1][1]), z_hop_ap),
                 ]
             elif going_into_apron and not is_east_apron:
-                # #17 West pads (5.46) -> down at tx=9.2 -> APRON_W tunnel -> #18!
+                # #17 West pads (5.46) -> hop to y=12.8 -> drop to z=10.5 (above ESP32 cradle wall z<=9.2)
+                # -> south to y=8.0 -> drop to tun_z=4.6 -> APRON_W tunnel -> rise inside x=3.75..18.25 cavity to #18 pads!
                 cl = [
                     (tx, float(src_pads[1][1]), z_hop_ap),
-                    (tx, 3.2, z_hop_ap),
-                    (tx, 3.2, tun_z),
+                    (tx, 12.8, z_hop_ap),
+                    (tx, 12.8, 10.5),
+                    (tx, 8.0, 10.5),
+                    (tx, 8.0, tun_z),
                     (tx, y_ap, tun_z),
-                    (dst_ex[0], y_ap, tun_z),
-                    (dst_ex[0], dst_ex[1], tun_z),
-                    dst_ex,
+                    (float(dst_pads[1][0]), y_ap, tun_z),
+                    (float(dst_pads[1][0]), y_ap, 11.45),
+                    (float(dst_pads[1][0]), float(dst_pads[1][1]), 11.45),
                 ]
             else:
-                # #18 (APRON_W) -> up tunnel at tx=12.8 -> north clear of #17 -> empty West rail (x=8.1) -> #19!
+                # #18 (APRON_W) -> leave pads north inside cavity (x=18.25 < 20.0 wall!) -> APRON_W tunnel at tx=12.8, tun_z=6.2
+                # -> y=8.0 -> rise to z=11.4 (above ESP32 cradle wall) -> north to y=13.6 -> empty West rail (8.1) -> #19!
                 rail_layer, z_rw = alloc_rail_layer("west", 14.5, dst_ex[1])
                 cl = [
-                    src_ex,
-                    (src_ex[0], src_ex[1], tun_z),
-                    (src_ex[0], y_ap, tun_z),
+                    (float(src_pads[1][0]), float(src_pads[1][1]), 11.45),
+                    (float(src_pads[1][0]), y_ap, 11.45),
+                    (float(src_pads[1][0]), y_ap, tun_z),
                     (tx, y_ap, tun_z),
-                    (tx, 3.2, tun_z),
-                    (tx, 3.2, z_hop_ap),
-                    (tx, 14.5, z_hop_ap),
-                    (r_w, 14.5, z_hop_ap),
-                    (r_w, 14.5, z_rw),
+                    (tx, 8.0, tun_z),
+                    (tx, 8.0, 11.4),
+                    (tx, 13.6, 11.4),
+                    (tx, 13.6, z_hop_ap),
+                    (r_w, 13.6, z_hop_ap),
+                    (r_w, 13.6, z_rw),
                     (r_w, dst_ex[1], z_rw),
                     (r_w, dst_ex[1], z_hop_ap),
                     (dst_ex[0], dst_ex[1], z_hop_ap),
@@ -694,11 +696,9 @@ def _build_3d_wires(topo: dict, strips: list[dict]) -> list[dict]:
                 rail_layer, z_r = alloc_rail_layer(main_rail, src_ex[1], dst_ex[1])
 
             if f_idx == 6 and t_idx == 7:
+                # Keep NE corner exit strictly inside East plinth cavity (x <= 146.5, clear of x=148..150 wall!)
                 cl = [
-                    src_ex,
-                    (src_ex[0], src_ex[1], RAIL_CLEAR_Z),
-                    (src_ex[0], r_n, RAIL_CLEAR_Z),
-                    (src_ex[0], r_n, z_r),
+                    (r_e, r_n, RAIL_CLEAR_Z),
                     (r_e, r_n, z_r),
                     (r_e, dst_ex[1], z_r),
                     (r_e, dst_ex[1], RAIL_CLEAR_Z),
