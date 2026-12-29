@@ -415,7 +415,7 @@ export function LedChainGraph() {
               </div>
               <div className="flex items-center gap-2">
                 <span className="inline-block h-3 w-3 rounded-full border border-teal-300 bg-teal-700" />
-                <span>Group-LED standoff mount (5×: #13, #16, #21, #22, #23)</span>
+                <span>Group-LED standoff mount (6×: #3, #8, #10, #11, #16, #18)</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="inline-block h-2.5 w-4 rounded-sm border border-teal-400 bg-teal-500/30" />

@@ -2,23 +2,23 @@ import type { OverlayGroup, OverlayLedStrip } from "./electronicsOverlay";
 import { DEFAULT_LED_PALETTE, type LedPaletteRoles } from "./ledPalettes";
 import { lookAt, mulMat4, perspective, type GLContext } from "./webgl";
 
-// Up to 21 direct LEDs + 21 window-cavity bounce VPLs = 42 shadowed omnidirectional lights
-export const MAX_SHADER_LIGHTS = 42;
+// Up to 22 direct LEDs + 22 window-cavity bounce VPLs = 44 shadowed omnidirectional lights
+export const MAX_SHADER_LIGHTS = 44;
 
 /**
  * Chain indices for workspace stops 1..10, matching firmware/diorama/diorama.ino
- * (Stop 2 shares the B1W2 tray at index 2).
+ * (Stop 2 shares the B1W2 tray at index 3).
  */
-export const STOP_LED_IDX: readonly number[] = [1, 2, 3, 5, 6, 8, 11, 12, 18, 16];
+export const STOP_LED_IDX: readonly number[] = [2, 3, 4, 6, 7, 9, 12, 13, 19, 17];
 
 /** Height from LED PCB bottom to just above the 5050 emitter dome (0.60 PCB + 1.60 pkg + 0.35 clearance). */
 const LED_EMITTER_Z_OFFSET = 2.55;
 
-// 42 lights x 6 cube faces = 252 tiles packed in a 16 x 16 atlas (144x144 px per face -> 2304x2304)
+// 44 lights x 6 cube faces = 264 tiles packed in a 17 x 16 atlas (144x144 px per face -> 2448x2304)
 const SHADOW_TILE = 144;
-const SHADOW_COLS = 16;
+const SHADOW_COLS = 17;
 const SHADOW_ROWS = 16;
-const SHADOW_ATLAS_W = SHADOW_TILE * SHADOW_COLS; // 2304
+const SHADOW_ATLAS_W = SHADOW_TILE * SHADOW_COLS; // 2448
 const SHADOW_ATLAS_H = SHADOW_TILE * SHADOW_ROWS; // 2304
 const SHADOW_NEAR = 0.4;
 const SHADOW_FAR = 125.0;
@@ -67,6 +67,7 @@ export interface LedLightUniformData {
 function cavityBounceZ(led: OverlayLedStrip, exploded: boolean): number {
   const bldgDz = ledGroupZOffset("buildings", exploded);
   if (led.bid === "MON") return 45.5 + bldgDz;
+  if (led.bid === "LW") return 56.5 + bldgDz;
   if (led.zone === "apron") return 21.5 + bldgDz;
   if (led.zone === "terrace") return 50.8 + bldgDz;
   return 44.5 + bldgDz;
@@ -83,7 +84,7 @@ export function buildLedLightUniforms(
   const roles = palette ?? DEFAULT_LED_PALETTE.roles;
   const positions = new Float32Array(MAX_SHADER_LIGHTS * 4);
   const colors = new Float32Array(MAX_SHADER_LIGHTS * 3);
-  const ledCount = Math.min(leds.length, 21);
+  const ledCount = Math.min(leds.length, 22);
 
   const activeIdx = activeStop >= 1 && activeStop <= 10 ? STOP_LED_IDX[activeStop - 1] : -1;
   const stopIdxSet = new Set(STOP_LED_IDX);
@@ -100,7 +101,7 @@ export function buildLedLightUniforms(
       rgb = roles.activeStop;
     } else if (led.bid === "MON") {
       rgb = roles.monument;
-    } else if (led.bid === "LE") {
+    } else if (led.bid === "LW" || led.bid === "LE") {
       rgb = roles.loadPair;
     } else if (led.bid === "T") {
       rgb = roles.tower;

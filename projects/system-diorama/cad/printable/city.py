@@ -124,33 +124,34 @@ ASSEMBLY_CODES: dict[str, str] = {
     "F4": "A4",
 }
 
-# Exact 21-LED WS2812B 1-pass spatial daisy-chain order matching firmware/diorama/diorama.ino LED_NAMES[21]!
+# Exact 22-LED WS2812B 1-pass spatial daisy-chain order matching firmware/diorama/diorama.ino LED_NAMES[22]!
 # Sweeps once clockwise around the perimeter (max 1 three-wire bundle per rail!) then 1 underpass into courtyard.
 # Shared-light pairs: B1W2 tray lights Stop 2 + W2; stop-4 lights Stop 4 + W4; stop-7 lights Stop 7 + E7.
 # E1 (BM) is unlit. East apron is split into APRON_E2 (P7+P8) -> APRON_E1 (P4+P5) along the E->W sweep.
 # Maps building bid -> (chain_index, fw_name)
 LED_CHAIN_BY_BID: dict[str, tuple[int, str]] = {
-    "LE": (0, "LE"),
-    "stop-1": (1, "1"),
-    "W2": (2, "B1W2"),
-    "stop-3": (3, "3"),
-    "BR": (4, "BR"),
-    "stop-4": (5, "4"),
-    "stop-5": (6, "5"),
-    "S5": (7, "S5RF"),
-    "stop-6": (8, "6"),
-    "P8": (9, "APRON_E2"),
-    "P4": (10, "APRON_E1"),
-    "stop-7": (11, "7"),
-    "stop-8": (12, "8"),
-    "W8": (13, "W8"),
-    "B": (14, "B"),
-    "P1": (15, "APRON_W"),
-    "stop-10": (16, "10"),
-    "N9": (17, "N9E9"),
-    "stop-9": (18, "9"),
-    "MON": (19, "MON"),
-    "T": (20, "T"),
+    "LW": (0, "LW"),
+    "LE": (1, "LE"),
+    "stop-1": (2, "1"),
+    "W2": (3, "B1W2"),
+    "stop-3": (4, "3"),
+    "BR": (5, "BR"),
+    "stop-4": (6, "4"),
+    "stop-5": (7, "5"),
+    "S5": (8, "S5RF"),
+    "stop-6": (9, "6"),
+    "P8": (10, "APRON_E2"),
+    "P4": (11, "APRON_E1"),
+    "stop-7": (12, "7"),
+    "stop-8": (13, "8"),
+    "W8": (14, "W8"),
+    "B": (15, "B"),
+    "P1": (16, "APRON_W"),
+    "stop-10": (17, "10"),
+    "N9": (18, "N9E9"),
+    "stop-9": (19, "9"),
+    "MON": (20, "MON"),
+    "T": (21, "T"),
 }
 
 # Shared-light internal wall passages: list of (x0, y0, z0, x1, y1, z1) boxes cut across every touching
@@ -170,11 +171,12 @@ SHARED_LIGHT_PASSAGES: dict[str, list[tuple[float, float, float, float, float, f
     "bldg_apron_p7p8": [(120.6, -15.00, 16.75, 124.6, -13.00, 21.10)],  # 2.00 x 4.35 mm (P7 <-> P8)
 }
 
-# Exact world-space 16.7 x 10.0 x 1.0 mm WS2812B strip placement for all 15 deck-mounted LEDs:
+# Exact world-space 16.7 x 10.0 x 1.0 mm WS2812B strip placement for all 16 deck-mounted LEDs:
 # bid -> (cx, cy, z_bot, along_x). Used BOTH to carve underside pockets/rails in city_deck_main.stl
 # and to verify 0.000 mm^3 collision against city_deck_main, city_deck_apron, plinth_base, and led_harness.
 DECK_STRIP_PLACEMENTS: dict[str, tuple[float, float, float, bool]] = {
-    # 4 left-terrace underside pockets (cut z=38.90..42.65 -> strip seats cleanly at z=41.50..42.50!)
+    # 5 left-terrace underside pockets (cut z=38.90..42.65 -> strip seats cleanly at z=41.50..42.50!)
+    "LW": (19.0, 70.5, 41.50, True),
     "LE": (38.4, 70.5, 41.50, True),
     "W8": (38.4, 8.0, 41.50, True),
     "B": (13.2, 8.0, 41.50, True),
@@ -1943,7 +1945,7 @@ def generate_city_deck_scad() -> str:
             post_union.append(scad_color(PLANTER_STONE, scad_box(px_l + (k + 0.5) * stall_w - 2.0, py_l + pd_l - 1.5, pz_l - 0.25, 4.0, 0.9, 0.75)))
 
     # 5. Keyed 1.2 mm Recessed Building & Monument Sockets + Engraved Assembly Codes + LED Holes
-    # 5a. LW OLED drop-in socket (code 'LW' sits in LE's adjacent flat socket floor!)
+    # 5a. LW OLED drop-in socket + LED #0 left-terrace underside pocket (code 'LW' sits in LE's adjacent flat socket floor!)
     lw = L.load_west
     lw_z = L.walk_z(lw["x"] + lw["w"] / 2.0)
     lw_x, lw_y, lw_w, lw_d = float(lw["x"]), float(lw["y"]), float(lw["w"]), float(lw["d"])
@@ -1951,16 +1953,28 @@ def generate_city_deck_scad() -> str:
     pcb_slot_x = lw_x + (lw_w - pcb_slot_w) / 2.0
     rear_w = pcb_slot_w - 2.4
     rear_x = lw_x + (lw_w - rear_w) / 2.0
+    lw_lx, lw_ly, _lw_lz, lw_along_x = DECK_STRIP_PLACEMENTS["LW"]
+    lw_sw = LED_STRIP_L if lw_along_x else LED_STRIP_W
+    lw_sd = LED_STRIP_W if lw_along_x else LED_STRIP_L
+    lw_idx_2d = _assembly_code_2d(str(LED_CHAIN_BY_BID["LW"][0]), 0.0, 0.0, char_h=2.5, stroke=0.62)
     lw_sock_cuts = [
         scad_box(lw_x + 0.55, lw_y + 0.55, lw_z - SOCKET_DEPTH, lw_w - 1.10, lw_d - 1.10, SOCKET_DEPTH + 0.4),
         scad_box(lw_x + 0.20, lw_y + 2.75, lw_z - SOCKET_DEPTH, 0.65, 2.90, SOCKET_DEPTH + 0.4),
         scad_box(pcb_slot_x, lw_y + 1.55, deck_bot - 0.6, pcb_slot_w, 2.2, (lw_z - deck_bot) + 1.0),
-        scad_box(rear_x, lw_y + 3.4, deck_bot - 0.6, rear_w, lw_d - 5.4, (lw_z - deck_bot) + 1.0),
+        # Narrowed OLED wire-drop opening (y=55.4..64.5) leaves solid terrace behind y=64.5 for LED #0 pocket
+        scad_box(rear_x, lw_y + 3.4, deck_bot - 0.6, rear_w, 9.10, (lw_z - deck_bot) + 1.0),
+        # Full-size 17.5 x 10.5 mm terrace underside pocket (z=38.90..42.65) + 5.8 x 5.8 mm uplight aperture into LW cavity
+        scad_box(lw_lx - lw_sw / 2.0, lw_ly - lw_sd / 2.0, deck_bot - 0.4, lw_sw, lw_sd, 3.75),
+        scad_box(lw_lx - LED_CHIP_HOLE / 2.0, lw_ly - LED_CHIP_HOLE / 2.0, deck_bot - 0.5, LED_CHIP_HOLE, LED_CHIP_HOLE, (lw_z - deck_bot) + 1.0),
+        # Shallow jumper pass-through (z=38.90..41.80) between #0 (LW) East pads and #1 (LE) West pads
+        scad_box(lw_lx + lw_sw / 2.0 - 0.2, lw_ly - 4.0, deck_bot - 0.4, 2.3, 8.0, 2.90),
+        # Underside engraved daisy-chain index '0' cleanly west of LW pocket (x=7.5, y=70.5)
+        f"translate([7.5, {fmt(lw_ly)}, {fmt(deck_bot - 0.05)}]) mirror([1, 0, 0]) linear_extrude(height=0.45) {lw_idx_2d}",
         *_snap_dimple_geometry(lw_x, lw_y, lw_w, lw_d, lw_z, is_socket=True, inset_override=0.55),
     ]
     cuts.append(scad_color(PLINTH_CHARCOAL, "union() {\n" + "\n".join(lw_sock_cuts) + "\n}"))
 
-    # 5b. Monument keyed socket + engraved 'M' code + LED #19 upward 5.2 ID x 7.6 OD collar & underside index
+    # 5b. Monument keyed socket + engraved 'M' code + LED #20 upward 5.2 ID x 7.6 OD collar & underside index
     m = L.monument
     mcx, mcy = float(m["cx"]), float(m["cy"])
     mpw, mpd = float(m["platform_w"]), float(m["platform_d"])

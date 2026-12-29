@@ -69,7 +69,7 @@ Steep overhang % measures downward-facing surface area (`nz < -0.85`, > 58° fro
 | 2 | `led_harness_apron_cradle_e1` | `led_harness.stl` | 90° flat side down | `18.0 × 7.6 × 12.6` | `0.000` | **20.7% → 1.5%** | `56.0 mm²` |
 | 2 | `led_harness_apron_cradle_e2` | `led_harness.stl` | 90° flat side down | `18.0 × 7.6 × 12.6` | `0.000` | **20.7% → 1.5%** | `56.0 mm²` |
 | 3 | `plinth_base` | `plinth_base.stl` | Flat upright (base at z=0) | `150.5 × 103.8 × 39.3` | `0.000` | 1.6% | `14937.0 mm²` |
-| 4 | `city_deck_main` | `city_deck_main.stl` | Flat upright (base at z=0) | `150.0 × 100.0 × 13.9` | `0.000` | 34.2% | `365.0 mm²` |
+| 4 | `city_deck_main` | `city_deck_main.stl` | Flat upright (base at z=0) | `150.0 × 100.0 × 13.9` | `0.000` | 34.3% | `365.0 mm²` |
 | 5 | `city_deck_apron_west` | `city_deck_apron.stl` | Flat upright (base at z=0) | `19.8 × 21.5 × 24.4` | `0.000` | 0.2% | `374.1 mm²` |
 | 5 | `city_deck_apron_east` | `city_deck_apron.stl` | Flat upright (base at z=0) | `56.1 × 21.5 × 25.9` | `0.000` | 0.7% | `1149.9 mm²` |
 | 6 | `bldg_load_pair` | `bldg_load_pair.stl` | Flat upright (base at z=0) | `47.0 × 26.0 × 35.0` | `0.000` | 12.2% | `346.5 mm²` |

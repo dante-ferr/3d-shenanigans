@@ -655,7 +655,7 @@ export function PrintablePanel() {
     [parsed, hidden, boxOnly],
   );
 
-  // Non-printable visual reference overlay (electronics, 21x WS2812B strips, 3D wires).
+  // Non-printable visual reference overlay (electronics, 22x WS2812B strips, 3D wires).
   // Strictly excluded from filament grams, print time, bounding box, and STL part list.
   const overlayVerts = useMemo(() => {
     if (!showElectronics || !overlayData) return null;
@@ -966,7 +966,7 @@ export function PrintablePanel() {
               className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
                 shaderMode ? "border-amber-400 bg-amber-400/20 text-amber-200" : "border-slate-700 bg-slate-900 text-slate-200 hover:border-slate-500"
               }`}
-              title="Toggle live GPU deferred shader with ambient SSAO + 21 omnidirectional shadowed WS2812B LEDs"
+              title="Toggle live GPU deferred shader with ambient SSAO + 22 omnidirectional shadowed WS2812B LEDs"
             >
               <Sparkles className="h-3.5 w-3.5" />
               {shaderMode ? "LED Shader" : "Shader"}

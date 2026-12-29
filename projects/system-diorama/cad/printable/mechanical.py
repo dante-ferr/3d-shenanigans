@@ -447,21 +447,21 @@ HARNESS_RAILS: list[dict] = [
 HARNESS_RAIL_NOTCHES: list[dict] = [
     {"id": "esp32-north", "rail": "north-w", "center": 27.5, "width": 5.5, "label": "ESP32 drop-in (North-W)"},
     {"id": "esp32-west", "rail": "west", "center": 53.0, "width": 5.5, "label": "ESP32 drop-in (West)"},
-    {"id": "courtyard-underpass", "rail": "west", "center": 44.0, "width": 5.5, "label": "#16->#17 courtyard underpass"},
+    {"id": "courtyard-underpass", "rail": "west", "center": 44.0, "width": 5.5, "label": "#17->#18 courtyard underpass"},
     {"id": "apron-w-west", "rail": "west", "center": 15.8, "width": 5.5, "label": "APRON_W return entry (West)"},
     {"id": "apron-w-south", "rail": "south", "center": 15.8, "width": 5.5, "label": "APRON_W tunnel drop (South)"},
     {"id": "apron-e-south", "rail": "south", "center": 101.0, "width": 5.5, "label": "APRON_E1/E2 tunnel drop (South)"},
 ]
 
 # All 6 group-LED diffuser shelves/cradles sized >= 17.2 x 10.4 mm clear interior (fits real 16.7 x 10.0 mm cut WS2812B strip!)
-# Indices match the 1-pass spatial 21-LED LED_CHAIN_BY_BID order (0..20).
+# Indices match the 1-pass spatial 22-LED LED_CHAIN_BY_BID order (0..21).
 HARNESS_SUPPORTS: list[dict] = [
-    {"idx": 2, "id": "sup-b1w2", "label": "LED #2 Shelf (Stop 2 + W2)", "kind": "tray", "cx": 87.3, "cy": 69.0, "w": 19.2, "d": 12.6, "along_x": True},
-    {"idx": 7, "id": "sup-s5rf", "label": "LED #7 Shelf (S5 + RF)", "kind": "tray", "cx": 139.2, "cy": 19.3, "w": 12.6, "d": 19.2, "along_x": False},
-    {"idx": 17, "id": "sup-n9e9", "label": "LED #17 Pedestal (N9 + E9)", "kind": "pedestal", "cx": 66.7, "cy": 40.2, "w": 13.6, "d": 19.2, "along_x": False, "col_x": 70.0, "col_y": 44.0, "col_w": 3.5, "col_d": 4.0},
-    {"idx": 15, "id": "sup-apron-w", "label": "LED #15 Cradle (A1: P1-P3)", "kind": "cradle", "cx": 11.0, "cy": -10.5, "w": 17.4, "d": 12.4, "along_x": True},
-    {"idx": 10, "id": "sup-apron-e1", "label": "LED #10 Cradle (A2/A5: P4+P5)", "kind": "cradle", "cx": 99.0, "cy": -11.0, "w": 18.0, "d": 12.6, "along_x": True},
-    {"idx": 9, "id": "sup-apron-e2", "label": "LED #9 Cradle (A3: P7+P8)", "kind": "cradle", "cx": 121.5, "cy": -11.0, "w": 18.0, "d": 12.6, "along_x": True},
+    {"idx": 3, "id": "sup-b1w2", "label": "LED #3 Shelf (Stop 2 + W2)", "kind": "tray", "cx": 87.3, "cy": 69.0, "w": 19.2, "d": 12.6, "along_x": True},
+    {"idx": 8, "id": "sup-s5rf", "label": "LED #8 Shelf (S5 + RF)", "kind": "tray", "cx": 139.2, "cy": 19.3, "w": 12.6, "d": 19.2, "along_x": False},
+    {"idx": 18, "id": "sup-n9e9", "label": "LED #18 Pedestal (N9 + E9)", "kind": "pedestal", "cx": 66.7, "cy": 40.2, "w": 13.6, "d": 19.2, "along_x": False, "col_x": 70.0, "col_y": 44.0, "col_w": 3.5, "col_d": 4.0},
+    {"idx": 16, "id": "sup-apron-w", "label": "LED #16 Cradle (A1: P1-P3)", "kind": "cradle", "cx": 11.0, "cy": -10.5, "w": 17.4, "d": 12.4, "along_x": True},
+    {"idx": 11, "id": "sup-apron-e1", "label": "LED #11 Cradle (A2/A5: P4+P5)", "kind": "cradle", "cx": 99.0, "cy": -11.0, "w": 18.0, "d": 12.6, "along_x": True},
+    {"idx": 10, "id": "sup-apron-e2", "label": "LED #10 Cradle (A3: P7+P8)", "kind": "cradle", "cx": 121.5, "cy": -11.0, "w": 18.0, "d": 12.6, "along_x": True},
 ]
 
 # Exact match to plinth.py's 6 inner wall ledges (wall=2.0, proj=6.5 -> x=2.0..8.5, x=141.5..148.0, y=71.5..78.0)
@@ -477,14 +477,26 @@ HARNESS_LEDGES: list[dict] = [
 
 def led_wiring_topology() -> dict:
     """Return live 2D WS2812B chain topology, exact LED coordinates, rails, supports & buildings."""
-    from .city import ASSEMBLY_CODES, LED_CHAIN_BY_BID, _city_building_specs, _led_collar_spec, rotate_xy
+    from .city import ASSEMBLY_CODES, DECK_STRIP_PLACEMENTS, LED_CHAIN_BY_BID, _city_building_specs, _led_collar_spec, rotate_xy
 
     L, hw, _drive = load_context()
     specs = _city_building_specs(L)
     support_by_idx = {s["idx"]: s for s in HARNESS_SUPPORTS}
 
     leds: list[dict] = []
-    # Monument LED #22 (courtyard)
+    # LW LED #0 (left terrace underside pocket)
+    lw_lx, lw_ly, _lw_lz, _lw_ax = DECK_STRIP_PLACEMENTS["LW"]
+    leds.append({
+        "idx": LED_CHAIN_BY_BID["LW"][0],
+        "bid": "LW",
+        "fwName": "LW",
+        "code": "LW",
+        "x": round(float(lw_lx), 2),
+        "y": round(float(lw_ly), 2),
+        "mount": "deck",
+        "zone": "terrace",
+    })
+    # Monument LED #20 (courtyard)
     m = L.monument
     leds.append({
         "idx": LED_CHAIN_BY_BID["MON"][0],

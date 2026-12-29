@@ -325,13 +325,14 @@ def main() -> int:
         ("bogie_sweep_vs_rollers", f'translate([{g["guides"][6][0] - car["cx"]:.3f}, 0, 0]) {imp("bogie.stl")}', imp("corner_rollers.stl")),
         # West-straight swept bogie sled (x=50.6..56.4, y=32..48, z=34.9..38.5) vs led_harness #13 chimney!
         ("bogie_west_vs_harness", box_scad(50.6 + eps, 32.0 + eps, 34.9 + eps, 5.8 - 2 * eps, 16.0 - 2 * eps, 3.6 - 2 * eps), imp("led_harness.stl")),
-        # Real 16.7 x 10.0 x 2.0 mm WS2812B strip-fit checks inside all 6 group-LED chambers/cradles!
-        ("strip_02_b1w2_in_harness", box_scad(87.3 - 8.35 + eps, 68.5 - 5.0 + eps, 33.75 + eps, 16.7 - 2 * eps, 10.0 - 2 * eps, 2.0 - 2 * eps), imp("led_harness.stl")),
-        ("strip_07_s5rf_in_harness", box_scad(138.7 - 5.0 + eps, 19.3 - 8.35 + eps, 33.75 + eps, 10.0 - 2 * eps, 16.7 - 2 * eps, 2.0 - 2 * eps), imp("led_harness.stl")),
-        ("strip_09_apron_e2_in_harness", box_scad(121.5 - 8.35 + eps, -11.0 - 5.0 + eps, 10.05 + eps, 16.7 - 2 * eps, 10.0 - 2 * eps, 2.0 - 2 * eps), imp("led_harness.stl")),
-        ("strip_10_apron_e1_in_harness", box_scad(99.0 - 8.35 + eps, -11.0 - 5.0 + eps, 10.05 + eps, 16.7 - 2 * eps, 10.0 - 2 * eps, 2.0 - 2 * eps), imp("led_harness.stl")),
-        ("strip_15_apron_w_in_harness", box_scad(11.0 - 8.35 + eps, -10.5 - 5.0 + eps, 10.05 + eps, 16.7 - 2 * eps, 10.0 - 2 * eps, 2.0 - 2 * eps), imp("led_harness.stl")),
-        ("strip_17_n9e9_in_harness", box_scad(66.2 - 5.0 + eps, 40.2 - 8.35 + eps, 35.15 + eps, 10.0 - 2 * eps, 16.7 - 2 * eps, 2.0 - 2 * eps), imp("led_harness.stl")),
+        # Real 16.7 x 10.0 x 2.0 mm WS2812B strip-fit checks inside LW terrace pocket + all 6 group-LED chambers/cradles!
+        ("strip_00_lw_in_deck", box_scad(19.0 - 8.35 + eps, 70.5 - 5.0 + eps, 40.30 + eps, 16.7 - 2 * eps, 10.0 - 2 * eps, 2.35 - 2 * eps), imp("city_deck_main.stl")),
+        ("strip_03_b1w2_in_harness", box_scad(87.3 - 8.35 + eps, 68.5 - 5.0 + eps, 33.75 + eps, 16.7 - 2 * eps, 10.0 - 2 * eps, 2.0 - 2 * eps), imp("led_harness.stl")),
+        ("strip_08_s5rf_in_harness", box_scad(138.7 - 5.0 + eps, 19.3 - 8.35 + eps, 33.75 + eps, 10.0 - 2 * eps, 16.7 - 2 * eps, 2.0 - 2 * eps), imp("led_harness.stl")),
+        ("strip_10_apron_e2_in_harness", box_scad(121.5 - 8.35 + eps, -11.0 - 5.0 + eps, 10.05 + eps, 16.7 - 2 * eps, 10.0 - 2 * eps, 2.0 - 2 * eps), imp("led_harness.stl")),
+        ("strip_11_apron_e1_in_harness", box_scad(99.0 - 8.35 + eps, -11.0 - 5.0 + eps, 10.05 + eps, 16.7 - 2 * eps, 10.0 - 2 * eps, 2.0 - 2 * eps), imp("led_harness.stl")),
+        ("strip_16_apron_w_in_harness", box_scad(11.0 - 8.35 + eps, -10.5 - 5.0 + eps, 10.05 + eps, 16.7 - 2 * eps, 10.0 - 2 * eps, 2.0 - 2 * eps), imp("led_harness.stl")),
+        ("strip_18_n9e9_in_harness", box_scad(66.2 - 5.0 + eps, 40.2 - 8.35 + eps, 35.15 + eps, 10.0 - 2 * eps, 16.7 - 2 * eps, 2.0 - 2 * eps), imp("led_harness.stl")),
     ]
 
     # Full-loop bogie path: every obstacle the clamped bogie can pass while the belt makes one revolution.

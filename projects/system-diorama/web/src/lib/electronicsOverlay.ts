@@ -264,7 +264,7 @@ function withFaceNormals(src: Float32Array): Float32Array {
 
 /**
  * Build an interleaved Float32Array ([x, y, z, nx, ny, nz, r, g, b] per vertex) for all non-printable
- * visual reference overlays (electronics, 21x WS2812B strips, 3D routed wires).
+ * visual reference overlays (electronics, 22x WS2812B strips, 3D routed wires).
  */
 export function buildOverlayMesh(
   payload: PrintableOverlayPayload,

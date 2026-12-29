@@ -92,15 +92,15 @@ Printing everything at once is risky on a tight mechanical + electronic build. P
 
 ---
 
-## Stage 5 — Plate 5: Front Apron Deck & 21-LED Chain ({{stage_5_stats}})
+## Stage 5 — Plate 5: Front Apron Deck & 22-LED Chain ({{stage_5_stats}})
 
 **Open & Print:** [`print/plates/plate_05_city_deck_apron.3mf`](plates/plate_05_city_deck_apron.3mf)
 - 2 pcs: `city_deck_apron` (left & right front apron decks; **`0.2 mm` nozzle**, `0.10 mm Standard`, 3 walls, 15% gyroid, **no brim**, **no supports**)
 
-**Wire the 21-LED Chain (follow `/hardware` 2D Soldering View):**
-- [ ] **21-LED WS2812B wiring (`0 → 20`, 1-pass spatial sweep):**
-  - Mount the 15 deck LEDs over their numbered underside apertures (`0`–`20`) and seat the 6 group LEDs (`#2`, `#7`, `#9`, `#10`, `#15`, `#17`) inside their Stage 2 baffled chambers/cradles.
-  - Tuck outer perimeter wires into the **widened `5.0 × 2.2 mm` open-top U-channel wire rails** (max 1 bundle on North/East/West!); route the **single belt underpass (`#16 → #17`)** down along the plinth floor (`z < 24 mm`, strictly below the belt/bogie!).
+**Wire the 22-LED Chain (follow `/hardware` 2D Soldering View):**
+- [ ] **22-LED WS2812B wiring (`0 → 21`, 1-pass spatial sweep):**
+  - Mount the 16 deck LEDs over their numbered underside apertures (`0`–`21`, starting at `#0 LW` behind the OLED wire drop) and seat the 6 group LEDs (`#3`, `#8`, `#10`, `#11`, `#16`, `#18`) inside their Stage 2 baffled chambers/cradles.
+  - Tuck outer perimeter wires into the **widened `5.0 × 2.2 mm` open-top U-channel wire rails** (max 1 bundle on North/East/West!); route the **single belt underpass (`#17 → #18`)** down along the plinth floor (`z < 24 mm`, strictly below the belt/bogie!).
   - Test every LED over serial (`led <name> <r> <g> <b>` + `all 255 255 255` to verify the `250 mA` cap).
 - [ ] **Apron snap-click:** Click both `city_deck_apron` halves onto the front plinth tie-plate snap nubs.
 
