@@ -645,9 +645,9 @@ def build_building_group(group_name: str) -> dict:
                 if ax0 - 0.4 <= mid.x <= ax1 + 0.4 and ay0 - 0.4 <= mid.y <= ay1 + 0.4 and az0 - 0.4 <= mid.z <= az1 + 0.4:
                     return False
         if group_name in SHARED_LIGHT_PASSAGES:
-            px0, py0, pz0, px1, py1, pz1 = SHARED_LIGHT_PASSAGES[group_name]
-            if px0 - 0.4 <= mid.x <= px1 + 0.4 and py0 - 0.4 <= mid.y <= py1 + 0.4 and pz0 - 0.4 <= mid.z <= pz1 + 0.4:
-                return False
+            for px0, py0, pz0, px1, py1, pz1 in SHARED_LIGHT_PASSAGES[group_name]:
+                if px0 - 0.4 <= mid.x <= px1 + 0.4 and py0 - 0.4 <= mid.y <= py1 + 0.4 and pz0 - 0.4 <= mid.z <= pz1 + 0.4:
+                    return False
         return True
 
     # 1) Selective architectural micro-bevel on sharp exterior edges strictly above z_protect!
@@ -691,10 +691,10 @@ def build_building_group(group_name: str) -> dict:
                 b.rot_deg,
             )
 
-    # Re-clear shared-light internal wall passage on overlapping pairs (e.g. stop-7+E7, stop-4+W4)
+    # Re-clear shared-light internal wall passages on touching clusters (e.g. stop-2+W2, stop-4+W4, stop-5+S5, stop-7+E7, N9+E9, P1-P3, P7+P8)
     if group_name in SHARED_LIGHT_PASSAGES:
-        px0, py0, pz0, px1, py1, pz1 = SHARED_LIGHT_PASSAGES[group_name]
-        cuts.append(make_box_obj(f"{group_name}_shared_light_passage", px0, py0, pz0, px1, py1, pz1))
+        for i, (px0, py0, pz0, px1, py1, pz1) in enumerate(SHARED_LIGHT_PASSAGES[group_name]):
+            cuts.append(make_box_obj(f"{group_name}_shared_light_passage_{i}", px0, py0, pz0, px1, py1, pz1))
 
     # 3) MANIFOLD boolean union of all sculpted ornaments, then MANIFOLD difference of cuts (dormer panes, OLED/arch recuts)
     if adds:

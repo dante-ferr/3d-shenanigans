@@ -77,14 +77,14 @@ Steep overhang % measures downward-facing surface area (`nz < -0.85`, > 58° fro
 | 6 | `arch_south` | `arches.stl` | 90° flat on E/W side (0-support arch) | `4.9 × 13.4 × 6.0` | `0.000` | **18.5% → 3.6%** | `22.7 mm²` |
 | 6 | `arch_north` | `arches.stl` | 90° flat on E/W side (0-support arch) | `9.0 × 13.4 × 6.0` | `0.000` | **14.7% → 3.9%** | `33.2 mm²` |
 | 7 | `bldg_monument` | `bldg_monument.stl` | Flat upright (base at z=0) | `28.0 × 18.0 × 20.4` | `0.000` | 17.0% | `368.3 mm²` |
-| 7 | `bldg_stop2_w2` | `bldg_stop2_w2.stl` | Flat upright (base at z=0) | `25.0 × 14.0 × 35.0` | `0.000` | 8.4% | `190.4 mm²` |
+| 7 | `bldg_stop2_w2` | `bldg_stop2_w2.stl` | Flat upright (base at z=0) | `25.0 × 14.0 × 35.0` | `0.000` | 8.6% | `190.4 mm²` |
 | 7 | `bldg_stop3` | `bldg_stop3.stl` | Flat upright (base at z=0) | `16.0 × 12.0 × 33.0` | `0.000` | 9.4% | `126.8 mm²` |
-| 7 | `bldg_apron_p7p8` | `bldg_apron_p7p8.stl` | Flat upright (base at z=0) | `18.0 × 11.0 × 31.0` | `0.000` | 7.9% | `55.9 mm²` |
+| 7 | `bldg_apron_p7p8` | `bldg_apron_p7p8.stl` | Flat upright (base at z=0) | `18.0 × 11.0 × 31.0` | `0.000` | 8.1% | `55.9 mm²` |
 | 7 | `bldg_tower` | `bldg_tower.stl` | Flat upright (base at z=0) | `8.0 × 8.0 × 29.0` | `0.000` | 11.5% | `33.4 mm²` |
-| 7 | `bldg_apron_w` | `bldg_apron_w.stl` | Flat upright (base at z=0) | `17.0 × 19.0 × 23.0` | `0.000` | 9.8% | `140.4 mm²` |
+| 7 | `bldg_apron_w` | `bldg_apron_w.stl` | Flat upright (base at z=0) | `17.0 × 19.0 × 23.0` | `0.000` | 11.1% | `140.4 mm²` |
 | 7 | `bldg_stop1_b1` | `bldg_stop1_b1.stl` | Flat upright (base at z=0) | `16.6 × 14.8 × 21.0` | `0.000` | 10.3% | `70.3 mm²` |
 | 7 | `bldg_stop4_w4` | `bldg_stop4_w4.stl` | Flat upright (base at z=0) | `15.0 × 16.0 × 21.0` | `0.000` | 10.3% | `95.0 mm²` |
-| 8 | `bldg_stop5_s5` | `bldg_stop5_s5.stl` | Flat upright (base at z=0) | `14.0 × 24.0 × 19.0` | `0.000` | 10.3% | `164.0 mm²` |
+| 8 | `bldg_stop5_s5` | `bldg_stop5_s5.stl` | Flat upright (base at z=0) | `14.0 × 24.0 × 19.0` | `0.000` | 10.8% | `164.0 mm²` |
 | 8 | `bldg_stop9` | `bldg_stop9.stl` | Flat upright (base at z=0) | `12.0 × 12.0 × 17.0` | `0.000` | 10.4% | `84.7 mm²` |
 | 8 | `bldg_stop10` | `bldg_stop10.stl` | Flat upright (base at z=0) | `14.0 × 12.0 × 15.0` | `0.000` | 12.7% | `102.9 mm²` |
 | 8 | `bldg_apron_f4` | `bldg_apron_f4.stl` | Flat upright (base at z=0) | `14.0 × 14.0 × 13.0` | `0.000` | 11.9% | `137.2 mm²` |
@@ -92,7 +92,7 @@ Steep overhang % measures downward-facing surface area (`nz < -0.85`, > 58° fro
 | 8 | `bldg_apron_mid_P5_A5` | `bldg_apron_mid.stl` | Flat upright (base at z=0) | `7.5 × 8.0 × 10.0` | `0.000` | 11.3% | `25.8 mm²` |
 | 8 | `bldg_filler_west_B_W1` | `bldg_fillers_west.stl` | Flat upright (base at z=0) | `15.0 × 13.0 × 13.0` | `0.000` | 9.9% | `43.9 mm²` |
 | 8 | `bldg_filler_west_W8_W2` | `bldg_fillers_west.stl` | Flat upright (base at z=0) | `10.0 × 9.0 × 12.0` | `0.000` | 10.9% | `50.4 mm²` |
-| 8 | `bldg_court_n9e9` | `bldg_court_n9e9.stl` | Flat upright (base at z=0) | `18.0 × 13.0 × 12.0` | `0.000` | 10.5% | `66.0 mm²` |
+| 8 | `bldg_court_n9e9` | `bldg_court_n9e9.stl` | Flat upright (base at z=0) | `18.0 × 13.0 × 12.0` | `0.000` | 10.6% | `66.0 mm²` |
 | 8 | `bldg_filler_east_E1` | `bldg_fillers_east.stl` | Flat upright (base at z=0) | `6.0 × 6.0 × 11.0` | `0.000` | 9.8% | `15.7 mm²` |
 | 8 | `bldg_filler_east_E2` | `bldg_fillers_east.stl` | Flat upright (base at z=0) | `10.6 × 10.6 × 12.0` | `0.000` | 9.4% | `25.4 mm²` |
 | 8 | `bldg_filler_east_E3` | `bldg_fillers_east.stl` | Flat upright (base at z=0) | `7.0 × 6.0 × 10.0` | `0.000` | 10.5% | `19.8 mm²` |

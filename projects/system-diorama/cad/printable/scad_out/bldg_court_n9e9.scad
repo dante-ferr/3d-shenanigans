@@ -2,7 +2,8 @@
 // World coordinates match layout.toml. Prints flat upright on its keyed base with ZERO supports.
 $fn = 32;
 
-union() {
+difference() {
+  union() {
   union() {
   difference() {
     color([0.460, 0.520, 0.590]) {
@@ -97,4 +98,8 @@ union() {
 }
 }
 }
+}
+  union() {
+    translate([68, 44, 40.75]) cube([4, 2, 6.45]);
+  }
 }

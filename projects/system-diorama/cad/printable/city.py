@@ -153,11 +153,20 @@ LED_CHAIN_BY_BID: dict[str, tuple[int, str]] = {
     "T": (20, "T"),
 }
 
-# Shared-light internal wall passages (x0, y0, z0, x1, y1, z1) cut across touching building pairs
-# so 1 single LED cleanly illuminates both buildings (also re-cut in cad/blender/sculpt_buildings.py!).
-SHARED_LIGHT_PASSAGES: dict[str, tuple[float, float, float, float, float, float]] = {
-    "bldg_stop7_e7": (93.0, 6.45, 40.75, 97.2, 12.55, 44.00),    # 6.10 x 3.25 mm passage (full E7 interior height!)
-    "bldg_stop4_w4": (139.0, 45.50, 40.75, 143.2, 50.50, 48.25),  # 5.00 x 7.50 mm passage between stop-4 & W4
+# Shared-light internal wall passages: list of (x0, y0, z0, x1, y1, z1) boxes cut across every touching
+# multi-building cluster (except LW<->LE OLED wall & archways) so light shares cleanly between neighbors.
+# Also re-cut in cad/blender/sculpt_buildings.py so Blender preserves every passage!
+SHARED_LIGHT_PASSAGES: dict[str, list[tuple[float, float, float, float, float, float]]] = {
+    "bldg_stop2_w2": [(82.0, 67.50, 40.75, 86.0, 71.50, 51.20)],     # 4.00 x 10.45 mm (stop-2 <-> W2)
+    "bldg_stop4_w4": [(139.0, 45.50, 40.75, 143.2, 50.50, 48.25)],   # 5.00 x 7.50 mm (stop-4 <-> W4)
+    "bldg_stop5_s5": [(141.50, 22.0, 40.75, 146.50, 26.0, 48.20)],   # 5.00 x 7.45 mm (stop-5 <-> S5)
+    "bldg_stop7_e7": [(93.0, 6.45, 40.75, 97.2, 12.55, 44.00)],      # 6.10 x 3.25 mm (stop-7 <-> E7)
+    "bldg_court_n9e9": [(68.0, 44.00, 40.75, 72.0, 46.00, 47.20)],   # 2.00 x 6.45 mm (N9 <-> E9)
+    "bldg_apron_w": [
+        (11.0, -8.50, 16.75, 15.0, -1.50, 21.30),                    # 7.00 x 4.55 mm (P1 <-> P2)
+        (5.50, -13.0, 16.75, 11.50, -9.0, 23.10),                    # 6.00 x 6.35 mm (P1 <-> P3)
+    ],
+    "bldg_apron_p7p8": [(120.6, -15.00, 16.75, 124.6, -13.00, 21.10)],  # 2.00 x 4.35 mm (P7 <-> P8)
 }
 
 # Exact world-space 16.7 x 10.0 x 1.0 mm WS2812B strip placement for all 15 deck-mounted LEDs:
@@ -2119,9 +2128,12 @@ def generate_building_block_scad(group_name: str) -> str:
 
     body_union = "union() {\n" + "\n".join(f"  {p}" for p in parts) + "\n}"
     if group_name in SHARED_LIGHT_PASSAGES:
-        px0, py0, pz0, px1, py1, pz1 = SHARED_LIGHT_PASSAGES[group_name]
-        passage_cut = scad_box(px0, py0, pz0, px1 - px0, py1 - py0, pz1 - pz0)
-        body_expr = f"difference() {{\n  {body_union}\n  {passage_cut}\n}}"
+        passage_cuts = [
+            scad_box(px0, py0, pz0, px1 - px0, py1 - py0, pz1 - pz0)
+            for px0, py0, pz0, px1, py1, pz1 in SHARED_LIGHT_PASSAGES[group_name]
+        ]
+        cut_union = "union() {\n" + "\n".join(f"    {c}" for c in passage_cuts) + "\n  }"
+        body_expr = f"difference() {{\n  {body_union}\n  {cut_union}\n}}"
     else:
         body_expr = body_union
 
