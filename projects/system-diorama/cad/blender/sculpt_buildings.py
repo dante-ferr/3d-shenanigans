@@ -44,6 +44,12 @@ STANDING_SEAM_BIDS = {
     "stop-1", "stop-4", "stop-7", "B", "N9", "W4", "P2", "P4", "P7",
 }
 
+# Tall/hero buildings that wear engraved vertical cybernetic PCB wall traces on their corner piers
+HERO_PCB_TRACE_BIDS = {
+    "stop-1", "stop-2", "stop-3", "stop-4", "stop-5",
+    "stop-8", "stop-9", "stop-10", "T", "LE",
+}
+
 ARCH_POCKETS_BY_BID: dict[str, tuple[float, float, float, float, float, float]] = {
     "stop-8": (67.75, 12.60, 49.35, 67.75 + 4.50, 12.60 + 1.80, 49.35 + 2.70),
     "stop-9": (67.75, 24.60, 49.35, 67.75 + 4.50, 24.60 + 1.80, 49.35 + 2.70),
@@ -738,22 +744,280 @@ def _add_roof_details(b: BuildingSpec, body_h: float, roof_h: float, adds: list[
                 )
 
 
+def _make_bldg_window_cut(
+    name: str,
+    b: BuildingSpec,
+    face: str,
+    u_c: float,
+    z_fl: float,
+    win_w: float,
+    win_h: float,
+    wall_t: float,
+    arched: bool,
+) -> bpy.types.Object:
+    """Create a clean rectangular or arched window re-cut volume for any building face."""
+    # Offset +0.025 mm outward from OpenSCAD's exact aperture to avoid coplanar MANIFOLD slivers.
+    eps = 0.025
+    hw = win_w / 2.0 + eps
+    z0 = -eps
+    if arched:
+        arch_r = hw
+        rect_h = max(win_h - (win_w / 2.0), 0.5)
+        n_arc = 18
+        poly_2d: list[tuple[float, float]] = [(-hw, z0), (hw, z0)]
+        for i in range(n_arc + 1):
+            ang = math.pi * i / n_arc
+            poly_2d.append((arch_r * math.cos(ang), rect_h + arch_r * math.sin(ang)))
+    else:
+        poly_2d = [(-hw, z0), (hw, z0), (hw, win_h + eps), (-hw, win_h + eps)]
+
+    bm = bmesh.new()
+    if face == "S":
+        v_out = [bm.verts.new((b.x + u_c + du, b.y - 0.45, z_fl + dz)) for du, dz in poly_2d]
+        v_in = [bm.verts.new((b.x + u_c + du, b.y + wall_t + 0.45, z_fl + dz)) for du, dz in poly_2d]
+    elif face == "N":
+        v_out = [bm.verts.new((b.x + u_c + du, b.y + b.d + 0.45, z_fl + dz)) for du, dz in poly_2d]
+        v_in = [bm.verts.new((b.x + u_c + du, b.y + b.d - wall_t - 0.45, z_fl + dz)) for du, dz in poly_2d]
+    elif face == "W":
+        v_out = [bm.verts.new((b.x - 0.45, b.y + u_c + du, z_fl + dz)) for du, dz in poly_2d]
+        v_in = [bm.verts.new((b.x + wall_t + 0.45, b.y + u_c + du, z_fl + dz)) for du, dz in poly_2d]
+    else:  # "E"
+        v_out = [bm.verts.new((b.x + b.w + 0.45, b.y + u_c + du, z_fl + dz)) for du, dz in poly_2d]
+        v_in = [bm.verts.new((b.x + b.w - wall_t - 0.45, b.y + u_c + du, z_fl + dz)) for du, dz in poly_2d]
+
+    bm.faces.new(v_out)
+    bm.faces.new(list(reversed(v_in)))
+    n = len(poly_2d)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new([v_out[i], v_out[j], v_in[j], v_in[i]])
+    return object_from_bmesh(name, bm)
+
+
+def _add_bldg_window_detail(
+    prefix: str,
+    b: BuildingSpec,
+    face: str,
+    u_c: float,
+    z_fl: float,
+    win_w: float,
+    win_h: float,
+    body_h: float,
+    arched: bool,
+    wall_is_flush: bool,
+    adds: list[bpy.types.Object],
+) -> None:
+    """Add LW-grade European window detailing (45° sill, jambs, pedimented hood / archivolt + keystone)."""
+    # Free faces are inset 0.40 mm so proud=0.0 stays strictly within layout.toml footprint (+0.40 mm proud of wall).
+    # Touching faces rising above a shorter neighbor are flush at footprint edge -> project +0.24 mm above neighbor.
+    bias = -0.24 if wall_is_flush else 0.0
+    embed = 0.68
+    hw = win_w / 2.0
+    z_eave_lim = b.z_base + body_h - 0.10
+
+    # 1) Molded projecting sill with 45° self-supporting underside (starts 0.06 mm inside 0.40 wall face)
+    sill_prof = [
+        (embed, z_fl - 0.44),
+        (0.46 + bias, z_fl - 0.44),
+        (0.0 + bias, z_fl - 0.12),
+        (0.0 + bias, z_fl - 0.02),
+        (embed, z_fl - 0.02),
+    ]
+    adds.append(_make_lw_window_molding_extrude(f"{prefix}_sill", b, face, u_c, win_w + 0.72, sill_prof, bevel=0.04))
+
+    # 2) Left & right vertical jamb casings (extend 0.12 mm into archivolt/hood to avoid tangent pinch edges)
+    jamb_z1 = z_fl + (win_h - hw + 0.12 if arched else win_h + 0.08)
+    for side_tag, u0, u1 in (
+        ("L", u_c - hw - 0.28, u_c - hw + 0.04),
+        ("R", u_c + hw - 0.04, u_c + hw + 0.28),
+    ):
+        j_obj = _face_box(
+            f"{prefix}_jamb_{side_tag}",
+            b, face, u0, u1, z_fl - 0.06, jamb_z1,
+            embed=embed, proud_from_outer=0.10 + bias, bevel=0.04, bevel_segs=1,
+        )
+        if j_obj:
+            adds.append(j_obj)
+
+    # 3) Crown: archivolt + proud keystone on arched windows; 45° stepped pedimented hood on rectangular windows
+    if arched:
+        z_spring = z_fl + win_h - hw
+        adds.append(
+            _make_lw_archivolt(
+                f"{prefix}_arch", b, face, u_c, z_spring,
+                r_in=hw - 0.05, r_out=hw + 0.28, embed=embed, proud=0.08 + bias, n_segs=12,
+            )
+        )
+        kz0 = z_fl + win_h - 0.12
+        kz1 = min(z_fl + win_h + 0.56, z_eave_lim)
+        if kz1 - kz0 >= 0.30:
+            k_obj = _face_box(
+                f"{prefix}_key",
+                b, face, u_c - 0.32, u_c + 0.32,
+                kz0, kz1, embed=embed, proud_from_outer=0.0 + bias, bevel=0.05, bevel_segs=1,
+            )
+            if k_obj:
+                adds.append(k_obj)
+    else:
+        hz1 = min(z_fl + win_h + 0.46, z_eave_lim)
+        if hz1 - (z_fl + win_h) >= 0.26:
+            hood_prof = [
+                (embed, z_fl + win_h - 0.02),
+                (0.46 + bias, z_fl + win_h - 0.02),
+                (0.0 + bias, z_fl + win_h + 0.28),
+                (0.0 + bias, hz1),
+                (embed, hz1),
+            ]
+            adds.append(_make_lw_window_molding_extrude(f"{prefix}_hood", b, face, u_c, win_w + 0.80, hood_prof, bevel=0.04))
+            cz0 = hz1 - 0.08
+            cz1 = min(hz1 + 0.24, z_eave_lim)
+            if cz1 - cz0 >= 0.16:
+                cap_obj = _face_box(
+                    f"{prefix}_cap",
+                    b, face, u_c - win_w * 0.34, u_c + win_w * 0.34,
+                    cz0, cz1, embed=embed, proud_from_outer=0.06 + bias, bevel=0.04, bevel_segs=1,
+                )
+                if cap_obj:
+                    adds.append(cap_obj)
+
+
+def _make_pcb_trace_cut(
+    name: str,
+    b: BuildingSpec,
+    face: str,
+    pts_uz: list[tuple[float, float]],
+    width: float,
+    depth: float,
+    pad_r: float,
+) -> list[bpy.types.Object]:
+    """Build a single continuous mitered bmesh groove strip + non-coplanar circular via pads."""
+    out: list[bpy.types.Object] = []
+    hw = width / 2.0
+    out_ext = 0.25  # extends 0.25 mm proud outside the face so MANIFOLD cut is clean
+
+    def _pt(u_val: float, dep: float, z_val: float) -> tuple[float, float, float]:
+        if face == "S":
+            return (b.x + u_val, b.y + dep, z_val)
+        if face == "N":
+            return (b.x + u_val, b.y + b.d - dep, z_val)
+        if face == "W":
+            return (b.x + dep, b.y + u_val, z_val)
+        return (b.x + b.w - dep, b.y + u_val, z_val)
+
+    # 1) Single continuous mitered ribbon polygon for the entire polyline (ZERO overlapping segments!)
+    #    pts_uz is strictly monotonic in Z: [(u_bot, z_start), (u_bot, z_mid0), (u_top, z_mid1), (u_top, z_end)]
+    left_side: list[tuple[float, float]] = []
+    right_side: list[tuple[float, float]] = []
+    for i, (u, z) in enumerate(pts_uz):
+        # Compute mitered horizontal half-width offset along U
+        if i == 0 or i == len(pts_uz) - 1:
+            du_off = hw
+        else:
+            # Slight miter compensation at the dogleg bend (~20 deg from vertical)
+            du_off = hw * 1.04
+        left_side.append((u - du_off, z))
+        right_side.append((u + du_off, z))
+    poly = left_side + list(reversed(right_side))
+    bm = bmesh.new()
+    v_out = [bm.verts.new(_pt(u, -out_ext, z)) for u, z in poly]
+    v_in = [bm.verts.new(_pt(u, depth, z)) for u, z in poly]
+    bm.faces.new(v_out)
+    bm.faces.new(list(reversed(v_in)))
+    n_p = len(poly)
+    for k in range(n_p):
+        kn = (k + 1) % n_p
+        bm.faces.new([v_out[k], v_out[kn], v_in[kn], v_in[k]])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    out.append(object_from_bmesh(f"{name}_strip", bm))
+
+    # 2) Circular via pads at start and end of trace (+0.025 mm deeper so back faces are NEVER coplanar!)
+    n_cyl = 14
+    pad_depth = depth + 0.025
+    for pi, (pu, pz) in enumerate((pts_uz[0], pts_uz[-1])):
+        bm_p = bmesh.new()
+        ring_out = []
+        ring_in = []
+        for k in range(n_cyl):
+            ang = 2.0 * math.pi * k / n_cyl
+            uu = pu + pad_r * math.cos(ang)
+            zz = pz + pad_r * math.sin(ang)
+            ring_out.append(bm_p.verts.new(_pt(uu, -out_ext - 0.02, zz)))
+            ring_in.append(bm_p.verts.new(_pt(uu, pad_depth, zz)))
+        bm_p.faces.new(ring_out)
+        bm_p.faces.new(list(reversed(ring_in)))
+        for k in range(n_cyl):
+            kn = (k + 1) % n_cyl
+            bm_p.faces.new([ring_out[k], ring_out[kn], ring_in[kn], ring_in[k]])
+        bmesh.ops.recalc_face_normals(bm_p, faces=bm_p.faces[:])
+        out.append(object_from_bmesh(f"{name}_pad{pi}", bm_p))
+
+    return out
+
+
+def _add_hero_pcb_wall_traces(
+    b: BuildingSpec,
+    touch: dict[str, float],
+    body_h: float,
+    cuts: list[bpy.types.Object],
+) -> None:
+    """Engrave subtle 0.56 mm wide x 0.42 mm deep vertical PCB wall traces + via pads on hero building piers."""
+    pid = b.bid
+    trace_w = 0.55
+    trace_d = 0.44
+    pad_r = 0.38
+
+    for face in ("S", "N", "W", "E"):
+        span = b.w if face in ("S", "N") else b.d
+        blocked_h = touch[face]
+        # Skip faces that are blocked by a touching neighbor over most of their height (e.g. LE West)
+        z_start = max(b.z_base + 2.2, b.z_base + blocked_h + 1.4)
+        z_end = b.z_base + body_h - 1.5
+        # Stagger W/E Z spans inside S/N Z spans so corner-pier via pads can NEVER touch adjacent faces!
+        if face in ("W", "E"):
+            z_start += 0.9
+            z_end -= 0.9
+        if z_end - z_start < 4.0:
+            continue
+
+        z_mid0 = z_start + (z_end - z_start) * 0.46
+        z_mid1 = z_mid0 + 0.55
+
+        for side_idx, is_right in enumerate((False, True)):
+            # Stay >= 0.465 mm clear of corner seam (> 0.44 mm depth!) and cleanly on the 1.15 mm pilaster
+            u_bot = (span - 0.74) if is_right else 0.74
+            u_top = (span - 0.84) if is_right else 0.84
+            if face in ("S", "N"):
+                u_min = min(u_bot, u_top) - pad_r
+                u_max = max(u_bot, u_top) + pad_r
+                if _in_arch_exclusion(pid, face, b.x + u_min, b.x + u_max, z_start - pad_r, z_end + pad_r):
+                    continue
+            pts = [
+                (u_bot, z_start),
+                (u_bot, z_mid0),
+                (u_top, z_mid1),
+                (u_top, z_end),
+            ]
+            cuts.extend(_make_pcb_trace_cut(f"{pid}_pcb_{face}_{side_idx}", b, face, pts, trace_w, trace_d, pad_r))
+
+
 def _add_facade_details(
     b: BuildingSpec,
     touch: dict[str, float],
     body_h: float,
     adds: list[bpy.types.Object],
+    cuts: list[bpy.types.Object],
 ) -> None:
-    """Add corner quoins, eave dentils, arched window keystones, molded hoods, and sloped awnings."""
+    """Add corner quoins / hero PCB traces, eave dentils, LW-grade windows, and sloped awnings."""
     pid = b.bid
     pil = min(1.15, b.w * 0.16, b.d * 0.16)
+    wall_t = 1.45 if min(b.w, b.d) >= 7.0 else 1.25
     floor_pitch = 4.6 if body_h >= 12.0 else 4.2
     n_floors = max(1, int((body_h - 1.4) // floor_pitch))
     actual_pitch = (body_h - 1.6) / n_floors
 
-    # 1) Alternating beveled corner stone quoin teeth stepping cleanly out from corner pilasters
-    #    along the recessed masonry wall (inset 0.04 mm from outer pilaster face -> ZERO coplanar pinch edges!)
-    if body_h >= 5.0 and b.bid != "T":
+    # 1) Alternating beveled corner stone quoin teeth on cottages/fillers/apron buildings
+    #    (Tall/hero buildings keep sleek pilasters for engraved cybernetic PCB wall traces!)
+    if body_h >= 5.0 and b.bid not in HERO_PCB_TRACE_BIDS:
         z_q = b.z_base + 1.65
         q_idx = 0
         while z_q + 1.05 <= b.z_base + body_h - 0.95:
@@ -789,10 +1053,11 @@ def _add_facade_details(
             # Subtle chamfered corner armor bands wrapping the tower string courses
             adds.append(make_box_obj(f"T_band_{fl}", b.x + 0.02, b.y + 0.02, zf - 0.52, b.x + b.w - 0.02, b.y + b.d - 0.02, zf - 0.14, bevel=0.08, bevel_segs=1))
 
-    # 3) Per-face eave dentils, arched window keystones, and 45-deg sloped ribbed doorways awnings
+    # 3) Per-face eave dentils, LW-grade sculpted windows, and 45-deg sloped ribbed doorway awnings
     for face in ("S", "N", "W", "E"):
         span = b.w if face in ("S", "N") else b.d
         blocked_h = touch[face]
+        wall_is_flush = blocked_h > 1.0
         avail_span = span - 2.0 * max(pil, 1.2)
         if avail_span < 2.2:
             continue
@@ -858,30 +1123,22 @@ def _add_facade_details(
                     aw_z1 = aw_z0 + 0.78
                     if aw_z1 <= b.z_base + body_h - 0.15:
                         adds.append(_make_sloped_awning(f"{pid}_awn_{face}_{bi}", b, face, u_c, aw_w, aw_z0, aw_z1))
-                elif use_arch:
-                    # Sculpted beveled keystone centered cleanly above the arch crown!
-                    kz0 = z_fl + fh - 0.02
-                    kz1 = min(kz0 + 0.72, b.z_base + body_h - 0.05)
-                    if kz1 - kz0 >= 0.35:
-                        k_obj = _face_box(
-                            f"{pid}_wkey_{face}_{fl}_{bi}",
-                            b, face, u_c - 0.34, u_c + 0.34,
-                            kz0, kz1, embed=0.62, proud_from_outer=0.0, bevel=0.07, bevel_segs=1,
-                        )
-                        if k_obj:
-                            adds.append(k_obj)
                 else:
-                    # Sculpted beveled pedimented lintel cap above rectangular windows
-                    lz0 = z_fl + fh + 0.02
-                    lz1 = min(lz0 + 0.56, b.z_base + body_h - 0.08)
-                    if lz1 - lz0 >= 0.32:
-                        l_obj = _face_box(
-                            f"{pid}_whood_{face}_{fl}_{bi}",
-                            b, face, u_c - win_w * 0.56, u_c + win_w * 0.56,
-                            lz0, lz1, embed=0.62, proud_from_outer=0.0, bevel=0.08, bevel_segs=1,
+                    _add_bldg_window_detail(
+                        f"{pid}_w{face}_{fl}_{bi}", b, face, u_c, z_fl,
+                        win_w=win_w, win_h=fh, body_h=body_h,
+                        arched=use_arch, wall_is_flush=wall_is_flush, adds=adds,
+                    )
+                    cuts.append(
+                        _make_bldg_window_cut(
+                            f"{pid}_wcut_{face}_{fl}_{bi}", b, face, u_c, z_fl,
+                            win_w=win_w, win_h=fh, wall_t=wall_t, arched=use_arch,
                         )
-                        if l_obj:
-                            adds.append(l_obj)
+                    )
+
+    # 4) Engraved vertical cybernetic PCB wall traces on tall/hero building corner piers
+    if b.bid in HERO_PCB_TRACE_BIDS:
+        _add_hero_pcb_wall_traces(b, touch, body_h, cuts)
 
 
 def _make_lw_window_cut(
@@ -899,8 +1156,8 @@ def _make_lw_window_cut(
     arched: bool,
 ) -> bpy.types.Object:
     """Create a clean rectangular or arched window re-cut volume for LW's open W/N/E windows."""
-    # Offset +0.015 mm outward from OpenSCAD's exact aperture to avoid coplanar MANIFOLD slivers.
-    eps = 0.015
+    # Offset +0.025 mm outward from OpenSCAD's exact aperture to avoid coplanar MANIFOLD slivers.
+    eps = 0.025
     hw = win_w / 2.0 + eps
     z0 = -eps
     if arched:
@@ -1434,7 +1691,7 @@ def build_building_group(group_name: str) -> dict:
         n_adds, n_cuts = len(adds), len(cuts)
 
         _add_roof_details(b, body_h, roof_h, adds, cuts)
-        _add_facade_details(b, touch, body_h, adds)
+        _add_facade_details(b, touch, body_h, adds, cuts)
 
         # Re-open T's north door after the armor-band union. The band sits across
         # the lower door reveal; the arched baseline opening must stay clear.

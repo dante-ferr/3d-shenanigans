@@ -230,7 +230,7 @@
       "nozzle_mm": 0.2,
       "grams": 0.61,
       "minutes": 29.98,
-      "vol_cm3": 0.4742
+      "vol_cm3": 0.4743
     },
     "pulley_20t.stl": {
       "plate": 1,
@@ -286,175 +286,175 @@
       "nozzle_mm": 0.2,
       "grams": 6.84,
       "minutes": 99.0,
-      "vol_cm3": 10.8685
+      "vol_cm3": 10.8679
     },
     "bldg_load_pair.stl": {
       "plate": 6,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
       "grams": 8.03,
-      "minutes": 166.59,
-      "vol_cm3": 9.9377
+      "minutes": 166.77,
+      "vol_cm3": 9.9244
     },
     "bldg_stop8.stl": {
       "plate": 6,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 0.86,
-      "minutes": 17.92,
-      "vol_cm3": 1.0693
+      "grams": 0.85,
+      "minutes": 17.64,
+      "vol_cm3": 1.0499
     },
     "arches.stl": {
       "plate": 6,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
       "grams": 0.59,
-      "minutes": 12.16,
+      "minutes": 12.19,
       "vol_cm3": 0.7252
     },
     "display_frame.stl": {
       "plate": 6,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 1.36,
-      "minutes": 28.33,
+      "grams": 1.37,
+      "minutes": 28.4,
       "vol_cm3": 1.69
     },
     "bldg_monument.stl": {
       "plate": 7,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 2.86,
-      "minutes": 72.64,
+      "grams": 2.9,
+      "minutes": 73.71,
       "vol_cm3": 2.758
     },
     "bldg_stop2_w2.stl": {
       "plate": 7,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 3.36,
-      "minutes": 85.19,
-      "vol_cm3": 3.2343
+      "grams": 3.33,
+      "minutes": 84.63,
+      "vol_cm3": 3.1667
     },
     "bldg_stop3.stl": {
       "plate": 7,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 2.31,
-      "minutes": 58.59,
-      "vol_cm3": 2.2245
+      "grams": 2.27,
+      "minutes": 57.74,
+      "vol_cm3": 2.1604
     },
     "bldg_apron_p7p8.stl": {
       "plate": 7,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 1.63,
-      "minutes": 41.44,
-      "vol_cm3": 1.5732
+      "grams": 1.65,
+      "minutes": 41.96,
+      "vol_cm3": 1.5699
     },
     "bldg_tower.stl": {
       "plate": 7,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 0.9,
-      "minutes": 22.89,
-      "vol_cm3": 0.8692
+      "grams": 0.89,
+      "minutes": 22.69,
+      "vol_cm3": 0.849
     },
     "bldg_apron_w.stl": {
       "plate": 7,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 2.1,
-      "minutes": 53.19,
-      "vol_cm3": 2.0193
+      "grams": 2.12,
+      "minutes": 53.92,
+      "vol_cm3": 2.0176
     },
     "bldg_stop1_b1.stl": {
       "plate": 7,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 1.09,
-      "minutes": 27.6,
-      "vol_cm3": 1.0479
+      "grams": 1.07,
+      "minutes": 27.05,
+      "vol_cm3": 1.012
     },
     "bldg_stop4_w4.stl": {
       "plate": 7,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 1.47,
-      "minutes": 37.46,
-      "vol_cm3": 1.4224
+      "grams": 1.49,
+      "minutes": 37.3,
+      "vol_cm3": 1.3956
     },
     "bldg_stop5_s5.stl": {
       "plate": 8,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
       "grams": 2.1,
-      "minutes": 51.52,
-      "vol_cm3": 1.9765
+      "minutes": 51.3,
+      "vol_cm3": 1.9553
     },
     "bldg_stop9.stl": {
       "plate": 8,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 1.11,
-      "minutes": 27.25,
-      "vol_cm3": 1.0455
+      "grams": 1.1,
+      "minutes": 26.82,
+      "vol_cm3": 1.0221
     },
     "bldg_stop10.stl": {
       "plate": 8,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 1.16,
-      "minutes": 28.3,
-      "vol_cm3": 1.0858
+      "grams": 1.14,
+      "minutes": 27.99,
+      "vol_cm3": 1.0668
     },
     "bldg_apron_f4.stl": {
       "plate": 8,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
       "grams": 1.34,
-      "minutes": 32.74,
-      "vol_cm3": 1.256
+      "minutes": 32.92,
+      "vol_cm3": 1.2548
     },
     "bldg_apron_mid.stl": {
       "plate": 8,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
       "grams": 0.87,
-      "minutes": 21.25,
-      "vol_cm3": 0.8153
+      "minutes": 21.39,
+      "vol_cm3": 0.8152
     },
     "bldg_fillers_west.stl": {
       "plate": 8,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 1.22,
-      "minutes": 29.94,
-      "vol_cm3": 1.1487
+      "grams": 1.23,
+      "minutes": 30.14,
+      "vol_cm3": 1.1488
     },
     "bldg_court_n9e9.stl": {
       "plate": 8,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
       "grams": 0.92,
-      "minutes": 22.43,
-      "vol_cm3": 0.8605
+      "minutes": 22.59,
+      "vol_cm3": 0.8609
     },
     "bldg_fillers_east.stl": {
       "plate": 8,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 0.87,
-      "minutes": 21.28,
-      "vol_cm3": 0.8165
+      "grams": 0.88,
+      "minutes": 21.43,
+      "vol_cm3": 0.8168
     },
     "bldg_stop7_e7.stl": {
       "plate": 8,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 1.11,
-      "minutes": 27.29,
-      "vol_cm3": 1.047
+      "grams": 1.12,
+      "minutes": 27.42,
+      "vol_cm3": 1.0452
     }
   }
 }

@@ -1097,29 +1097,13 @@ def _build_standard_building_block(
                     elif face == "E":
                         solids.append(scad_box(b.x + b.w - inset - 0.35, b.y + u_c - aw_w / 2.0, aw_z, inset + 0.35, aw_w, 0.65))
                 else:
+                    # Molded sills, jambs, pedimented hoods, archivolts & keystones are sculpted in Blender.
                     cuts.append(_window_aperture(face, b.x, b.y, b.w, b.d, u_c, z_fl, win_w, fh, wall_t + 0.6, arched=use_arch))
-                    solids.extend(_window_sill_and_lintel(face, b.x, b.y, b.w, b.d, u_c, z_fl, win_w, fh, inset))
 
     if arch_pocket:
         cuts.append(arch_pocket)
 
-    # Subtle cybernetic vertical data-conduit grooves on the tall civic Tower (T) corner pilasters
-    # Staggered Z spans + 0.28 mm depth keep adjacent face grooves completely separated -> 100% manifold!
-    if b.bid == "T":
-        t_z0, t_z1 = b.z_base + 2.6, b.z_base + body_h - 2.8
-        t_tr_s = [
-            [(b.x + 0.62, t_z0), (b.x + 0.62, t_z1)],
-            [(b.x + b.w - 0.62, t_z0), (b.x + b.w - 0.62, t_z1)],
-        ]
-        tr_s_2d = "\n".join(_trace_2d_segments(t, width=0.45, pad_r=0.42) for t in t_tr_s)
-        cuts.append(f"translate([0, {fmt(b.y + 0.28)}, 0]) rotate([90, 0, 0]) linear_extrude(height=0.40) union() {{ {tr_s_2d} }}")
-        t_tr_side = [
-            [(b.y + 0.62, t_z0 + 1.8), (b.y + 0.62, t_z1 - 1.8)],
-            [(b.y + b.d - 0.62, t_z0 + 1.8), (b.y + b.d - 0.62, t_z1 - 1.8)],
-        ]
-        tr_side_2d = "\n".join(_trace_2d_segments(t, width=0.45, pad_r=0.42) for t in t_tr_side)
-        cuts.append(f"translate([{fmt(b.x - 0.12)}, 0, 0]) rotate([90, 0, 90]) linear_extrude(height=0.40) union() {{ {tr_side_2d} }}")
-        cuts.append(f"translate([{fmt(b.x + b.w - 0.28)}, 0, 0]) rotate([90, 0, 90]) linear_extrude(height=0.40) union() {{ {tr_side_2d} }}")
+    # Cybernetic vertical PCB wall traces on T and other hero buildings are engraved in Blender.
 
     wall_block = scad_color(wall_col, "union() {\n" + "\n".join(f"  {s}" for s in solids) + "\n}")
     roof_block = scad_color(roof_col, "union() {\n" + "\n".join(f"  {r}" for r in roof_parts) + "\n}")
