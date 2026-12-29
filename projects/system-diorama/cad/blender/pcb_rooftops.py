@@ -10,8 +10,8 @@ rooftops so the city subtly reads as a living miniature of a computer system:
 
 Monument (M / bldg_monument.stl) is intentionally left untouched.
 
-Design constraints (0.2 mm nozzle / 0.08 mm layers):
-  - Minimum solid feature >= 0.45 mm everywhere
+Design constraints (0.4 mm-nozzle proportions, printed on 0.2 mm nozzle):
+  - Minimum solid feature >= 0.60 mm everywhere (fins, leads, shroud walls, pins, collars, flanges)
   - Zero floating overhangs (every base embeds cleanly into the roof)
   - Zero interference with keyed bases, LED bores, shared light passages,
     LW's OLED PCB slot, or arch tenon sockets.
@@ -70,7 +70,7 @@ def _placements_for(bid: str, x: float, y: float, w: float, d: float, h: float, 
     info = _roof_top_info(bid, x, y, w, d, h, z_base, roof)
     cx, cy, zs = info["cx"], info["cy"], info["z_surface"]
 
-    # 1. Finned Heatsink Penthouse: LW, stop-2, stop-3
+    # 1. Finned Heatsink Penthouse: LW, stop-2, stop-3 (>= 0.65 mm chunky fins)
     if bid == "LW":
         # LW flat mansard plateau: x=4.2..28.8, y=55.2..74.8 at z=80.70.
         # Keep y >= 59.5 so it stays 100% aft of the OLED PCB slot (y=53.55..55.75).
@@ -79,14 +79,14 @@ def _placements_for(bid: str, x: float, y: float, w: float, d: float, h: float, 
             "cx": cx,
             "cy": y + 14.2,       # y = 66.2 -> spans 60.2..72.2
             "z0": zs,
-            "sx": 15.6,
-            "sy": 11.6,
-            "base_h": 0.65,
-            "fin_h": 2.35,
-            "fin_t": 0.52,
-            "fin_gap": 0.56,
-            "center_channel": 1.35,
-            "embed": 0.40,
+            "sx": 15.8,
+            "sy": 11.8,
+            "base_h": 0.72,
+            "fin_h": 2.45,
+            "fin_t": 0.68,
+            "fin_gap": 0.68,
+            "center_channel": 1.50,
+            "embed": 0.45,
         }]
     if bid == "stop-2":
         # Mansard flat plateau: 9.6 x 7.6 mm at z=74.70
@@ -95,14 +95,14 @@ def _placements_for(bid: str, x: float, y: float, w: float, d: float, h: float, 
             "cx": cx,
             "cy": cy,
             "z0": zs,
-            "sx": 7.6,
-            "sy": 5.6,
-            "base_h": 0.55,
-            "fin_h": 1.85,
-            "fin_t": 0.50,
-            "fin_gap": 0.52,
+            "sx": 7.8,
+            "sy": 5.8,
+            "base_h": 0.65,
+            "fin_h": 1.95,
+            "fin_t": 0.65,
+            "fin_gap": 0.65,
             "center_channel": 0.0,
-            "embed": 0.38,
+            "embed": 0.42,
         }]
     if bid == "stop-3":
         # Stepped inner roof deck: 13.8 x 9.8 mm at z=72.50
@@ -111,17 +111,17 @@ def _placements_for(bid: str, x: float, y: float, w: float, d: float, h: float, 
             "cx": cx,
             "cy": cy,
             "z0": zs,
-            "sx": 9.8,
-            "sy": 6.6,
-            "base_h": 0.60,
-            "fin_h": 2.05,
-            "fin_t": 0.52,
-            "fin_gap": 0.54,
-            "center_channel": 1.10,
-            "embed": 0.40,
+            "sx": 10.0,
+            "sy": 6.8,
+            "base_h": 0.68,
+            "fin_h": 2.15,
+            "fin_t": 0.65,
+            "fin_gap": 0.65,
+            "center_channel": 1.25,
+            "embed": 0.45,
         }]
 
-    # 2. QFP / BGA Square IC Chip: LE, stop-5, stop-8
+    # 2. QFP / BGA Square IC Chip: LE, stop-5, stop-8 (>= 0.60 mm chunky leads & pads)
     if bid == "LE":
         # Hip flat plateau: 9.44 x 13.44 mm at z=58.70
         return [{
@@ -130,45 +130,45 @@ def _placements_for(bid: str, x: float, y: float, w: float, d: float, h: float, 
             "cy": cy,
             "z0": zs,
             "body": 6.2,
-            "body_h": 1.55,
-            "pad_h": 0.38,
-            "n_leads": 5,
-            "lead_w": 0.50,
-            "lead_len": 0.55,
-            "lead_h": 0.52,
-            "embed": 0.40,
+            "body_h": 1.65,
+            "pad_h": 0.60,
+            "n_leads": 4,
+            "lead_w": 0.66,
+            "lead_len": 0.65,
+            "lead_h": 0.65,
+            "embed": 0.45,
         }]
     if bid == "stop-5":
         # Hip flat plateau: 7.44 x 7.44 mm at z=58.70; NW chimney at x<=138.45, y>=33.17
         return [{
             "kind": "qfp",
-            "cx": x + 7.6,        # 141.6 -> leads span 138.9..144.3
-            "cy": y + 6.4,        # 30.4  -> leads span 27.7..33.1
+            "cx": x + 7.6,        # 141.6 -> leads span 138.78..144.42
+            "cy": y + 6.4,        # 30.4  -> leads span 27.58..33.22
             "z0": zs,
             "body": 4.4,
-            "body_h": 1.35,
-            "pad_h": 0.35,
+            "body_h": 1.45,
+            "pad_h": 0.60,
             "n_leads": 3,
-            "lead_w": 0.50,
-            "lead_len": 0.50,
-            "lead_h": 0.48,
-            "embed": 0.40,
+            "lead_w": 0.62,
+            "lead_len": 0.62,
+            "lead_h": 0.62,
+            "embed": 0.45,
         }]
     if bid == "stop-8":
         # Hip flat plateau: 6.58 x 7.58 mm at z=55.70; NW chimney at x<=67.95, y>=9.45
         return [{
             "kind": "qfp",
-            "cx": x + 6.5,        # 70.5 -> leads span 68.0..73.0
-            "cy": y + 5.8,        # 6.8  -> leads span 4.3..9.3
+            "cx": x + 6.5,        # 70.5 -> leads span 67.9..73.1
+            "cy": y + 5.8,        # 6.8  -> leads span 4.2..9.4
             "z0": zs,
             "body": 4.0,
-            "body_h": 1.30,
-            "pad_h": 0.35,
+            "body_h": 1.40,
+            "pad_h": 0.60,
             "n_leads": 3,
-            "lead_w": 0.48,
-            "lead_len": 0.48,
-            "lead_h": 0.48,
-            "embed": 0.40,
+            "lead_w": 0.62,
+            "lead_len": 0.60,
+            "lead_h": 0.62,
+            "embed": 0.45,
         }]
 
     # 3. Cylindrical Electrolytic Capacitors: stop-4, stop-7, P8 (A3)
@@ -176,46 +176,46 @@ def _placements_for(bid: str, x: float, y: float, w: float, d: float, h: float, 
         # gable_y ridge at x=145.0; NW chimney at y=50.77..52.27 -> place pair on south half of ridge
         return [{
             "kind": "capacitors",
-            "centers": [(cx, y + 5.0), (cx, y + 8.4)],
+            "centers": [(cx, y + 4.9), (cx, y + 8.4)],
             "z0": zs,
-            "radius": 1.30,
-            "heights": [2.75, 2.35],
-            "plinth_sx": 3.10,
-            "plinth_sy": 6.60,
+            "radius": 1.35,
+            "heights": [2.85, 2.45],
+            "plinth_sx": 3.25,
+            "plinth_sy": 6.80,
             "plinth_cx": cx,
-            "plinth_cy": y + 6.7,
-            "plinth_h": 0.40,
-            "embed": 1.35,        # embeds cleanly into gable slope with zero floating edge
+            "plinth_cy": y + 6.65,
+            "plinth_h": 0.60,
+            "embed": 1.40,        # embeds cleanly into gable slope with zero floating edge
         }]
     if bid == "stop-7":
         # gable_x ridge at y=9.5; no chimney
         return [{
             "kind": "capacitors",
-            "centers": [(cx - 1.9, cy), (cx + 1.9, cy)],
+            "centers": [(cx - 1.95, cy), (cx + 1.95, cy)],
             "z0": zs,
-            "radius": 1.38,
-            "heights": [2.75, 2.75],
-            "plinth_sx": 7.00,
-            "plinth_sy": 3.20,
+            "radius": 1.42,
+            "heights": [2.85, 2.85],
+            "plinth_sx": 7.20,
+            "plinth_sy": 3.35,
             "plinth_cx": cx,
             "plinth_cy": cy,
-            "plinth_h": 0.40,
-            "embed": 1.35,
+            "plinth_h": 0.60,
+            "embed": 1.40,
         }]
     if bid == "P8":
         # A3 (bldg_apron_p7p8): mansard flat plateau 7.64 x 3.64 mm at z=46.70
         return [{
             "kind": "capacitors",
-            "centers": [(cx - 1.65, cy), (cx + 1.65, cy)],
+            "centers": [(cx - 1.70, cy), (cx + 1.70, cy)],
             "z0": zs,
-            "radius": 1.18,
-            "heights": [2.55, 2.15],
-            "plinth_sx": 6.10,
-            "plinth_sy": 2.70,
+            "radius": 1.22,
+            "heights": [2.60, 2.20],
+            "plinth_sx": 6.30,
+            "plinth_sy": 2.90,
             "plinth_cx": cx,
             "plinth_cy": cy,
-            "plinth_h": 0.38,
-            "embed": 0.40,
+            "plinth_h": 0.60,
+            "embed": 0.45,
         }]
 
     # 4. SMD Resistor / Capacitor Array & Mini Pin-Header Bank: stop-10, P1 (A1), F4 (A4)
@@ -225,28 +225,28 @@ def _placements_for(bid: str, x: float, y: float, w: float, d: float, h: float, 
             {
                 "kind": "pin_header",
                 "cx": cx,
-                "cy": cy + 1.35,
+                "cy": cy + 1.40,
                 "z0": zs,
                 "n_pins": 4,
-                "pitch": 1.30,
-                "shroud_d": 2.10,
-                "shroud_h": 1.45,
-                "wall_t": 0.48,
-                "pin_w": 0.52,
-                "pin_h": 1.25,
-                "embed": 0.38,
+                "pitch": 1.45,
+                "shroud_d": 2.45,
+                "shroud_h": 1.60,
+                "wall_t": 0.62,
+                "pin_w": 0.62,
+                "pin_h": 1.38,
+                "embed": 0.42,
             },
             {
                 "kind": "smd_array",
                 "cx": cx,
-                "cy": cy - 1.35,
+                "cy": cy - 1.45,
                 "z0": zs,
                 "count": 3,
-                "pitch": 2.15,
-                "chip_w": 1.35,
-                "chip_l": 2.10,
-                "chip_h": 0.92,
-                "embed": 0.38,
+                "pitch": 2.25,
+                "chip_w": 1.45,
+                "chip_l": 2.20,
+                "chip_h": 1.05,
+                "embed": 0.42,
             },
         ]
     if bid == "P1":
@@ -255,28 +255,28 @@ def _placements_for(bid: str, x: float, y: float, w: float, d: float, h: float, 
             {
                 "kind": "pin_header",
                 "cx": cx,
-                "cy": cy + 1.35,
+                "cy": cy + 1.40,
                 "z0": zs,
                 "n_pins": 3,
-                "pitch": 1.25,
-                "shroud_d": 1.95,
-                "shroud_h": 1.35,
-                "wall_t": 0.46,
-                "pin_w": 0.50,
-                "pin_h": 1.15,
-                "embed": 0.38,
+                "pitch": 1.24,
+                "shroud_d": 2.35,
+                "shroud_h": 1.50,
+                "wall_t": 0.62,
+                "pin_w": 0.60,
+                "pin_h": 1.30,
+                "embed": 0.42,
             },
             {
                 "kind": "smd_array",
                 "cx": cx,
-                "cy": cy - 1.25,
+                "cy": cy - 1.35,
                 "z0": zs,
                 "count": 2,
-                "pitch": 2.15,
-                "chip_w": 1.35,
-                "chip_l": 2.00,
-                "chip_h": 0.88,
-                "embed": 0.38,
+                "pitch": 2.25,
+                "chip_w": 1.45,
+                "chip_l": 2.10,
+                "chip_h": 1.00,
+                "embed": 0.42,
             },
         ]
     if bid == "F4":
@@ -284,33 +284,33 @@ def _placements_for(bid: str, x: float, y: float, w: float, d: float, h: float, 
         return [
             {
                 "kind": "pin_header",
-                "cx": x + 7.5,    # 141.1 -> spans ~138.1..144.1
-                "cy": y + 5.2,    # -8.8  -> spans ~-9.85..-7.75
+                "cx": x + 7.6,    # 141.2 -> spans ~138.47..143.93
+                "cy": y + 5.1,    # -8.9  -> spans ~-10.1..-7.7
                 "z0": zs,
-                "n_pins": 4,
-                "pitch": 1.25,
-                "shroud_d": 2.00,
-                "shroud_h": 1.40,
-                "wall_t": 0.48,
-                "pin_w": 0.50,
-                "pin_h": 1.20,
-                "embed": 0.38,
+                "n_pins": 3,
+                "pitch": 1.45,
+                "shroud_d": 2.40,
+                "shroud_h": 1.55,
+                "wall_t": 0.62,
+                "pin_w": 0.62,
+                "pin_h": 1.35,
+                "embed": 0.42,
             },
             {
                 "kind": "smd_array",
-                "cx": x + 7.5,
-                "cy": y + 7.8,    # -6.2  -> spans ~-7.2..-5.2 (clear of chimney y>=-4.87!)
+                "cx": x + 7.6,
+                "cy": y + 7.8,    # -6.2  -> spans ~-7.25..-5.15 (clear of chimney y>=-4.87!)
                 "z0": zs,
                 "count": 2,
-                "pitch": 2.35,
-                "chip_w": 1.40,
-                "chip_l": 1.95,
-                "chip_h": 0.90,
-                "embed": 0.38,
+                "pitch": 2.45,
+                "chip_w": 1.48,
+                "chip_l": 2.10,
+                "chip_h": 1.02,
+                "embed": 0.42,
             },
         ]
 
-    # 5. Subtle Micro-Oscillator Crystal Can on Tower T
+    # 5. Subtle Micro-Oscillator Crystal Can on Tower T (>= 0.62 mm sturdy proportions)
     if bid == "T":
         # Tower crown cap is 1.90 x 1.90 mm centered at (113.0, 49.0), z_top = 68.70
         return [{
@@ -318,15 +318,15 @@ def _placements_for(bid: str, x: float, y: float, w: float, d: float, h: float, 
             "cx": cx,
             "cy": cy,
             "z0": zs,
-            "flange_sx": 2.35,
-            "flange_sy": 1.55,
-            "flange_h": 0.42,
-            "can_sx": 1.75,
-            "can_sy": 1.05,
-            "can_h": 1.40,
-            "antenna_r": 0.34,
-            "antenna_h": 0.85,
-            "embed": 0.35,
+            "flange_sx": 2.50,
+            "flange_sy": 1.75,
+            "flange_h": 0.62,
+            "can_sx": 1.90,
+            "can_sy": 1.22,
+            "can_h": 1.50,
+            "antenna_r": 0.42,
+            "antenna_h": 0.90,
+            "embed": 0.40,
         }]
 
     return []
@@ -376,16 +376,16 @@ def get_pcb_rooftop_color_boxes(
             pcx, pcy = spec["plinth_cx"], spec["plinth_cy"]
             phx, phy = spec["plinth_sx"] / 2.0 + 0.10, spec["plinth_sy"] / 2.0 + 0.10
             z_pl = z0 + spec["plinth_h"]
-            boxes.append((f"pcb-cap-base-{idx}", [pcx - phx, pcy - phy, z0 + 0.04], [pcx + phx, pcy + phy, z_pl + 0.36], "cap_collar"))
+            boxes.append((f"pcb-cap-base-{idx}", [pcx - phx, pcy - phy, z0 + 0.04], [pcx + phx, pcy + phy, z_pl + 0.62], "cap_collar"))
             for ci, ((ccx, ccy), ch) in enumerate(zip(spec["centers"], spec["heights"])):
                 r = spec["radius"] + 0.10
-                boxes.append((f"pcb-cap-can-{idx}-{ci}", [ccx - r, ccy - r, z_pl + 0.30], [ccx + r, ccy + r, z_pl + ch + 0.20], "cap_can"))
+                boxes.append((f"pcb-cap-can-{idx}-{ci}", [ccx - r, ccy - r, z_pl + 0.56], [ccx + r, ccy + r, z_pl + ch + 0.20], "cap_can"))
 
         elif kind == "pin_header":
             cx, cy = spec["cx"], spec["cy"]
             n = spec["n_pins"]
             pitch = spec["pitch"]
-            tot_w = (n - 1) * pitch + spec["pin_w"] + 2.0 * (spec["wall_t"] + 0.35)
+            tot_w = (n - 1) * pitch + spec["pin_w"] + 2.0 * (spec["wall_t"] + 0.28)
             hx = tot_w / 2.0 + 0.10
             hy = spec["shroud_d"] / 2.0 + 0.10
             # Shroud housing (dark polymer)
@@ -393,14 +393,14 @@ def get_pcb_rooftop_color_boxes(
             # Inner gold/copper pin tips
             ihx = ((n - 1) * pitch + spec["pin_w"]) / 2.0 + 0.05
             ihy = spec["pin_w"] / 2.0 + 0.05
-            boxes.append((f"pcb-hdr-pins-{idx}", [cx - ihx, cy - ihy, z0 + 0.35], [cx + ihx, cy + ihy, z0 + spec["pin_h"] + 0.20], "header_pin"))
+            boxes.append((f"pcb-hdr-pins-{idx}", [cx - ihx, cy - ihy, z0 + 0.55], [cx + ihx, cy + ihy, z0 + spec["pin_h"] + 0.20], "header_pin"))
 
         elif kind == "smd_array":
             cx, cy = spec["cx"], spec["cy"]
             cnt = spec["count"]
             pitch = spec["pitch"]
             cw, cl, ch = spec["chip_w"], spec["chip_l"], spec["chip_h"]
-            cap_l = max(0.45, cl * 0.24)
+            cap_l = max(0.62, cl * 0.28)
             x_start = cx - (cnt - 1) * pitch / 2.0
             for si in range(cnt):
                 scx = x_start + si * pitch
@@ -552,9 +552,9 @@ def _build_qfp(
         adds.append(make_box_obj(f"{pid}_pcb_qfp_lw_{k}", cx - hb - lead_len, cy + off - lead_w / 2.0, z_l0, cx - hb + 0.20, cy + off + lead_w / 2.0, z_l1, bevel=0.06, bevel_segs=1))
         adds.append(make_box_obj(f"{pid}_pcb_qfp_le_{k}", cx + hb - 0.20, cy + off - lead_w / 2.0, z_l0, cx + hb + lead_len, cy + off + lead_w / 2.0, z_l1, bevel=0.06, bevel_segs=1))
 
-    # Crisp circular Pin-1 dimple recessed into the SW corner of the IC top face
-    dimple_r = max(0.42, min(0.56, body * 0.11))
-    dimple_off = hb - dimple_r - 0.48
+    # Crisp circular Pin-1 dimple recessed into the SW corner of the IC top face (>= 1.0 mm Ø)
+    dimple_r = max(0.50, min(0.62, body * 0.12))
+    dimple_off = hb - dimple_r - 0.46
     cuts.append(
         make_cyl_obj(
             f"{pid}_pcb_qfp_pin1",
@@ -596,13 +596,13 @@ def _build_capacitors(
 
     z_pl = z0 + plinth_h
     for ci, ((ccx, ccy), ch) in enumerate(zip(spec["centers"], spec["heights"])):
-        # Base rubber collar ring
+        # Base rubber collar ring (>= 0.60 mm tall above plinth)
         adds.append(
             make_cyl_obj(
                 f"{pid}_pcb_cap_collar_{ci}",
                 ccx, ccy,
-                z_pl - 0.12, 0.46,
-                r + 0.12, r + 0.08,
+                z_pl - 0.12, 0.74,
+                r + 0.16, r + 0.12,
                 segs=24, cap_bevel=0.06,
             )
         )
@@ -613,24 +613,24 @@ def _build_capacitors(
                 ccx, ccy,
                 z_pl - 0.10, ch + 0.10,
                 r, r,
-                segs=24, cap_bevel=0.12,
+                segs=24, cap_bevel=0.14,
             )
         )
-        # Subtle top cross-vent score (+) recessed 0.28 mm into the can crown
-        vent_l = r * 1.15
-        vent_w = 0.45
+        # Chunky top cross-vent score (+) recessed 0.32 mm into the can crown (0.60 mm wide)
+        vent_l = r * 1.22
+        vent_w = 0.60
         z_vt = z_pl + ch
         cuts.append(
             make_box_obj(
                 f"{pid}_pcb_cap_vx_{ci}",
-                ccx - vent_l / 2.0, ccy - vent_w / 2.0, z_vt - 0.28,
+                ccx - vent_l / 2.0, ccy - vent_w / 2.0, z_vt - 0.32,
                 ccx + vent_l / 2.0, ccy + vent_w / 2.0, z_vt + 0.25,
             )
         )
         cuts.append(
             make_box_obj(
                 f"{pid}_pcb_cap_vy_{ci}",
-                ccx - vent_w / 2.0, ccy - vent_l / 2.0, z_vt - 0.28,
+                ccx - vent_w / 2.0, ccy - vent_l / 2.0, z_vt - 0.32,
                 ccx + vent_w / 2.0, ccy + vent_l / 2.0, z_vt + 0.25,
             )
         )
@@ -654,21 +654,21 @@ def _build_pin_header(
     pin_h = spec["pin_h"]
     embed = spec["embed"]
 
-    inner_w = (n - 1) * pitch + pin_w + 0.70
+    inner_w = (n - 1) * pitch + pin_w + 0.56
     outer_w = inner_w + 2.0 * wall_t
-    inner_d = max(shroud_d - 2.0 * wall_t, pin_w + 0.50)
-    notch_w = min(1.20, inner_w * 0.35)
+    inner_d = max(shroud_d - 2.0 * wall_t, pin_w + 0.48)
+    notch_w = min(1.20, max(0.75, outer_w - 2.0 * (wall_t + 0.65)))
 
-    # Floor slab embedded cleanly into roof (built from solid walls + floor so pins never get cut)
+    # Floor slab embedded cleanly into roof (>= 0.60 mm above roof)
     adds.append(
         make_box_obj(
             f"{pid}_pcb_hdr_floor",
             cx - outer_w / 2.0, cy - shroud_d / 2.0, z0 - embed,
-            cx + outer_w / 2.0, cy + shroud_d / 2.0, z0 + 0.42,
+            cx + outer_w / 2.0, cy + shroud_d / 2.0, z0 + 0.60,
             bevel=0.06, bevel_segs=1,
         )
     )
-    z_w0 = z0 + 0.28
+    z_w0 = z0 + 0.40
     z_w1 = z0 + shroud_h
     # North, West, East full shroud walls
     adds.append(make_box_obj(f"{pid}_pcb_hdr_wn", cx - outer_w / 2.0, cy + inner_d / 2.0, z_w0, cx + outer_w / 2.0, cy + shroud_d / 2.0, z_w1, bevel=0.06, bevel_segs=1))
@@ -704,7 +704,7 @@ def _build_smd_array(
     pitch = spec["pitch"]
     cw, cl, ch = spec["chip_w"], spec["chip_l"], spec["chip_h"]
     embed = spec["embed"]
-    cap_l = max(0.46, cl * 0.25)
+    cap_l = max(0.62, cl * 0.28)
 
     x_start = cx - (cnt - 1) * pitch / 2.0
     for i in range(cnt):
