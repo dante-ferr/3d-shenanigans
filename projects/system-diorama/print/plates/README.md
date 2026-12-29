@@ -27,9 +27,9 @@ Aligned 1-to-1 with [`print/TESTING.md`](../TESTING.md) so you print all interna
 | **3** | [`plate_03_plinth_base.3mf`](plate_03_plinth_base.3mf) / [`plate_03_plinth_base.stl`](plate_03_plinth_base.stl) | 1 pcs: `plinth_base.stl` | **`0.4 mm`** | `150.0 × 103.8 × 39.3` | `~97.00 g` | ~3 h 30 min | `0.20 mm Standard` | **NONE** |
 | **4** | [`plate_04_city_deck_main.3mf`](plate_04_city_deck_main.3mf) / [`plate_04_city_deck_main.stl`](plate_04_city_deck_main.stl) | 1 pcs: `city_deck_main.stl` | **`0.2 mm`** | `150.0 × 100.0 × 13.9` | `~32.25 g` | ~8 h 48 min | `0.10 mm Standard` | **Tree (auto), On build plate only** |
 | **5** | [`plate_05_city_deck_apron.3mf`](plate_05_city_deck_apron.3mf) / [`plate_05_city_deck_apron.stl`](plate_05_city_deck_apron.stl) | 2 pcs: `city_deck_apron.stl` | **`0.2 mm`** | `81.9 × 21.5 × 25.9` | `~6.84 g` | ~1 h 39 min | `0.10 mm Standard` | **NONE** |
-| **6** | [`plate_06_fit_coupon.3mf`](plate_06_fit_coupon.3mf) / [`plate_06_fit_coupon.stl`](plate_06_fit_coupon.stl) | 4 pcs: `bldg_load_pair.stl`, `bldg_stop8.stl`, `arches.stl` | **`0.2 mm`** | `96.9 × 26.0 × 38.2` | `~10.84 g` | ~3 h 45 min | `0.08 mm High Quality` | **NONE** |
-| **7** | [`plate_07_buildings_a.3mf`](plate_07_buildings_a.3mf) / [`plate_07_buildings_a.stl`](plate_07_buildings_a.stl) | 8 pcs (Tall & Hero: Monument `M`, Tower `T`, Stops `1`–`4`, Apron `A1` & `A3`) | **`0.2 mm`** | `147.6 × 36.0 × 37.6` | `~15.72 g` | ~6 h 39 min | `0.08 mm High Quality` | **NONE** |
-| **8** | [`plate_08_buildings_b.3mf`](plate_08_buildings_b.3mf) / [`plate_08_buildings_b.stl`](plate_08_buildings_b.stl) | 13 pcs (Low & Scenery: Stops `5`/`7`/`9`/`10`, Court `C`, Apron `A2`/`A4`/`A5`, West `W1`–`W2` & East `E1`–`E3`) | **`0.2 mm`** | `163.6 × 40.3 × 21.0` | `~10.70 g` | ~4 h 22 min | `0.08 mm High Quality` | **NONE** |
+| **6** | [`plate_06_fit_coupon.3mf`](plate_06_fit_coupon.3mf) / [`plate_06_fit_coupon.stl`](plate_06_fit_coupon.stl) | 4 pcs: `bldg_load_pair.stl`, `bldg_stop8.stl`, `arches.stl` | **`0.2 mm`** | `96.9 × 26.0 × 35.0` | `~10.84 g` | ~3 h 45 min | `0.08 mm High Quality` | **NONE** |
+| **7** | [`plate_07_buildings_a.3mf`](plate_07_buildings_a.3mf) / [`plate_07_buildings_a.stl`](plate_07_buildings_a.stl) | 8 pcs (Tall & Hero: Monument `M`, Tower `T`, Stops `1`–`4`, Apron `A1` & `A3`) | **`0.2 mm`** | `147.6 × 36.0 × 35.0` | `~15.72 g` | ~6 h 39 min | `0.08 mm High Quality` | **NONE** |
+| **8** | [`plate_08_buildings_b.3mf`](plate_08_buildings_b.3mf) / [`plate_08_buildings_b.stl`](plate_08_buildings_b.stl) | 13 pcs (Low & Scenery: Stops `5`/`7`/`9`/`10`, Court `C`, Apron `A2`/`A4`/`A5`, West `W1`–`W2` & East `E1`–`E3`) | **`0.2 mm`** | `163.6 × 40.3 × 19.0` | `~10.70 g` | ~4 h 22 min | `0.08 mm High Quality` | **NONE** |
 
 ### Plate-by-Plate Slicer Notes
 
@@ -72,22 +72,22 @@ Steep overhang % measures downward-facing surface area (`nz < -0.85`, > 58° fro
 | 4 | `city_deck_main` | `city_deck_main.stl` | Flat upright (base at z=0) | `150.0 × 100.0 × 13.9` | `0.000` | 34.2% | `365.0 mm²` |
 | 5 | `city_deck_apron_west` | `city_deck_apron.stl` | Flat upright (base at z=0) | `19.8 × 21.5 × 24.4` | `0.000` | 0.2% | `374.1 mm²` |
 | 5 | `city_deck_apron_east` | `city_deck_apron.stl` | Flat upright (base at z=0) | `56.1 × 21.5 × 25.9` | `0.000` | 0.7% | `1149.9 mm²` |
-| 6 | `bldg_load_pair` | `bldg_load_pair.stl` | Flat upright (base at z=0) | `47.0 × 26.0 × 38.2` | `0.000` | 11.6% | `385.0 mm²` |
-| 6 | `bldg_stop8` | `bldg_stop8.stl` | Flat upright (base at z=0) | `12.0 × 13.0 × 18.0` | `0.000` | 12.0% | `94.7 mm²` |
+| 6 | `bldg_load_pair` | `bldg_load_pair.stl` | Flat upright (base at z=0) | `47.0 × 26.0 × 35.0` | `0.000` | 11.7% | `385.0 mm²` |
+| 6 | `bldg_stop8` | `bldg_stop8.stl` | Flat upright (base at z=0) | `12.0 × 13.0 × 16.0` | `0.000` | 12.3% | `94.7 mm²` |
 | 6 | `arch_south` | `arches.stl` | 90° flat on E/W side (0-support arch) | `4.9 × 13.4 × 6.0` | `0.000` | **18.5% → 3.6%** | `22.7 mm²` |
 | 6 | `arch_north` | `arches.stl` | 90° flat on E/W side (0-support arch) | `9.0 × 13.4 × 6.0` | `0.000` | **14.7% → 3.9%** | `33.2 mm²` |
 | 7 | `bldg_monument` | `bldg_monument.stl` | Flat upright (base at z=0) | `28.0 × 18.0 × 20.4` | `0.000` | 17.0% | `368.3 mm²` |
-| 7 | `bldg_stop2_w2` | `bldg_stop2_w2.stl` | Flat upright (base at z=0) | `25.0 × 14.0 × 37.6` | `0.000` | 8.4% | `190.4 mm²` |
-| 7 | `bldg_stop3` | `bldg_stop3.stl` | Flat upright (base at z=0) | `16.0 × 12.0 × 35.6` | `0.000` | 8.9% | `126.8 mm²` |
-| 7 | `bldg_apron_p7p8` | `bldg_apron_p7p8.stl` | Flat upright (base at z=0) | `18.0 × 11.0 × 34.2` | `0.000` | 6.8% | `55.9 mm²` |
-| 7 | `bldg_tower` | `bldg_tower.stl` | Flat upright (base at z=0) | `8.0 × 8.0 × 32.0` | `0.000` | 11.4% | `33.4 mm²` |
-| 7 | `bldg_apron_w` | `bldg_apron_w.stl` | Flat upright (base at z=0) | `17.0 × 19.0 × 24.5` | `0.000` | 10.1% | `140.4 mm²` |
+| 7 | `bldg_stop2_w2` | `bldg_stop2_w2.stl` | Flat upright (base at z=0) | `25.0 × 14.0 × 35.0` | `0.000` | 8.6% | `190.4 mm²` |
+| 7 | `bldg_stop3` | `bldg_stop3.stl` | Flat upright (base at z=0) | `16.0 × 12.0 × 33.0` | `0.000` | 9.4% | `126.8 mm²` |
+| 7 | `bldg_apron_p7p8` | `bldg_apron_p7p8.stl` | Flat upright (base at z=0) | `18.0 × 11.0 × 31.0` | `0.000` | 6.9% | `55.9 mm²` |
+| 7 | `bldg_tower` | `bldg_tower.stl` | Flat upright (base at z=0) | `8.0 × 8.0 × 29.0` | `0.000` | 11.5% | `33.4 mm²` |
+| 7 | `bldg_apron_w` | `bldg_apron_w.stl` | Flat upright (base at z=0) | `17.0 × 19.0 × 23.0` | `0.000` | 10.2% | `140.4 mm²` |
 | 7 | `bldg_stop1_b1` | `bldg_stop1_b1.stl` | Flat upright (base at z=0) | `16.6 × 14.8 × 21.0` | `0.000` | 10.3% | `70.3 mm²` |
-| 7 | `bldg_stop4_w4` | `bldg_stop4_w4.stl` | Flat upright (base at z=0) | `15.0 × 16.0 × 24.5` | `0.000` | 10.0% | `95.0 mm²` |
-| 8 | `bldg_stop5_s5` | `bldg_stop5_s5.stl` | Flat upright (base at z=0) | `14.0 × 24.0 × 21.0` | `0.000` | 10.7% | `164.0 mm²` |
+| 7 | `bldg_stop4_w4` | `bldg_stop4_w4.stl` | Flat upright (base at z=0) | `15.0 × 16.0 × 21.0` | `0.000` | 10.3% | `95.0 mm²` |
+| 8 | `bldg_stop5_s5` | `bldg_stop5_s5.stl` | Flat upright (base at z=0) | `14.0 × 24.0 × 19.0` | `0.000` | 10.8% | `164.0 mm²` |
 | 8 | `bldg_stop9` | `bldg_stop9.stl` | Flat upright (base at z=0) | `12.0 × 12.0 × 17.0` | `0.000` | 10.4% | `84.7 mm²` |
-| 8 | `bldg_stop10` | `bldg_stop10.stl` | Flat upright (base at z=0) | `14.0 × 12.0 × 16.6` | `0.000` | 12.2% | `102.9 mm²` |
-| 8 | `bldg_apron_f4` | `bldg_apron_f4.stl` | Flat upright (base at z=0) | `14.0 × 14.0 × 14.5` | `0.000` | 11.5% | `137.2 mm²` |
+| 8 | `bldg_stop10` | `bldg_stop10.stl` | Flat upright (base at z=0) | `14.0 × 12.0 × 15.0` | `0.000` | 12.7% | `102.9 mm²` |
+| 8 | `bldg_apron_f4` | `bldg_apron_f4.stl` | Flat upright (base at z=0) | `14.0 × 14.0 × 13.0` | `0.000` | 11.9% | `137.2 mm²` |
 | 8 | `bldg_apron_mid_P4_A2` | `bldg_apron_mid.stl` | Flat upright (base at z=0) | `12.7 × 10.3 × 13.0` | `0.000` | 9.7% | `30.4 mm²` |
 | 8 | `bldg_apron_mid_P5_A5` | `bldg_apron_mid.stl` | Flat upright (base at z=0) | `7.5 × 8.0 × 10.0` | `0.000` | 11.3% | `25.8 mm²` |
 | 8 | `bldg_filler_west_B_W1` | `bldg_fillers_west.stl` | Flat upright (base at z=0) | `15.0 × 13.0 × 13.0` | `0.000` | 9.9% | `43.9 mm²` |
@@ -96,4 +96,4 @@ Steep overhang % measures downward-facing surface area (`nz < -0.85`, > 58° fro
 | 8 | `bldg_filler_east_E1` | `bldg_fillers_east.stl` | Flat upright (base at z=0) | `6.0 × 6.0 × 11.0` | `0.000` | 9.8% | `15.7 mm²` |
 | 8 | `bldg_filler_east_E2` | `bldg_fillers_east.stl` | Flat upright (base at z=0) | `10.6 × 10.6 × 12.0` | `0.000` | 9.4% | `25.4 mm²` |
 | 8 | `bldg_filler_east_E3` | `bldg_fillers_east.stl` | Flat upright (base at z=0) | `7.0 × 6.0 × 10.0` | `0.000` | 10.5% | `19.8 mm²` |
-| 8 | `bldg_stop7_e7` | `bldg_stop7_e7.stl` | Flat upright (base at z=0) | `24.0 × 12.0 × 13.4` | `0.000` | 14.3% | `135.7 mm²` |
+| 8 | `bldg_stop7_e7` | `bldg_stop7_e7.stl` | Flat upright (base at z=0) | `24.0 × 12.0 × 10.0` | `0.000` | 14.9% | `135.7 mm²` |
