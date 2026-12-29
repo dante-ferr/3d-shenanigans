@@ -119,9 +119,10 @@ function addBoxRaw(
 function addWs2812Strip(out: number[], led: OverlayLedStrip, dz: number): void {
   const stripL = 16.7;
   const stripW = 10.0;
-  const pcbH = 1.0;
+  const pcbH = 0.60;
   const chipSz = 5.0;
-  const chipH = 1.6;
+  const chipH = 1.60;
+  const emitterH = 0.15;
   const z0 = led.z + dz;
 
   const w = led.along_x ? stripL : stripW;
@@ -139,7 +140,7 @@ function addWs2812Strip(out: number[], led: OverlayLedStrip, dz: number): void {
   // Centered 5050 white LED package (facing UP)
   addBoxRaw(out, led.x - chipSz / 2, led.y - chipSz / 2, z0 + pcbH, chipSz, chipSz, chipH, pkgWhite);
   // Glowing emitter die on top of 5050 package
-  addBoxRaw(out, led.x - 1.6, led.y - 1.6, z0 + pcbH + chipH, 3.2, 3.2, 0.25, emitterGlow);
+  addBoxRaw(out, led.x - 1.6, led.y - 1.6, z0 + pcbH + chipH, 3.2, 3.2, emitterH, emitterGlow);
 
   // 3 copper solder pads at 3.0 mm pitch (-3.0, 0, +3.0) on both ends of the strip
   const padOffsets = [-3.0, 0.0, 3.0];

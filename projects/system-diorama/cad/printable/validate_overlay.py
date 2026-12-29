@@ -28,6 +28,8 @@ from cad.printable.mechanical import HARNESS_RAIL_NOTCHES, HARNESS_RAILS, HARNES
 from cad.printable.overlay import (
     RAIL_WALL_TOP,
     RAIL_Z_BOT,
+    STRIP_CHIP_H,
+    STRIP_EMITTER_H,
     STRIP_L,
     STRIP_PCB_H,
     STRIP_W,
@@ -331,19 +333,34 @@ def main() -> int:
     errors.extend(wire_overlaps[:25])
 
     # 8. Real-STL point-in-mesh collision audit against actual printed STLs
+    #    Checks FULL 16.7 x 10.0 x STRIP_PCB_H PCB (bottom, mid, top) AND 5.0 x 5.0 x (1.60 + 0.15) 5050 LED chip!
     stl_names = ("plinth_base.stl", "city_deck_main.stl", "city_deck_apron.stl", "led_harness.stl")
     meshes = {name: load_stl_tris(PRINT_DIR / name) for name in stl_names if (PRINT_DIR / name).exists()}
 
     for s in strips:
         w_s = STRIP_L if s["along_x"] else STRIP_W
         d_s = STRIP_W if s["along_x"] else STRIP_L
-        xs = np.linspace(s["x"] - w_s / 2.0 + 0.3, s["x"] + w_s / 2.0 - 0.3, 5)
-        ys = np.linspace(s["y"] - d_s / 2.0 + 0.3, s["y"] + d_s / 2.0 - 0.3, 5)
-        pts = np.array([[x, y, s["z"] + 0.5] for x in xs for y in ys], dtype=np.float64)
+        xs = np.linspace(s["x"] - w_s / 2.0 + 0.15, s["x"] + w_s / 2.0 - 0.15, 5)
+        ys = np.linspace(s["y"] - d_s / 2.0 + 0.15, s["y"] + d_s / 2.0 - 0.15, 5)
+        zs_pcb = [s["z"] + 0.10, s["z"] + STRIP_PCB_H * 0.5, s["z"] + STRIP_PCB_H - 0.05]
+        pcb_pts = np.array([[x, y, z] for x in xs for y in ys for z in zs_pcb], dtype=np.float64)
+
+        cxs = np.linspace(s["x"] - 2.35, s["x"] + 2.35, 4)
+        cys = np.linspace(s["y"] - 2.35, s["y"] + 2.35, 4)
+        zs_chip = [
+            s["z"] + STRIP_PCB_H + 0.10,
+            s["z"] + STRIP_PCB_H + STRIP_CHIP_H * 0.5,
+            s["z"] + STRIP_PCB_H + STRIP_CHIP_H + STRIP_EMITTER_H - 0.03,
+        ]
+        chip_pts = np.array([[x, y, z] for x in cxs for y in cys for z in zs_chip], dtype=np.float64)
+
         for mname, tris in meshes.items():
-            n_in = int(np.sum(_points_inside_stl(tris, pts)))
-            if n_in > 0:
-                errors.append(f"stl_strip_clip: LED #{s['idx']} ({s['fwName']}/{s['code']}) inside {mname} ({n_in}/25 pts)")
+            n_pcb = int(np.sum(_points_inside_stl(tris, pcb_pts)))
+            n_chip = int(np.sum(_points_inside_stl(tris, chip_pts)))
+            if n_pcb > 0:
+                errors.append(f"stl_strip_pcb_clip: LED #{s['idx']} ({s['fwName']}/{s['code']}) PCB inside {mname} ({n_pcb}/{len(pcb_pts)} pts)")
+            if n_chip > 0:
+                errors.append(f"stl_strip_chip_clip: LED #{s['idx']} ({s['fwName']}/{s['code']}) 5050 chip inside {mname} ({n_chip}/{len(chip_pts)} pts)")
 
     for w in wires:
         pts_list: list[np.ndarray] = []
