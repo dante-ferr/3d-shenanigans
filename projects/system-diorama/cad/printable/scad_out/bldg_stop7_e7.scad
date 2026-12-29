@@ -2,7 +2,8 @@
 // World coordinates match layout.toml. Prints flat upright on its keyed base with ZERO supports.
 $fn = 32;
 
-union() {
+difference() {
+  union() {
   union() {
   difference() {
     color([0.460, 0.520, 0.590]) {
@@ -95,7 +96,7 @@ union() {
 }
     color([0.150, 0.180, 0.220]) {
 union() {
-  translate([98.5, 8, 39.3]) cylinder(h=2.2, r=2.15, $fn=24);
+  translate([98.5, 8, 39.3]) cylinder(h=2.2, r=2.05, $fn=20);
   translate([96.45, 3.45, 40.75]) cube([4.1, 9.1, 2.87]);
   translate([98.5, 4.05, 42.1]) rotate([90, 0, 0]) linear_extrude(height=2.65) translate([-1.05, 0]) square([2.1, 1.65]);
   translate([98.5, 14.6, 42.1]) rotate([90, 0, 0]) linear_extrude(height=2.65) translate([-1.05, 0]) square([2.1, 1.65]);
@@ -115,4 +116,6 @@ union() {
 }
 }
 }
+}
+  translate([93, 6.45, 40.75]) cube([4.2, 6.1, 3.25]);
 }

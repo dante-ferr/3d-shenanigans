@@ -3,7 +3,7 @@
 $fn = 24;
 
 color([0.200, 0.620, 0.660]) union() {
-  // 1. Main perimeter open-top wire-routing frame + LED #16 (B1+W2) & LED #21 (S5+RF) shelves
+  // 1. Main perimeter open-top wire-routing frame + LED #2 (Stop 2+W2) & LED #7 (S5+RF) shelves
   difference() {
     union() {
       translate([4.6, 4.6, 32.5]) cube([7, 70.8, 3.2]);
@@ -15,7 +15,7 @@ color([0.200, 0.620, 0.660]) union() {
       translate([132.9, 9.7, 32.5]) cube([12.6, 19.2, 1]);
       translate([4.6, 26, 35.6]) cube([1, 4, 3.55]);
       translate([54, 4.6, 35.6]) cube([4, 1, 3.55]);
-      translate([144.4, 58, 35.6]) cube([1, 4, 3.55]);
+      translate([144.4, 4.6, 35.6]) cube([1, 3.6, 3.55]);
       translate([96, 74.4, 35.6]) cube([4, 1, 2.45]);
     }
     union() {
@@ -53,7 +53,7 @@ color([0.200, 0.620, 0.660]) union() {
     translate([135.2, 28.7, 32.45]) cube([8, 1.4, 3.45]);
   }
 }
-  // 2. Courtyard LED #13 (N9+E9) floor-standing pedestal (locks into plinth floor collar)
+  // 2. Courtyard LED #17 (N9+E9) floor-standing pedestal (locks into plinth floor collar)
   union() {
   translate([70, 44, 3.15]) cube([3.5, 4, 30.85]);
   polyhedron(points=[[70, 44, 26.5], [70, 48, 26.5], [70, 48, 33.9], [70, 44, 33.9], [62.5, 44, 33.9], [62.5, 48, 33.9]], faces=[[3, 2, 1, 0], [4, 3, 0], [2, 5, 1], [1, 5, 4, 0], [4, 5, 2, 3]], convexity=10);
@@ -68,7 +68,7 @@ color([0.200, 0.620, 0.660]) union() {
   translate([72.5, 38.7, 37.95]) cube([1, 2.6, 1.2]);
   translate([59.9, 31, 37.95]) cube([1, 2.6, 1.2]);
 }
-  // 3. Apron-West LED #22 (P1+P2+P3) floor-standing cradle
+  // LED #15 Cradle (A1: P1-P3)
   union() {
   translate([2.3, -16.7, 8.6]) cube([17.4, 12.4, 1.4]);
   translate([2.3, -16.7, 3.2]) cube([1.6, 12.4, 5.5]);
@@ -76,12 +76,20 @@ color([0.200, 0.620, 0.660]) union() {
   translate([2.3, -16.7, 9.95]) cube([17.4, 1, 0.8]);
   translate([2.3, -5.3, 9.95]) cube([17.4, 1, 0.8]);
 }
-  // 4. Apron-East LED #23 (P4+P5+P7+P8) floor-standing cradle
+  // LED #10 Cradle (A2/A5: P4+P5)
   union() {
-  translate([100.5, -16.3, 8.6]) cube([18, 12.6, 1.4]);
-  translate([100.5, -16.3, 3.2]) cube([1.6, 12.6, 5.5]);
-  translate([116.9, -16.3, 3.2]) cube([1.6, 12.6, 5.5]);
-  translate([100.5, -16.3, 9.95]) cube([18, 1, 0.8]);
-  translate([100.5, -4.7, 9.95]) cube([18, 1, 0.8]);
+  translate([90, -17.3, 8.6]) cube([18, 12.6, 1.4]);
+  translate([90, -17.3, 3.2]) cube([1.6, 12.6, 5.5]);
+  translate([106.4, -17.3, 3.2]) cube([1.6, 12.6, 5.5]);
+  translate([90, -17.3, 9.95]) cube([18, 1, 0.8]);
+  translate([90, -5.7, 9.95]) cube([18, 1, 0.8]);
+}
+  // LED #9 Cradle (A3: P7+P8)
+  union() {
+  translate([112.5, -17.3, 8.6]) cube([18, 12.6, 1.4]);
+  translate([112.5, -17.3, 3.2]) cube([1.6, 12.6, 5.5]);
+  translate([128.9, -17.3, 3.2]) cube([1.6, 12.6, 5.5]);
+  translate([112.5, -17.3, 9.95]) cube([18, 1, 0.8]);
+  translate([112.5, -5.7, 9.95]) cube([18, 1, 0.8]);
 }
 }

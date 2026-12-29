@@ -24,7 +24,7 @@ Use **single-color matte PLA** (light gray, bone, or warm clay-white makes prime
 | [`plinth_base.stl`](plinth_base.stl) | **Flat upright (`Z = 0` on bed)** | `0.16–0.20 mm` | 3 walls, 15% gyroid | **None** | Self-supporting `30°` sealed-top display bezel (rear-insert), `45°` roller-pin corbels, pins-up ESP32 cradle, lowered/recessed Hall gusset, `6×` `45°` harness ledges, `45°` USB bay roof, and peaked wire tunnels. |
 | [`city_deck_main.stl`](city_deck_main.stl) | **Flat upright (`Z = 36.9` skirt on bed)** (Plate 4) | `0.10 mm` (**`0.2 mm` nozzle**) | 3 walls, 15% gyroid | **Tree (auto), build-plate only** | Shallow `2.4 mm` hidden underside support only — zero supports touch roads, `10–LE` stone staircase, plain crosswalk, street props, cybernetic plaza traces, keyed sockets, or `SYS-TOWN` sign! |
 | [`city_deck_apron.stl`](city_deck_apron.stl) | **Split to Objects**, flat bottom (`Z = 14.8` on bed) (Plate 5) | `0.10 mm` (**`0.2 mm` nozzle**) | 3 walls, 15% gyroid | **None** | Left & right front apron decks with tie-plate snap pockets (`0.6%` overhang). |
-| [`led_harness.stl`](led_harness.stl) | **Split to Objects** (pre-oriented on Plate 2!) | `0.16 mm` (`0.4 mm` nozzle) | 3 walls, 15% gyroid | **None** | Open-top perimeter wire-routing frame (rests on 6 plinth ledges + 4 bumper posts), `#13`/`#16`/`#21` opaque light-baffle chimneys (`#13` lies flat on vertical west wall), and `#22`/`#23` apron cradles. |
+| [`led_harness.stl`](led_harness.stl) | **Split to Objects** (pre-oriented on Plate 2!) | `0.16 mm` (`0.4 mm` nozzle) | 3 walls, 15% gyroid | **None** | Open-top perimeter wire-routing frame (rests on 6 plinth ledges + 4 bumper posts), `#2`/`#7`/`#17` opaque light-baffle chimneys (`#17` lies flat on vertical east wall), and `#9`/`#10`/`#15` apron cradles. |
 | `bldg_*.stl` (**20 modular blocks**) | **Flat upright on each block's keyed base** (pre-packed on Plates 0, 6, 7 & 8!) | `0.08 mm` (**`0.2 mm` nozzle**) | 3 walls, 15% gyroid (`3 mm` brim) | **None** | Blender-sculpted exteriors on `1.0 mm` keyed bases with removable Option A 45°-beveled snap dimples, hollow LED shafts, and matching underside/socket codes (`A5` decoupled from `A2`). |
 | [`pulley_20t.stl`](pulley_20t.stl) | **Flat on bottom flange** | `0.12 mm` (`0.4 mm` nozzle) | 4 walls, 100% infill | **None** | `Ø 5.2 mm` lower round counterbore + `5.0 × 3.0 mm` double-flat upper bore (`+0.15 mm` slip fit onto `28BYJ-48` shaft). |
 | [`corner_rollers.stl`](corner_rollers.stl) | **Split to Objects**, flat on bottom flange | `0.12 mm` (`0.4 mm` nozzle) | 4 walls, 40% gyroid | **None** | 8× `5.0 mm` OD free-spinning rollers (`3.70 mm` ID → `0.35 mm` radial clearance on `3.0 mm` pins). |
@@ -49,15 +49,15 @@ Every block has a short assembly code engraved **`0.45 mm` deep** on BOTH its fl
 | **`A3`** | [`bldg_apron_p7p8.stl`](bldg_apron_p7p8.stl) | Apron ramp pair (`P7 + P8`) |
 | **`A4`** | [`bldg_apron_f4.stl`](bldg_apron_f4.stl) | Apron east high terrace house (`F4`) |
 
-### Built-In 24-LED 5050 WS2812B Strip-Segment Mounts & Daisy-Chain Guide (`0`–`23`)
-`city_deck.stl` integrates **24 flat 5050 WS2812B LED strip-segment mounts** (`60 LEDs/m`: `10.0 × 16.7 mm` PCB segment, `5.0 × 5.0 mm` square uplight aperture, underside parallel alignment rails on main/apron decks and `3.2 mm`-deep strip pockets on the thick left terrace, plus central `MON` uplight) with the exact daisy-chain index (**`0`–`23`**, matching `LED_NAMES[24]` in [`firmware/diorama/diorama.ino`](../firmware/diorama/diorama.ino)) engraved **`0.40 mm` deep** right beside every aperture on the **underside of `city_deck.stl`**:
+### Built-In 21-LED 5050 WS2812B Strip-Segment Mounts & Daisy-Chain Guide (`0`–`20`)
+`city_deck.stl` integrates **21 flat 5050 WS2812B LED strip-segment mounts** (`60 LEDs/m`: `10.0 × 16.7 mm` PCB segment, `5.0 × 5.0 mm` square uplight aperture, underside parallel alignment rails on main/apron decks and full-size `17.5 × 10.5 mm` strip pockets on the thick left terrace, plus central `MON` uplight) with the exact daisy-chain index (**`0`–`20`**, matching `LED_NAMES[21]` in [`firmware/diorama/diorama.ino`](../firmware/diorama/diorama.ino)) engraved **`0.40 mm` deep** right beside every aperture on the **underside of `city_deck.stl`**:
 
-- **`0`–`6` (North sweep):** `0`: `LE` · `1`: Stop `1` · `2`: `B1W2` · `3`: Stop `2` · `4`: `BM` · `5`: Stop `3` · `6`: `BR`
-- **`7`–`10` (East sweep):** `7`: Stop `4` · `8`: `W4` · `9`: Stop `5` · `10`: `S5RF`
-- **`11`–`18` (South sweep & aprons):** `11`: Stop `6` · `12`: `APRON_E` · `13`: `E7` · `14`: Stop `7` · `15`: Stop `8` · `16`: `W8` · `17`: `B` · `18`: `APRON_W`
-- **`19`–`23` (West & single courtyard underpass):** `19`: Stop `10` · `20`: `N9E9` (`C`) · `21`: Stop `9` · `22`: `MON` (`M`) · `23`: Tower (`T`) (`LW` houses the OLED only—no LED)
+- **`0`–`4` (North sweep):** `0`: `LE` · `1`: Stop `1` · `2`: `B1W2` (shared tray lighting **Stop `2` + `W2`**) · `3`: Stop `3` · `4`: `BR` (`E1`/`BM` unlit)
+- **`5`–`7` (East sweep):** `5`: Stop `4` (shared internal passage lighting **Stop `4` + `W4`**) · `6`: Stop `5` · `7`: `S5RF`
+- **`8`–`15` (South sweep & aprons):** `8`: Stop `6` · `9`: `APRON_E2` (`A3`: `P7+P8`) · `10`: `APRON_E1` (`A2/A5`: `P4+P5`) · `11`: Stop `7` (shared internal passage lighting **Stop `7` + `E7`**) · `12`: Stop `8` · `13`: `W8` · `14`: `B` · `15`: `APRON_W` (`A1`: `P1-P3`)
+- **`16`–`20` (West & single courtyard underpass):** `16`: Stop `10` · `17`: `N9E9` (`C`) · `18`: Stop `9` · `19`: `MON` (`M`) · `20`: Tower (`T`) (`LW` houses the OLED only—no LED)
 
-Flip `city_deck.stl` upside down, seat each cut 1-LED 5050 WS2812B strip segment face-up into its engraved alignment rails / pocket centered over the `5 × 5 mm` uplight hole, and wire `DOUT → DIN` following the engraved **`0 → 1 → … → 23`** numbers!
+Flip `city_deck.stl` upside down, seat each cut 1-LED 5050 WS2812B strip segment face-up into its engraved alignment rails / pocket centered over the `5 × 5 mm` uplight hole, and wire `DOUT → DIN` following the engraved **`0 → 1 → … → 20`** numbers!
 
 ---
 
@@ -74,7 +74,7 @@ Flip `city_deck.stl` upside down, seat each cut 1-LED 5050 WS2812B strip segment
 3. **Populate `plinth_base.stl`**:
    - Slide the **2.0" ST7789 SPI** (`51 × 35 mm` PCB) into the tilted front bezel pocket from inside the plinth; route its 8-pin jumpers through the front slot.
    - Snap in the **ESP32 DevKit V1** (Micro-USB aligned with the `9 mm` sunken back-wall cable bay), **ULN2003**, **rotated mini 170-pt breadboard**, **Hall KY-003** (sensor tip pointing forward under Stop 1), and **28BYJ-48** stepper + `pulley_20t.stl` + 8× `corner_rollers.stl` + **200 mm GT2 belt** + `bogie.stl`.
-   - Route the 24-zone **WS2812B 5050 LED strip segments** (60 LEDs/m, `10 × 16.7 mm` cut pieces): stick each segment face-up onto the underside of `city_deck.stl` inside its engraved `10.5 × 17.5 mm` alignment rails (numbered `0`–`23`) with the `5 × 5 mm` LED centered in the square light hole, routing `APRON_W`, `APRON_E`, and `F4` leads through the peaked wire tunnels.
+   - Route the 21-zone **WS2812B 5050 LED strip segments** (60 LEDs/m, `10 × 16.7 mm` cut pieces): stick each segment face-up onto the underside of `city_deck.stl` inside its engraved `10.5 × 17.5 mm` alignment rails / terrace pockets (numbered `0`–`20`) with the `5 × 5 mm` LED centered in the square light hole, routing `APRON_E2`, `APRON_E1`, and `APRON_W` leads through the peaked wire tunnels.
 4. **Paint & Plug In**:
    - Prime and hand-paint `plinth_base.stl`, `city_deck.stl` (roads, plain crosswalk & stop bars, parked mini-cars, benches, planters, hedges, bollards, café kiosk, and brass `SYS-TOWN` lettering), `arches.stl`, `car.stl`, and each `bldg_*.stl` individually!
    - Slide the **0.96" portrait OLED** (`27 × 30 mm` PCB) up into `bldg_load_pair.stl` (`LW`), route its 4 I2C wires down through `city_deck.stl`, snap `city_deck.stl` onto `plinth_base.stl`, plug all 20 `bldg_*.stl` blocks into their keyed sockets, snap in `arches.stl`, and set `car.stl` on the back straight!

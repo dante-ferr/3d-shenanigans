@@ -60,7 +60,8 @@ COMPONENT_NAMES: dict[str, list[str]] = {
         "led_harness_apron_cradle_w",
         "led_harness_main_tray",
         "led_harness_riser",
-        "led_harness_apron_cradle_e",
+        "led_harness_apron_cradle_e1",
+        "led_harness_apron_cradle_e2",
     ],
 }
 
@@ -76,7 +77,8 @@ PART_ORIENTATIONS: dict[str, tuple[str, str]] = {
     "led_harness_apron_cradle_w": ("rx90", "90° flat side down"),
     "led_harness_main_tray": ("orig", "Flat upright (0% overhang)"),
     "led_harness_riser": ("ry90", "90° flat on vertical east wall + flush column (zero floating leg!)"),
-    "led_harness_apron_cradle_e": ("rx90", "90° flat side down"),
+    "led_harness_apron_cradle_e1": ("rx90", "90° flat side down"),
+    "led_harness_apron_cradle_e2": ("rx90", "90° flat side down"),
 }
 
 
@@ -165,7 +167,7 @@ PLATE_SPECS: list[PlateSpec] = [
     PlateSpec(
         number=2,
         slug="plate_02_led_harness",
-        title="Plate 02 — Stage 2: Interlocking LED Harness (4 pcs)",
+        title="Plate 02 — Stage 2: Interlocking LED Harness (5 pcs)",
         stage="Stage 2 (LED Harness — 0.4 mm)",
         nozzle="0.4 mm",
         layer_height="0.16 mm High Quality",

@@ -5,7 +5,7 @@
 //   - LW 0.96" SSD1306 I2C OLED (128x64 portrait)
 //   - 28BYJ-48 5 V geared stepper + ULN2003 driver (coils powered OFF when parked!)
 //   - Hall KY-003 home sensor under Stop 1 (GPIO14, INPUT_PULLUP)
-//   - 24x 5 mm diffused WS2812B LEDs on GPIO13 (10 stops + 14 secondary zones)
+//   - 21x 5050 WS2812B LED strip segments on GPIO13 (1-pass spatial sweep + 1 courtyard underpass)
 //     with per-LED RGB control over USB serial and 250 mA firmware current cap.
 
 #include <Arduino.h>
@@ -21,11 +21,11 @@ constexpr int PIN_IN2  = 26;
 constexpr int PIN_IN3  = 27;
 constexpr int PIN_IN4  = 32;
 constexpr int PIN_HALL = 14; // Active LOW magnetic Hall trigger at Stop 1 (use 10k/15k divider on 5V KY-003 S!)
-constexpr int PIN_LEDS = 13; // 1-wire WS2812B data (24 zones)
+constexpr int PIN_LEDS = 13; // 1-wire WS2812B data (21 zones)
 
 constexpr int NUM_STOPS = 10;
-constexpr int NUM_LEDS  = 24;
-constexpr int LED_MAX_MA = 250;          // Hard USB 5 V current ceiling for all 24 LEDs
+constexpr int NUM_LEDS  = 21;
+constexpr int LED_MAX_MA = 250;          // Hard USB 5 V current ceiling for all 21 LEDs
 // 200 mm (100T) GT2 belt / 20T pulley = 5.0 shaft revs; 28BYJ-48 gear ratio = 63.68395:1 -> 4075.77 * 5 = 20379 half-steps!
 constexpr int HALFSTEPS_PER_LOOP = 20379;
 
@@ -33,15 +33,16 @@ constexpr int HALFSTEPS_PER_LOOP = 20379;
 Adafruit_NeoPixel strip(NUM_LEDS, PIN_LEDS, NEO_GRB + NEO_KHZ800);
 #endif
 
-// Named LED zone indices — 1-pass spatial perimeter sweep (0..19) + 1 courtyard underpass (20..23)
+// Named LED zone indices — 1-pass spatial perimeter sweep (0..16) + 1 courtyard underpass (17..20)
+// Shared-light zones: B1W2 (#2) lights Stop 2 + W2; 4 (#5) lights Stop 4 + W4; 7 (#11) lights Stop 7 + E7.
 const char* const LED_NAMES[NUM_LEDS] = {
-  "LE", "1", "B1W2", "2", "BM", "3", "BR", "4",
-  "W4", "5", "S5RF", "6", "APRON_E", "E7", "7", "8",
-  "W8", "B", "APRON_W", "10", "N9E9", "9", "MON", "T",
+  "LE", "1", "B1W2", "3", "BR", "4", "5",
+  "S5RF", "6", "APRON_E2", "APRON_E1", "7", "8", "W8",
+  "B", "APRON_W", "10", "N9E9", "9", "MON", "T",
 };
-// Chain index for workspace stops 1..10
+// Chain index for workspace stops 1..10 (Stop 2 shares B1W2 tray at index 2!)
 const uint8_t STOP_LED_IDX[NUM_STOPS] = {
-  1, 3, 5, 7, 9, 11, 14, 15, 21, 19,
+  1, 2, 3, 5, 6, 8, 11, 12, 18, 16,
 };
 
 struct Rgb { uint8_t r, g, b; };
@@ -240,7 +241,7 @@ void loop() {
         Serial.printf("ALL=%d,%d,%d\n", c.r, c.g, c.b);
       }
     } else if (cmd.startsWith("frame ")) {
-      // Bulk update all 24 zones in one USB packet: `frame <144 hex chars = 24 * RRGGBB>`
+      // Bulk update all 21 zones in one USB packet: `frame <126 hex chars = 21 * RRGGBB>`
       String hex = cmd.substring(6);
       hex.trim();
       int count = min(NUM_LEDS, (int)(hex.length() / 6));
