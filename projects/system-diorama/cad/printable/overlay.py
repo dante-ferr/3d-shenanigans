@@ -98,7 +98,13 @@ def _build_purchased_electronics() -> list[dict]:
     _add(parts, box(ux, uy, uln_z, uw, ud, 1.6, pcb_blue), "plinth", "ULN2003 Driver")
     _add(parts, box(ux + 9.0, uy + 9.0, uln_z + 1.6, 8.0, 16.0, 3.5, P.HW_IC), "plinth", "ULN2003 IC")
     _add(parts, box(ux + 20.0, uy + 10.0, uln_z + 1.6, 8.0, 14.0, 7.5, white_conn), "plinth", "ULN2003 JST")
-    _add(parts, box(ux + 3.0, uy + 2.0, uln_z + 1.6, 10.5, 2.5, 6.0, gold_col), "plinth", "ULN2003 Pins")
+    # 4-pin IN1..IN4 input header + 2-pin 5V/GND power header along south edge (y=40.0..42.5)
+    _add(parts, box(ux + 3.0, uy + 2.0, uln_z + 1.6, 10.5, 2.5, 2.2, P.HW_IC), "plinth", "ULN2003 Header")
+    for k_in in range(4):
+        _add(parts, box(ux + 4.075 + k_in * 2.54, uy + 2.925, uln_z + 3.8, 0.65, 0.65, 3.8, gold_col), "plinth", "ULN2003 Pins")
+    _add(parts, box(ux + 14.8, uy + 2.0, uln_z + 1.6, 5.5, 2.5, 2.2, P.HW_IC), "plinth", "ULN2003 Power Header")
+    for k_pw in range(2):
+        _add(parts, box(ux + 15.675 + k_pw * 2.54, uy + 2.925, uln_z + 3.8, 0.65, 0.65, 3.8, gold_col), "plinth", "ULN2003 Power Pins")
 
     # 3) 28BYJ-48 5V Stepper Motor can + 42 mm mounting ears + blue wire cover box + offset shaft
     motor_z0 = floor_h + hw.PAD_H
@@ -155,6 +161,7 @@ def _build_purchased_electronics() -> list[dict]:
     _add(parts, box(hx0 + 5.5, hy0 + hw.HALL_D - 2.5, hall_pcb_z - 2.0, 8.0, 2.5, 2.0, gold_col), "plinth", "Hall KY-003 Pins")
 
     # 7) Front 2.0" ST7789 SPI display PCB (51 x 35 mm, tilted 30 deg inside the front bezel)
+    #    + real 8-pin 2.54 mm-pitch gold header on the rear PCB face (inside open front slot)
     dpose = L.display_pose
     tilt = float(dpose["tilt"])
     cos_t, sin_t = math.cos(tilt), math.sin(tilt)
@@ -180,6 +187,45 @@ def _build_purchased_electronics() -> list[dict]:
         "plinth",
         '2.0" ST7789 IPS Glass',
     )
+    # Real 8-pin 2.54 mm-pitch header along upper rear edge of ST7789 PCB (u=29.0 mm, x=39.3..59.7, 0 STL hits)
+    st_hdr_cx = float(dpose["x"]) + float(dpose["w"]) / 2.0
+    st_hdr_u = 29.0
+    st_hdr_y0 = pcb_y + st_hdr_u * sin_t
+    st_hdr_z0 = pcb_z + st_hdr_u * cos_t
+    shroud_d = 2.5
+    pin_d = 6.0
+    _add(
+        parts,
+        panel_mesh(
+            st_hdr_cx - 10.3,
+            st_hdr_y0 - 1.25 * sin_t + shroud_d * cos_t,
+            st_hdr_z0 - 1.25 * cos_t - shroud_d * sin_t,
+            20.6,
+            2.5,
+            tilt,
+            shroud_d,
+            P.HW_IC,
+        ),
+        "plinth",
+        '2.0" ST7789 8-Pin Header',
+    )
+    for k_st in range(8):
+        px_st = st_hdr_cx + (k_st - 3.5) * 2.54
+        _add(
+            parts,
+            panel_mesh(
+                px_st - 0.325,
+                st_hdr_y0 - 0.325 * sin_t + (shroud_d + pin_d) * cos_t,
+                st_hdr_z0 - 0.325 * cos_t - (shroud_d + pin_d) * sin_t,
+                0.65,
+                0.65,
+                tilt,
+                pin_d,
+                gold_col,
+            ),
+            "plinth",
+            '2.0" ST7789 Pins',
+        )
 
     # 8) Portrait 0.96" I2C OLED (27 x 30 mm inside LW) -> moves with buildings group
     lw = L.load_west
@@ -203,10 +249,18 @@ def _build_purchased_electronics() -> list[dict]:
     )
     _add(
         parts,
-        box(float(lw["x"]) + float(lw["w"]) / 2.0 - 5.5, float(lw["y"]) + 1.6 + hw.OLED_PCB_T, oled_z + 1.5, 11.0, 5.5, 3.0, P.HW_IC),
+        box(float(lw["x"]) + float(lw["w"]) / 2.0 - 5.5, float(lw["y"]) + 1.6 + hw.OLED_PCB_T, oled_z + 1.5, 11.0, 2.5, 3.0, P.HW_IC),
         "buildings",
         '0.96" OLED Header',
     )
+    for k_ol in range(4):
+        px_ol = float(lw["x"]) + float(lw["w"]) / 2.0 + (k_ol - 1.5) * 2.54
+        _add(
+            parts,
+            box(px_ol - 0.325, float(lw["y"]) + 1.6 + hw.OLED_PCB_T + 2.5, oled_z + 2.675, 0.65, 3.0, 0.65, gold_col),
+            "buildings",
+            '0.96" OLED Pins',
+        )
 
     # 9) 4 x 2 mm N35 magnets (2x in bogie at z=36.45..38.45, 2x in car at z=40.3..42.3)
     car = L.car
