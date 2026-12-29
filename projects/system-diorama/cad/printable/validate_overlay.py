@@ -396,6 +396,34 @@ def main() -> int:
                         errors.append(f"sys_wire_front_disp: {sw.get('id', '?')} crosses front of ST7789 at ({px:.1f},{py:.1f},{pz:.1f})")
                         break
 
+    # 10. WS2812B physical pad-order handedness check:
+    # Looking down at the LED face along signal flow (IN -> OUT), +5V must ALWAYS be on the left (+L = (-dy, dx))
+    # and GND on the right (-L = (dy, -dx)) at both ends of every strip (zero 180-deg pad inversions!).
+    strip_by_idx = {int(s["idx"]): s for s in strips}
+    in_pts_by_idx: dict[int, list[list[float]]] = {}
+    out_pts_by_idx: dict[int, list[list[float]]] = {}
+    for w in wires:
+        f_idx, t_idx = int(w["from"]), int(w["to"])
+        if f_idx >= 0:
+            out_pts_by_idx[f_idx] = [c[0] for c in w["conductors"]]
+        if t_idx >= 0:
+            in_pts_by_idx[t_idx] = [c[-1] for c in w["conductors"]]
+    for idx, s in strip_by_idx.items():
+        if idx in in_pts_by_idx and idx in out_pts_by_idx:
+            p_in = in_pts_by_idx[idx]
+            p_out = out_pts_by_idx[idx]
+            # Signal flow vector along strip (from IN DATA pad to OUT DATA pad)
+            fx = p_out[1][0] - p_in[1][0]
+            fy = p_out[1][1] - p_in[1][1]
+            # Left normal of flow: (-fy, fx)
+            lx, ly = -fy, fx
+            for end_name, pads in (("IN", p_in), ("OUT", p_out)):
+                # Vector from GND (pads[2]) to 5V (pads[0]) must align with +L (dot > 0)
+                vx = pads[0][0] - pads[2][0]
+                vy = pads[0][1] - pads[2][1]
+                if vx * lx + vy * ly <= 0.0:
+                    errors.append(f"pad_handedness: LED #{idx} ({s['fwName']}) {end_name} pads inverted (5V not on left of IN->OUT)")
+
     print(f"Overlay validator checked {len(strips)} LED strips and {len(all_segs)} 3D wire segments against {len(meshes)} real STLs:")
     if errors:
         for err in errors:
