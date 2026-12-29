@@ -553,6 +553,16 @@ def _faces_touching(b: BuildingSpec, all_b: list[BuildingSpec]) -> dict[str, flo
                 touch["W"] = max(touch["W"], top_rel)
             if abs(o.x - (b.x + b.w)) <= eps:
                 touch["E"] = max(touch["E"], top_rel)
+    # Retaining/plinth wall-facing faces that must stay 100% solid (no windows, doors, sills, hoods, or dentils):
+    #   P1 North (y=0 plinth wall), P2 North (y=0 plinth wall) & East (x=20 ST7789 display cheek),
+    #   P8 North (y=-8.65 filled ramp pocket wall, z=40.7) & East (x=133.6 east high terrace wall, z=40.7).
+    solid_wall_faces: dict[str, tuple[str, ...]] = {
+        "P1": ("N",),
+        "P2": ("N", "E"),
+        "P8": ("N", "E"),
+    }
+    for face in solid_wall_faces.get(b.bid, ()):
+        touch[face] = max(touch[face], b.h)
     return touch
 
 
