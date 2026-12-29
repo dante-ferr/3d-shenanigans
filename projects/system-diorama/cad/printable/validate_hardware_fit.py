@@ -260,11 +260,19 @@ def main() -> int:
     ]
     belt_env = "\n".join(belt_parts)
 
-    # Real 27 x 30 mm LW OLED PCB + 4-pin rear header inside LW
+    # Real 27 x 30 mm LW OLED PCB + 14 x 25 mm front glass + 4-pin rear header inside LW
+    # Aligned to LW's front window cutout (win_z = 48.80..74.20 -> glass 49.00..74.00, PCB 46.50..76.50)
+    lw_h = float(lw["h"])
+    lw_body_h = lw_h - 5.5
+    win_h = float(lw["display_h"]) + 0.4
+    win_z = min(max(lw_z0 + (lw_h - win_h) / 2.0 - 0.8, lw_z0 + 2.0), lw_z0 + lw_body_h - win_h - 1.0)
+    glass_x = lw["x"] + (lw["w"] - hw.OLED_GLASS_W) / 2.0
+    glass_z = win_z + (win_h - hw.OLED_GLASS_H) / 2.0
     pcb_x = lw["x"] + (lw["w"] - hw.OLED_PCB_W) / 2.0
-    pcb_z = lw_z0 + (lw["h"] - hw.OLED_PCB_H) / 2.0
+    pcb_z = glass_z - (hw.OLED_PCB_H - hw.OLED_GLASS_H) / 2.0
     oled_env = "\n".join([
         box_scad(pcb_x + eps, lw["y"] + 1.6 + eps, pcb_z + eps, hw.OLED_PCB_W - 2 * eps, hw.OLED_PCB_T - 2 * eps, hw.OLED_PCB_H - 2 * eps),
+        box_scad(glass_x + eps, lw["y"] + 0.3 + eps, glass_z + eps, hw.OLED_GLASS_W - 2 * eps, 1.3 - 2 * eps, hw.OLED_GLASS_H - 2 * eps),
         box_scad(lw["x"] + lw["w"] / 2.0 - 5.5 + eps, lw["y"] + 1.6 + hw.OLED_PCB_T + eps, pcb_z + 1.5 + eps, 11.0 - 2 * eps, hw.OLED_HDR_DEPTH - 2 * eps, 3.0 - 2 * eps),
     ])
 
@@ -297,6 +305,7 @@ def main() -> int:
         ("deck_vs_esp32", imp("city_deck_main.stl"), esp_env),
         ("deck_vs_hall_ky003", imp("city_deck_main.stl"), hall_env),
         ("lw_vs_oled_pcb", imp("bldg_load_pair.stl"), oled_env),
+        ("deck_vs_oled", imp("city_deck_main.stl"), oled_env),
         ("car_vs_4x2_magnets", imp("car.stl"), car_mags),
         ("bogie_vs_4x2_magnets", imp("bogie.stl"), bogie_mags),
         ("harness_vs_plinth", imp("led_harness.stl"), imp("plinth_base.stl")),

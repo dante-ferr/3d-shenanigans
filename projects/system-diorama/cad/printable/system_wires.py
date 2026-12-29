@@ -264,14 +264,19 @@ def build_system_wires() -> list[dict]:
 
     # =========================================================================
     # 3. ESP32 / Breadboard <-> LW 0.96" Portrait I2C OLED (4 wires)
-    #    Terminates on the 4 exact rear gold pin tips (y=60.7, z=51.0), split at z=37.0.
+    #    Terminates on the 4 exact rear gold pin tips (y=60.7, z=49.5), split at z=37.0.
     # =========================================================================
     lw = L.load_west
-    lw_z0 = float(L.plinth["h"]) + float(L.left_terrace["rise"])    # 46.0
-    oled_z = lw_z0 + (float(lw["h"]) - float(hw.OLED_PCB_H)) / 2.0  # 48.0
+    lw_z0 = float(L.walk_z(float(lw["x"]) + float(lw["w"]) / 2.0))  # 46.7
+    lw_h = float(lw["h"])
+    lw_body_h = lw_h - 5.5
+    win_h = float(lw["display_h"]) + 0.4
+    win_z = min(max(lw_z0 + (lw_h - win_h) / 2.0 - 0.8, lw_z0 + 2.0), lw_z0 + lw_body_h - win_h - 1.0)
+    oled_glass_z = win_z + (win_h - float(hw.OLED_GLASS_H)) / 2.0   # 49.0
+    oled_z = oled_glass_z - (float(hw.OLED_PCB_H) - float(hw.OLED_GLASS_H)) / 2.0  # 46.5
     oled_hdr_cx = float(lw["x"]) + float(lw["w"]) / 2.0             # 16.5
     oled_pin_y = float(lw["y"]) + 1.6 + float(hw.OLED_PCB_T) + 5.5  # 60.7 (exact gold pin tips)
-    oled_pin_z = oled_z + 3.0                                       # 51.0
+    oled_pin_z = oled_z + 3.0                                       # 49.5
     oled_drop_y = 62.5
     z_split = 37.0
 

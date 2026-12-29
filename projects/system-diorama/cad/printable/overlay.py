@@ -228,17 +228,23 @@ def _build_purchased_electronics() -> list[dict]:
         )
 
     # 8) Portrait 0.96" I2C OLED (27 x 30 mm inside LW) -> moves with buildings group
+    #    Aligned to LW's front window cutout (win_z = 48.80..74.20 -> glass 49.00..74.00, PCB 46.50..76.50)
     lw = L.load_west
-    lw_z0 = float(L.plinth["h"]) + float(L.left_terrace["rise"])
+    lw_z0 = float(L.walk_z(float(lw["x"]) + float(lw["w"]) / 2.0))
+    lw_h = float(lw["h"])
+    lw_body_h = lw_h - 5.5
+    win_h = float(lw["display_h"]) + 0.4
+    win_z = min(max(lw_z0 + (lw_h - win_h) / 2.0 - 0.8, lw_z0 + 2.0), lw_z0 + lw_body_h - win_h - 1.0)
+    oled_glass_z = win_z + (win_h - hw.OLED_GLASS_H) / 2.0
+    oled_z = oled_glass_z - (hw.OLED_PCB_H - hw.OLED_GLASS_H) / 2.0
     oled_x = float(lw["x"]) + (float(lw["w"]) - hw.OLED_PCB_W) / 2.0
-    oled_z = lw_z0 + (float(lw["h"]) - hw.OLED_PCB_H) / 2.0
     _add(parts, box(oled_x, float(lw["y"]) + 1.6, oled_z, hw.OLED_PCB_W, hw.OLED_PCB_T, hw.OLED_PCB_H, pcb_blue), "buildings", '0.96" OLED PCB')
     _add(
         parts,
         box(
             float(lw["x"]) + (float(lw["w"]) - hw.OLED_GLASS_W) / 2.0,
             float(lw["y"]) + 0.3,
-            lw_z0 + (float(lw["h"]) - hw.OLED_GLASS_H) / 2.0,
+            oled_glass_z,
             hw.OLED_GLASS_W,
             1.3,
             hw.OLED_GLASS_H,
