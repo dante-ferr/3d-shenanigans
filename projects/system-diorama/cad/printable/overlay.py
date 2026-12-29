@@ -496,11 +496,12 @@ def _build_3d_wires(topo: dict, strips: list[dict]) -> list[dict]:
             ]
 
         elif (f_idx, t_idx) == (1, 2):
-            # #1 (stop-1, East pads 75.05) -> #2 (B1W2 tray, West pads 80.05): straight through #2 West 8.0x3.4 notch!
+            # #1 (stop-1, East pads 75.05, 72.5) -> #2 (B1W2 tray, West pads 80.05, 69.0):
+            # Enter #2 West 8.0x3.4 notch at y=70.8 (clear of north-e south wall y=68.4..69.4 AND inside notch y=65..73!)
             cl = [
                 (float(src_pads[1][0]), float(src_pads[1][1]), 35.1),
-                (float(src_pads[1][0]), float(dst_pads[1][1]), 35.1),
-                (float(dst_pads[1][0]), float(dst_pads[1][1]), 35.1),
+                (float(src_pads[1][0]), 70.8, 35.1),
+                (79.0, 70.8, 35.1),
             ]
 
         elif (f_idx, t_idx) == (2, 3):
@@ -663,8 +664,9 @@ def _build_3d_wires(topo: dict, strips: list[dict]) -> list[dict]:
             ]
 
         elif (f_idx, t_idx) == (16, 17):
-            # #16 (stop-10, East pads 45.65, 44.0, z=41.5) -> drop at x=47.5 (clear of terrace & bogie!) to z=16.5
-            # (above ULN2003 z<=13.6, below GT2 belt z>=26.5 & bogie z>=27.3) -> rise outside #17 West notch (58.0, 40.2)!
+            # #16 (stop-10, East pads 45.65, 44.0, z=41.5) -> drop at x=47.8 (clear of terrace & bogie!) to z=16.5
+            # (above ULN2003 z<=13.6, below GT2 belt z>=26.5 & bogie z>=27.3) -> rise outside #17 West notch (58.0, 40.2)
+            # -> enter notch at x=62.2 (STRICTLY west of #17's 5050 chip x=64.2..69.2!) -> north to #17 North pads (47.45)!
             z_under = 16.5
             cl = [
                 (float(src_pads[1][0]), float(src_pads[1][1]), 36.2),
@@ -673,8 +675,9 @@ def _build_3d_wires(topo: dict, strips: list[dict]) -> list[dict]:
                 (47.8, 40.2, z_under),
                 (58.0, 40.2, z_under),
                 (58.0, 40.2, 36.6),
-                (float(dst_strip["x"]), 40.2, 36.6),
-                (float(dst_strip["x"]), float(dst_pads[1][1]), 36.6),
+                (62.2, 40.2, 36.6),
+                (62.2, 45.2, 36.6),
+                (float(dst_pads[1][0]), 45.2, 36.6),
             ]
 
         elif (f_idx, t_idx) == (17, 18):

@@ -238,15 +238,18 @@ def main() -> int:
                     all_segs.append((e_idx, s_idx, f"W{w['from']}->{w['to']}:{net_names[s_idx]}", p_i, a, b))
     errors.extend(stacked_edges)
 
-    # 4, 5, 6: Sample every wire segment against bogie, belt, rail walls, and LED PCBs
+    # 4, 5, 6: Sample every wire segment at 0.35 mm steps against bogie, belt, rail walls,
+    # LED PCBs, 5050 LED chips (no wire over emitter!), and front-of-display keepout!
     strip_aabbs = [(s, strip_pcb_aabb(s)) for s in strips]
     bogie_hits: set[str] = set()
     rail_hits: set[str] = set()
     pcb_hits: set[str] = set()
+    chip_hits: set[str] = set()
+    front_disp_hits: set[str] = set()
 
     for e_idx, s_idx, tag, p_i, a, b in all_segs:
         seg_len = math.dist(a, b)
-        steps = max(2, int(math.ceil(seg_len / 0.5)))
+        steps = max(3, int(math.ceil(seg_len / 0.35)))
         n_pts = len(wires[e_idx]["conductors"][s_idx])
         is_end_seg = (p_i == 0 or p_i == n_pts - 2)
 
@@ -255,6 +258,19 @@ def main() -> int:
             px = a[0] + (b[0] - a[0]) * t
             py = a[1] + (b[1] - a[1]) * t
             pz = a[2] + (b[2] - a[2]) * t
+
+            # Front of ST7789 display keepout (x=20..78, y < 0): no wire may ever cross in front of display!
+            if 20.0 <= px <= 78.0 and py < 0.0:
+                front_disp_hits.add(f"{tag} crosses front of ST7789 display at ({px:.1f},{py:.1f},{pz:.1f})")
+
+            # 5050 LED chip keepout (5.0 x 5.0 mm centered on strip, z = strip_z .. strip_z + 4.5 mm)
+            for s in strips:
+                if (
+                    abs(px - s["x"]) < 2.6 + WIRE_RADIUS
+                    and abs(py - s["y"]) < 2.6 + WIRE_RADIUS
+                    and s["z"] - 0.1 < pz < s["z"] + 4.5
+                ):
+                    chip_hits.add(f"{tag} passes over LED #{s['idx']} ({s['fwName']}) 5050 chip at ({px:.1f},{py:.1f},{pz:.1f})")
 
             # Bogie sled (z=34.9..38.5) + belt (z=26.5..32.5)
             d_road = dist_to_road_centerline(px, py)
@@ -282,6 +298,8 @@ def main() -> int:
                     if sa[0] + 0.1 < px < sa[3] - 0.1 and sa[1] + 0.1 < py < sa[4] - 0.1 and sa[2] + 0.05 < pz < sa[5] - 0.05:
                         pcb_hits.add(f"{tag} pierces LED #{s['idx']} ({s['fwName']}) PCB at ({px:.1f},{py:.1f},{pz:.1f})")
 
+    errors.extend(sorted(front_disp_hits))
+    errors.extend(sorted(chip_hits))
     errors.extend(sorted(bogie_hits))
     errors.extend(sorted(rail_hits))
     errors.extend(sorted(pcb_hits))
@@ -332,7 +350,8 @@ def main() -> int:
         for c_pts in w["conductors"]:
             for pa, pb in zip(c_pts, c_pts[1:]):
                 a_arr, b_arr = np.array(pa, dtype=np.float64), np.array(pb, dtype=np.float64)
-                n_st = max(2, int(math.ceil(float(np.linalg.norm(b_arr - a_arr)) / 1.0)))
+                # 0.35 mm sampling step guarantees >= 2 samples inside any 1.0 mm baffle or rail wall!
+                n_st = max(3, int(math.ceil(float(np.linalg.norm(b_arr - a_arr)) / 0.35)))
                 for k_st in range(1, n_st):
                     pts_list.append(a_arr + (b_arr - a_arr) * (k_st / n_st))
         if not pts_list:
@@ -342,6 +361,23 @@ def main() -> int:
             n_in = int(np.sum(_points_inside_stl(tris, pts)))
             if n_in > 0:
                 errors.append(f"stl_wire_clip: W{w['from']}->{w['to']} ({w['kind']}) inside {mname} ({n_in} pts)")
+
+    # 9. Also check non-LED system_wires for front-of-display keepout (x=20..78, y < 0)
+    for sw in data.get("system_wires", []):
+        spts = sw.get("points", [])
+        for pa, pb in zip(spts, spts[1:]):
+            seg_len = math.dist(pa, pb)
+            n_st = max(2, int(math.ceil(seg_len / 0.5)))
+            for k_st in range(n_st + 1):
+                t = k_st / n_st
+                px = pa[0] + (pb[0] - pa[0]) * t
+                py = pa[1] + (pb[1] - pa[1]) * t
+                pz = pa[2] + (pb[2] - pa[2]) * t
+                if 20.0 <= px <= 78.0 and py < -1.0 and pz > 2.0:
+                    # Only flag wires outside the tilted display bezel cavity itself (y < -20 or outside bezel plane)
+                    if py < -20.5:
+                        errors.append(f"sys_wire_front_disp: {sw.get('id', '?')} crosses front of ST7789 at ({px:.1f},{py:.1f},{pz:.1f})")
+                        break
 
     print(f"Overlay validator checked {len(strips)} LED strips and {len(all_segs)} 3D wire segments against {len(meshes)} real STLs:")
     if errors:
@@ -353,7 +389,7 @@ def main() -> int:
         return 1
 
     print(f"  [PASS] {len(strips)}/{len(strips)} WS2812B strips: 0 strip-vs-strip, 0 wall-clips, 0 bogie-clips, 0 real-STL collisions")
-    print(f"  [PASS] {len(all_segs)}/{len(all_segs)} 3D wire segments: 0 bogie/belt clips, 0 rail-wall clips, 0 PCB piercings, 0 wire overlaps, 0 real-STL collisions")
+    print(f"  [PASS] {len(all_segs)}/{len(all_segs)} 3D wire segments: 0 front-display clips, 0 LED-chip crossings, 0 bogie/belt clips, 0 rail-wall clips, 0 PCB piercings, 0 wire overlaps, 0 real-STL collisions")
     print("\nALL OVERLAY CLEARANCE CHECKS PASSED!")
     return 0
 
