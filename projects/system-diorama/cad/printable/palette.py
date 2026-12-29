@@ -31,7 +31,7 @@ PALETTES: dict[str, dict[str, RGB]] = {
         "PARKING_ASPHALT": (0.27, 0.31, 0.37),
         "MONUMENT_STONE": (0.67, 0.72, 0.77),
         "MONUMENT_ROOF": (0.72, 0.41, 0.23),
-        "SYS_TOWN_BRASS": (0.28, 0.33, 0.40),
+        "SYS_TOWN_BRASS": (0.58, 0.66, 0.74),    # Brushed steel-titanium trim
         "CAR_IVORY": (0.74, 0.42, 0.23),
         "CAR_TIRES": (0.15, 0.17, 0.21),
         "ARCH_STONE": (0.49, 0.55, 0.62),
@@ -113,7 +113,7 @@ PALETTES: dict[str, dict[str, RGB]] = {
         "PARKING_ASPHALT": (0.20, 0.21, 0.24),
         "MONUMENT_STONE": (0.66, 0.65, 0.62),
         "MONUMENT_ROOF": (0.22, 0.39, 0.37),
-        "SYS_TOWN_BRASS": (0.78, 0.63, 0.34),
+        "SYS_TOWN_BRASS": (0.76, 0.74, 0.68),    # Brushed silver-champagne trim
         "CAR_IVORY": (0.86, 0.84, 0.78),
         "CAR_TIRES": (0.11, 0.11, 0.13),
         "ARCH_STONE": (0.42, 0.44, 0.48),
@@ -154,7 +154,7 @@ PALETTES: dict[str, dict[str, RGB]] = {
         "PARKING_ASPHALT": (0.26, 0.28, 0.32),
         "MONUMENT_STONE": (0.82, 0.81, 0.78),
         "MONUMENT_ROOF": (0.24, 0.50, 0.45),
-        "SYS_TOWN_BRASS": (0.79, 0.64, 0.34),
+        "SYS_TOWN_BRASS": (0.48, 0.66, 0.58),    # Oxidized Nordic verdigris trim
         "CAR_IVORY": (0.16, 0.38, 0.28),         # Classic British racing green coupe
         "CAR_TIRES": (0.13, 0.14, 0.16),
         "ARCH_STONE": (0.74, 0.73, 0.70),
@@ -195,7 +195,7 @@ PALETTES: dict[str, dict[str, RGB]] = {
         "PARKING_ASPHALT": (0.26, 0.26, 0.27),
         "MONUMENT_STONE": (0.80, 0.77, 0.70),
         "MONUMENT_ROOF": (0.68, 0.24, 0.18),     # Torii vermilion accent
-        "SYS_TOWN_BRASS": (0.76, 0.62, 0.34),
+        "SYS_TOWN_BRASS": (0.76, 0.42, 0.28),    # Warm Kyoto copper-vermilion trim
         "CAR_IVORY": (0.70, 0.22, 0.17),         # Vermilion coupe
         "CAR_TIRES": (0.12, 0.12, 0.13),
         "ARCH_STONE": (0.56, 0.46, 0.36),        # Aged cedar bridge
@@ -277,7 +277,7 @@ PALETTES: dict[str, dict[str, RGB]] = {
         "PARKING_ASPHALT": (0.33, 0.30, 0.35),
         "MONUMENT_STONE": (0.88, 0.76, 0.74),    # Dusty pink-cream monument
         "MONUMENT_ROOF": (0.36, 0.20, 0.34),     # Royal plum roof
-        "SYS_TOWN_BRASS": (0.84, 0.68, 0.36),
+        "SYS_TOWN_BRASS": (0.84, 0.62, 0.56),    # Rose-gold / blush-brass trim
         "CAR_IVORY": (0.78, 0.26, 0.34),         # Crimson-rose vintage coupe
         "CAR_TIRES": (0.16, 0.14, 0.17),
         "ARCH_STONE": (0.84, 0.78, 0.72),
@@ -318,7 +318,7 @@ PALETTES: dict[str, dict[str, RGB]] = {
         "PARKING_ASPHALT": (0.28, 0.29, 0.31),
         "MONUMENT_STONE": (0.84, 0.81, 0.74),    # Dressed Lutetian limestone
         "MONUMENT_ROOF": (0.44, 0.50, 0.55),     # Iconic Parisian zinc roof
-        "SYS_TOWN_BRASS": (0.75, 0.62, 0.36),
+        "SYS_TOWN_BRASS": (0.68, 0.72, 0.75),    # Pale Parisian zinc-pewter trim
         "CAR_IVORY": (0.16, 0.24, 0.38),         # Classic French midnight-navy coupe
         "CAR_TIRES": (0.13, 0.13, 0.14),
         "ARCH_STONE": (0.78, 0.75, 0.68),
@@ -564,7 +564,7 @@ PALETTES: dict[str, dict[str, RGB]] = {
         "PARKING_ASPHALT": (0.32, 0.29, 0.27),
         "MONUMENT_STONE": (0.84, 0.76, 0.64),    # Warm desert sandstone
         "MONUMENT_ROOF": (0.22, 0.56, 0.56),     # Santa Fe turquoise accent
-        "SYS_TOWN_BRASS": (0.80, 0.56, 0.30),    # Desert copper lettering
+        "SYS_TOWN_BRASS": (0.36, 0.66, 0.64),    # Oxidized desert turquoise-copper trim
         "CAR_IVORY": (0.20, 0.58, 0.58),         # Vintage turquoise coupe
         "CAR_TIRES": (0.15, 0.14, 0.13),
         "ARCH_STONE": (0.76, 0.63, 0.51),
@@ -605,7 +605,7 @@ PALETTES: dict[str, dict[str, RGB]] = {
         "PARKING_ASPHALT": (0.28, 0.29, 0.31),
         "MONUMENT_STONE": (0.86, 0.84, 0.79),    # Bright carved limestone centerpiece
         "MONUMENT_ROOF": (0.30, 0.44, 0.43),     # Muted oxidized zinc-verdigris crown
-        "SYS_TOWN_BRASS": (0.78, 0.66, 0.40),    # Brushed champagne brass on black plinth
+        "SYS_TOWN_BRASS": (0.78, 0.72, 0.58),    # Brushed champagne-pewter on graphite plinth
         "CAR_IVORY": (0.88, 0.85, 0.76),         # Crisp champagne-ivory coupe (pops on dark road, wallust-neutral)
         "CAR_TIRES": (0.11, 0.11, 0.12),
         "ARCH_STONE": (0.76, 0.74, 0.69),
@@ -646,7 +646,7 @@ PALETTES: dict[str, dict[str, RGB]] = {
         "PARKING_ASPHALT": (0.23, 0.24, 0.26),
         "MONUMENT_STONE": (0.76, 0.74, 0.69),
         "MONUMENT_ROOF": (0.26, 0.41, 0.42),     # Muted twilight verdigris
-        "SYS_TOWN_BRASS": (0.80, 0.67, 0.38),
+        "SYS_TOWN_BRASS": (0.68, 0.70, 0.72),    # Smoked pewter-silver trim
         "CAR_IVORY": (0.87, 0.86, 0.82),         # Bright silver-ivory coupe
         "CAR_TIRES": (0.10, 0.10, 0.11),
         "ARCH_STONE": (0.62, 0.61, 0.58),
@@ -687,7 +687,7 @@ PALETTES: dict[str, dict[str, RGB]] = {
         "PARKING_ASPHALT": (0.26, 0.27, 0.29),
         "MONUMENT_STONE": (0.86, 0.83, 0.77),
         "MONUMENT_ROOF": (0.58, 0.34, 0.27),     # Soft weathered clay-terracotta accent
-        "SYS_TOWN_BRASS": (0.78, 0.64, 0.36),
+        "SYS_TOWN_BRASS": (0.76, 0.56, 0.38),    # Weathered terracotta-brass trim
         "CAR_IVORY": (0.86, 0.82, 0.72),         # Warm cream vintage coupe
         "CAR_TIRES": (0.12, 0.12, 0.13),
         "ARCH_STONE": (0.78, 0.75, 0.69),
@@ -728,7 +728,7 @@ _P = PALETTES[_SELECTED_NAME]
 
 PLINTH_CHARCOAL: RGB = _P["PLINTH_CHARCOAL"]
 DISPLAY_BEZEL: RGB = _P["DISPLAY_BEZEL"]
-DISPLAY_FRAME: RGB = (0.76, 0.60, 0.32)
+DISPLAY_FRAME: RGB = _P.get("DISPLAY_FRAME", _P["SYS_TOWN_BRASS"])
 SIDEWALK_STONE: RGB = _P["SIDEWALK_STONE"]
 ROAD_ASPHALT: RGB = _P["ROAD_ASPHALT"]
 PARKING_ASPHALT: RGB = _P["PARKING_ASPHALT"]
