@@ -27,6 +27,7 @@ from .city import (
 )
 from .common import load_context
 from .mechanical import HARNESS_RAIL_W, HARNESS_RAILS, HARNESS_SUPPORTS, led_wiring_topology
+from .system_wires import build_system_wires
 
 # Real 60-LED/m 5050 WS2812B cut strip dimensions (mm)
 STRIP_L = 16.7
@@ -775,5 +776,6 @@ def printable_electronics_overlay() -> dict:
         "electronics": electronics,
         "leds": strips,
         "wires": wires,
+        "system_wires": build_system_wires(),
         "rails": HARNESS_RAILS,
     }

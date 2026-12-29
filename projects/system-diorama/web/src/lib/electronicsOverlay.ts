@@ -33,10 +33,20 @@ export interface OverlayWireEdge {
   points?: [number, number, number][];
 }
 
+export interface OverlaySystemWire {
+  id: string;
+  label: string;
+  color: ColorRGB;
+  radius: number;
+  group: OverlayGroup;
+  points: [number, number, number][];
+}
+
 export interface PrintableOverlayPayload {
   electronics: OverlayElectronicPart[];
   leds: OverlayLedStrip[];
   wires: OverlayWireEdge[];
+  system_wires?: OverlaySystemWire[];
 }
 
 type Vec3 = [number, number, number];
@@ -239,6 +249,16 @@ export function buildOverlayMesh(
   }
   for (const wire of payload.wires) {
     addConductors(extra, wire, groupZOffset(wire.group, exploded));
+  }
+  for (const sw of payload.system_wires ?? []) {
+    if (boxOnly && (sw.group === "buildings" || sw.group === "car")) continue;
+    const dz = groupZOffset(sw.group, exploded);
+    const pts = sw.points;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a: Vec3 = [pts[i][0], pts[i][1], pts[i][2] + dz];
+      const b: Vec3 = [pts[i + 1][0], pts[i + 1][1], pts[i + 1][2] + dz];
+      addTubeSegment(extra, a, b, sw.radius, sw.color);
+    }
   }
 
   const out = new Float32Array(elecMesh.length + extra.length);
