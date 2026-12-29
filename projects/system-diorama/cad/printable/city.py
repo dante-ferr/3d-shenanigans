@@ -1433,7 +1433,7 @@ def _city_building_specs(L) -> list[BuildingSpec]:
         BuildingSpec(
             bid="LE", x=float(le["x"]), y=float(le["y"]), w=float(le["w"]), d=float(le["d"]),
             h=float(le["h"]), z_base=L.walk_z(le["x"] + le["w"] / 2.0), z_deck_bot=deck_bot_main,
-            roof="hip", window_style="arch", has_awning_side="S",
+            roof="hip", window_style="arch",
         )
     )
     for st in L.data["stop"]:
