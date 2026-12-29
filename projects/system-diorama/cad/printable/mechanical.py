@@ -442,6 +442,18 @@ HARNESS_RAILS: list[dict] = [
     {"id": "north-e", "label": "North-E Rail", "axis": "x", "x": 77.5, "y": 68.4, "w": 67.9, "d": HARNESS_RAIL_W},
 ]
 
+# Clean 5.5 mm side exit notches in the INNER 1.0 mm rail walls (cut down to the z=33.5 floor,
+# keeping the outer rail wall and floor 100% solid so the perimeter frame stays stiff!).
+HARNESS_RAIL_NOTCHES: list[dict] = [
+    {"id": "esp32-north", "rail": "north-w", "center": 27.5, "width": 5.5, "label": "ESP32 drop-in (North-W)"},
+    {"id": "esp32-west", "rail": "west", "center": 53.0, "width": 5.5, "label": "ESP32 drop-in (West)"},
+    {"id": "courtyard-underpass", "rail": "west", "center": 44.0, "width": 5.5, "label": "#19->#20 courtyard underpass"},
+    {"id": "apron-w-west", "rail": "west", "center": 15.8, "width": 5.5, "label": "APRON_W return entry (West)"},
+    {"id": "apron-w-south", "rail": "south", "center": 15.8, "width": 5.5, "label": "APRON_W tunnel drop (South)"},
+    {"id": "apron-e-south", "rail": "south", "center": 101.0, "width": 5.5, "label": "APRON_E tunnel drop (South)"},
+    {"id": "east-w4", "rail": "east", "center": 48.0, "width": 5.5, "label": "East W4 side exit"},
+]
+
 # All 5 group-LED diffuser shelves sized >= 17.2 x 10.4 mm clear interior (fits real 16.7 x 10.0 mm cut WS2812B strip!)
 # Indices match the 1-pass spatial LED_CHAIN_BY_BID order.
 HARNESS_SUPPORTS: list[dict] = [
@@ -802,6 +814,26 @@ def _generate_led_harness_scad() -> str:
             cy0 = r["y"] + wall_t
             cy1 = r["y"] + r["d"] - wall_t
             channel_cuts.append(scad_box(r["x"] + wall_t, cy0, z_bot + plate_t, ch_w, cy1 - cy0, rail_h + 0.6))
+
+    # Cut clean 5.5 mm side exit notches through the INNER 1.0 mm rail walls down to z_bot + plate_t (33.5)
+    # so wires escape straight into the plinth cavity without climbing over the 2.2 mm inner wall.
+    rail_by_id = {r["id"]: r for r in HARNESS_RAILS}
+    for n in HARNESS_RAIL_NOTCHES:
+        r = rail_by_id[n["rail"]]
+        nw = float(n["width"])
+        nc = float(n["center"])
+        if r["id"] == "west":
+            # Inner wall is +X face (x = r.x + rail_w - wall_t .. r.x + rail_w)
+            channel_cuts.append(scad_box(r["x"] + rail_w - wall_t - 0.4, nc - nw / 2.0, z_bot + plate_t, wall_t + 0.8, nw, rail_h + 0.6))
+        elif r["id"] == "east":
+            # Inner wall is -X face (x = r.x .. r.x + wall_t)
+            channel_cuts.append(scad_box(r["x"] - 0.4, nc - nw / 2.0, z_bot + plate_t, wall_t + 0.8, nw, rail_h + 0.6))
+        elif r["id"] == "south":
+            # Inner wall is +Y face (y = r.y + rail_w - wall_t .. r.y + rail_w)
+            channel_cuts.append(scad_box(nc - nw / 2.0, r["y"] + rail_w - wall_t - 0.4, z_bot + plate_t, nw, wall_t + 0.8, rail_h + 0.6))
+        else:
+            # North-W / North-E inner wall is -Y face (y = r.y .. r.y + wall_t)
+            channel_cuts.append(scad_box(nc - nw / 2.0, r["y"] - 0.4, z_bot + plate_t, nw, wall_t + 0.8, rail_h + 0.6))
     shroud_solids: list[str] = []
     for s in HARNESS_SUPPORTS:
         if s["kind"] == "tray":
