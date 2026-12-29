@@ -650,6 +650,20 @@ R_NAVY: RGB = _P["R_NAVY"]
 R_DARK_TEAL: RGB = _P["R_DARK_TEAL"]
 R_CHARCOAL_BLUE: RGB = _P["R_CHARCOAL_BLUE"]
 
+# Rooftop PCB hardware greeble accents (toggled automatically by blender.pcb_rooftops.ENABLE_PCB_ROOFTOPS)
+PCB_ROOFTOP_COLORS: dict[str, RGB] = {
+    "heatsink": (0.58, 0.63, 0.69),          # Brushed anodized aluminum cooling fins
+    "ic_silicon": (0.11, 0.13, 0.17),        # Matte dark-silicon QFP epoxy package
+    "ic_leads": (0.74, 0.78, 0.83),          # Bright tin-silver perimeter leads
+    "cap_can": (0.62, 0.68, 0.74),           # Brushed electrolytic aluminum can
+    "cap_collar": (0.14, 0.17, 0.22),        # Deep charcoal rubber base collar
+    "smd_body": (0.13, 0.16, 0.21),          # Matte dark SMD ceramic body
+    "smd_cap": (0.74, 0.78, 0.83),           # Solder-tin SMD end-caps
+    "header_shroud": (0.12, 0.15, 0.20),     # Dark polymer shrouded header housing
+    "header_pin": (0.78, 0.60, 0.30),        # Warm muted gold/copper header pins
+    "crystal_can": (0.74, 0.79, 0.84),       # Brushed silver-titanium oscillator crystal can
+}
+
 # Keep legacy aliases exported cleanly if referenced
 CLOCK_DIAL: RGB = MONUMENT_STONE
 CLOCK_HANDS: RGB = PLINTH_CHARCOAL
@@ -926,12 +940,18 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
         # For multi-building blocks, bound every house tightly to its exact footprint (zero XY padding!)
         # so inward-nudged face normals never bleed roof/wall colors across shared walls!
         is_single = len(members) == 1
+        from blender.pcb_rooftops import ENABLE_PCB_ROOFTOPS, get_pcb_rooftop_color_boxes
         for bid in members:
             if bid == "LW":
                 w_col, r_col = BUILDING_COLORS["LW"]
                 roof_split = lw_z + float(lw["h"]) - 5.5 + 0.02
                 add_rule("LW-walls", stl_file, [lw["x"], lw["y"], lw_z - 2.0], [lw["x"] + lw["w"], lw["y"] + lw["d"], roof_split], w_col)
-                add_rule("LW-roof", stl_file, [lw["x"], lw["y"], roof_split], [lw["x"] + lw["w"], lw["y"] + lw["d"], lw_z + float(lw["h"]) + 1.0], r_col)
+                add_rule("LW-roof", stl_file, [lw["x"], lw["y"], roof_split], [lw["x"] + lw["w"], lw["y"] + lw["d"], lw_z + float(lw["h"]) + 5.0], r_col)
+                if ENABLE_PCB_ROOFTOPS:
+                    for suf, bmin, bmax, tag in get_pcb_rooftop_color_boxes(
+                        "LW", float(lw["x"]), float(lw["y"]), float(lw["w"]), float(lw["d"]), float(lw["h"]), lw_z, "lw",
+                    ):
+                        add_rule(f"LW-{suf}", stl_file, bmin, bmax, PCB_ROOFTOP_COLORS[tag])
             else:
                 b = spec_by_id[bid]
                 w_col, r_col = BUILDING_COLORS.get(bid, (W_ARCTIC_STONE, R_NAVY))
@@ -944,7 +964,12 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
                     add_rule(f"{bid}-roof", stl_file, [-5, -25, roof_split], [155, 85, b.z_base + b.h + 5.0], r_col)
                 else:
                     add_rule(f"{bid}-walls", stl_file, [mx0, my0, b.z_base - 2.0], [mx1, my1, roof_split], w_col)
-                    add_rule(f"{bid}-roof", stl_file, [mx0, my0, roof_split], [mx1, my1, b.z_base + b.h + 1.0], r_col)
+                    add_rule(f"{bid}-roof", stl_file, [mx0, my0, roof_split], [mx1, my1, b.z_base + b.h + 5.0], r_col)
+                if ENABLE_PCB_ROOFTOPS:
+                    for suf, bmin, bmax, tag in get_pcb_rooftop_color_boxes(
+                        b.bid, b.x, b.y, b.w, b.d, b.h, b.z_base, b.roof,
+                    ):
+                        add_rule(f"{bid}-{suf}", stl_file, bmin, bmax, PCB_ROOFTOP_COLORS[tag])
                 # Paint engraved underside peg label in crisp high-contrast amber-gold!
                 code = ASSEMBLY_CODES.get(bid)
                 if code:
