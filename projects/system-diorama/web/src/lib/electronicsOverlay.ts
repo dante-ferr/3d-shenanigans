@@ -27,8 +27,10 @@ export interface OverlayWireEdge {
   from: number;
   to: number;
   kind: string;
+  layer?: number;
   group: OverlayGroup;
-  points: [number, number, number][];
+  conductors?: [number, number, number][][];
+  points?: [number, number, number][];
 }
 
 export interface PrintableOverlayPayload {
@@ -183,40 +185,32 @@ function addTubeSegment(out: number[], a: Vec3, b: Vec3, r: number, color: Color
   }
 }
 
-const WIRE_LANES: Array<{ offset: number; color: ColorRGB }> = [
-  { offset: -1.15, color: [0.92, 0.22, 0.22] }, // 5V Red
-  { offset: 0.0, color: [0.96, 0.80, 0.18] },   // DIN/DOUT Yellow
-  { offset: 1.15, color: [0.20, 0.22, 0.26] },  // GND Dark Gray/Black
+const CONDUCTOR_COLORS: ColorRGB[] = [
+  [0.92, 0.22, 0.22], // 5V Red
+  [0.96, 0.80, 0.18], // DIN/DOUT Yellow
+  [0.20, 0.22, 0.26], // GND Dark Gray/Black
 ];
 
-function addParallel3Wires(out: number[], points: Vec3[], dz: number): void {
-  if (points.length < 2) return;
-  const r = 0.52; // ~1.04 mm diameter realistic visual gauge
-  for (const lane of WIRE_LANES) {
-    const shifted: Vec3[] = [];
-    for (let i = 0; i < points.length; i++) {
-      const p = points[i];
-      // Compute horizontal lateral normal in XY from adjacent segments
-      const prev = points[Math.max(0, i - 1)];
-      const next = points[Math.min(points.length - 1, i + 1)];
-      let tx = next[0] - prev[0];
-      let ty = next[1] - prev[1];
-      const tLen = Math.hypot(tx, ty);
-      let nx = 0, ny = 0;
-      if (tLen > 1e-4) {
-        tx /= tLen;
-        ty /= tLen;
-        nx = -ty;
-        ny = tx;
-      } else {
-        nx = 1;
-        ny = 0;
+function addConductors(out: number[], wire: OverlayWireEdge, dz: number): void {
+  const r = 0.44; // ~0.88 mm OD (28 AWG silicone wire) — crisp & zero visual overlap!
+  if (wire.conductors && wire.conductors.length === 3) {
+    for (let c = 0; c < 3; c++) {
+      const pts = wire.conductors[c];
+      const col = CONDUCTOR_COLORS[c];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a: Vec3 = [pts[i][0], pts[i][1], pts[i][2] + dz];
+        const b: Vec3 = [pts[i + 1][0], pts[i + 1][1], pts[i + 1][2] + dz];
+        addTubeSegment(out, a, b, r, col);
       }
-      shifted.push([p[0] + nx * lane.offset, p[1] + ny * lane.offset, p[2] + dz]);
     }
-    for (let i = 0; i < shifted.length - 1; i++) {
-      addTubeSegment(out, shifted[i], shifted[i + 1], r, lane.color);
-    }
+    return;
+  }
+  const points = wire.points ?? [];
+  if (points.length < 2) return;
+  for (let i = 0; i < points.length - 1; i++) {
+    const a: Vec3 = [points[i][0], points[i][1], points[i][2] + dz];
+    const b: Vec3 = [points[i + 1][0], points[i + 1][1], points[i + 1][2] + dz];
+    addTubeSegment(out, a, b, r, CONDUCTOR_COLORS[1]);
   }
 }
 
@@ -244,7 +238,7 @@ export function buildOverlayMesh(
     addWs2812Strip(extra, led, groupZOffset(led.group, exploded));
   }
   for (const wire of payload.wires) {
-    addParallel3Wires(extra, wire.points, groupZOffset(wire.group, exploded));
+    addConductors(extra, wire, groupZOffset(wire.group, exploded));
   }
 
   const out = new Float32Array(elecMesh.length + extra.length);

@@ -464,7 +464,7 @@ export function PrintablePanel() {
 
   const isTopDecoration = (name: string) => {
     const n = name.toLowerCase();
-    return n.startsWith("bldg_") || n.includes("arch") || n === "car.stl";
+    return n.startsWith("bldg_") || n.includes("arch") || n === "car.stl" || n.startsWith("city_deck");
   };
 
   const visibleParts = useMemo(
@@ -667,7 +667,7 @@ export function PrintablePanel() {
               className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
                 boxOnly ? "border-teal-400 bg-teal-400/20 text-teal-200" : "border-slate-700 bg-slate-900 text-slate-200 hover:border-slate-500"
               }`}
-              title="Show only the diorama box, decks, harness, and drive mechanism (hide top buildings, arches & car)"
+              title="Show only the open diorama box, harness, and drive mechanism (hide lid, buildings, arches & car)"
             >
               {boxOnly ? "Box Only" : "Box + City"}
             </button>

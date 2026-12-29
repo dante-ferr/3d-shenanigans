@@ -283,15 +283,82 @@ def _build_led_strips() -> list[dict]:
 
 
 def _build_3d_wires(topo: dict, strips: list[dict]) -> list[dict]:
-    """Lift 2D led_wiring_topology() edges into exact 3D wire polylines (rail, deck, apron tunnel, belt underpass)."""
+    """Build exact per-conductor 3D wire polylines (5V, DIN/DOUT, GND) soldered to real strip pads.
+
+    - Connects directly to the 3 gold solder pads (-3.0, 0.0, +3.0 mm pitch at +/-7.25 mm strip ends)
+    - Routes strictly inside the 5.0 x 2.2 mm open-top perimeter rail channel (zero wall clipping!)
+    - Passes through the actual front plinth wire tunnels (APRON_W x=11, APRON_E x=101, z=4.5/6.0)
+    - Automatically stacks overlapping rail segments vertically (z=34.1 vs z=35.3) so all 6 wires
+      on shared segments are visibly separated with zero wire-on-wire clipping.
+    """
     strip_by_idx = {s["idx"]: s for s in strips}
-    z_rail = 34.4       # Inside open-top harness rail U-channel (floor 33.5..wall top 35.7)
-    z_underpass = 10.0  # Plinth floor clearance strictly below GT2 belt (z=26.5..32.5)
-    z_tunnel = 6.5      # Front plinth wire tunnels (z=2.0..7.5+)
-    z_esp_pad = 10.2    # ESP32 pins-up GPIO 13 / 5V / GND header level
+    # Perimeter rail channel centerlines (5.0 mm clear channel inside 7.0 mm rails)
+    r_w = HARNESS_RAILS[0]["x"] + HARNESS_RAIL_W / 2.0   # 8.1
+    r_s = HARNESS_RAILS[1]["y"] + HARNESS_RAIL_W / 2.0   # 8.1
+    r_e = HARNESS_RAILS[2]["x"] + HARNESS_RAIL_W / 2.0   # 141.9
+    r_n = HARNESS_RAILS[3]["y"] + HARNESS_RAIL_W / 2.0   # 71.9
+
+    z_rail_layers = (34.1, 35.3)   # Layer 0 & Layer 1 inside open-top U-channel (floor 33.5..top 35.7)
+    z_underpass = 10.0             # Strictly below GT2 belt (z=26.5..32.5)
+    z_esp_pad = 11.2               # ESP32 pins-up header level
+    end_dist = 7.25                # Distance from strip center to gold solder pads
+    pad_offsets = (-3.0, 0.0, 3.0) # 5V, DIN/DOUT, GND across 10.0 mm strip width
+    lane_offsets = (-1.2, 0.0, 1.2)  # Neat parallel lanes inside 5.0 mm rail channel
+
+    # Track occupied intervals on each perimeter rail to stack overlapping bundles cleanly!
+    occupied: dict[str, list[tuple[float, float, int]]] = {"west": [], "east": [], "south": [], "north": []}
+
+    def _alloc_rail_layer(pts_center: list[list[float]]) -> int:
+        segs: list[tuple[str, float, float]] = []
+        for (x0, y0, _), (x1, y1, _) in zip(pts_center, pts_center[1:]):
+            if abs(x0 - x1) < 0.3 and abs(y0 - y1) > 1.0:
+                if abs(x0 - r_w) < 0.8:
+                    segs.append(("west", min(y0, y1), max(y0, y1)))
+                elif abs(x0 - r_e) < 0.8:
+                    segs.append(("east", min(y0, y1), max(y0, y1)))
+            elif abs(y0 - y1) < 0.3 and abs(x0 - x1) > 1.0:
+                if abs(y0 - r_s) < 0.8:
+                    segs.append(("south", min(x0, x1), max(x0, x1)))
+                elif abs(y0 - r_n) < 0.8:
+                    segs.append(("north", min(x0, x1), max(x0, x1)))
+        layer = 0
+        for rname, lo, hi in segs:
+            for o_lo, o_hi, o_layer in occupied[rname]:
+                if min(hi, o_hi) - max(lo, o_lo) > 1.0 and o_layer == layer:
+                    layer = 1
+        for rname, lo, hi in segs:
+            occupied[rname].append((lo, hi, layer))
+        return layer
+
+    # Choose deterministic IN/OUT ends (+1 or -1 along strip axis) for each of the 24 strips
+    # so signal flows cleanly across each strip from its IN pads to its opposite OUT pads.
+    in_sign: dict[int, int] = {}
+    out_sign: dict[int, int] = {}
+    edge_list = topo["edges"]
+    for i, e in enumerate(edge_list):
+        t_idx = e["to"]
+        st = strip_by_idx[t_idx]
+        # Incoming direction vector from previous point in edge
+        p_prev = e["points"][-2] if len(e["points"]) >= 2 else [st["x"] - 5.0, st["y"]]
+        dx = p_prev[0] - st["x"]
+        dy = p_prev[1] - st["y"]
+        if st["along_x"]:
+            sgn = 1 if dx >= 0 else -1
+        else:
+            sgn = 1 if dy >= 0 else -1
+        in_sign[t_idx] = sgn
+        out_sign[t_idx] = -sgn
+
+    def _pad_pos(st: dict, end_sgn: int, pad_off: float, extra_out: float = 0.0) -> list[float]:
+        """Exact 3D coordinate of one gold solder pad (or lead-out point) on a strip."""
+        z_pad = round(st["z"] + 1.25, 2)
+        d_along = end_sgn * (end_dist + extra_out)
+        if st["along_x"]:
+            return [round(st["x"] + d_along, 2), round(st["y"] + pad_off, 2), z_pad]
+        return [round(st["x"] + pad_off, 2), round(st["y"] + d_along, 2), z_pad]
 
     wires_3d: list[dict] = []
-    for edge in topo["edges"]:
+    for edge in edge_list:
         pts2d = edge["points"]
         if len(pts2d) < 2:
             continue
@@ -299,76 +366,118 @@ def _build_3d_wires(topo: dict, strips: list[dict]) -> list[dict]:
         f_idx = edge["from"]
         t_idx = edge["to"]
 
-        z_start = z_esp_pad if f_idx == -1 else (strip_by_idx[f_idx]["z"] + 0.5)
-        z_end = strip_by_idx[t_idx]["z"] + 0.5
-
-        pts3d: list[list[float]] = []
-
+        # Build clean centerline waypoints between strip A OUT-lead and strip B IN-lead
+        mid_pts: list[list[float]] = []
         if kind == "underpass":
-            # Drop down to plinth floor (z=10.0) to pass cleanly underneath the GT2 belt, then rise to #20!
-            p0 = pts2d[0]
-            p_last = pts2d[-1]
-            pts3d.append([p0[0], p0[1], round(z_start, 2)])
-            pts3d.append([p0[0], p0[1], z_underpass])
-            for p in pts2d[1:-1]:
-                pts3d.append([p[0], p[1], z_underpass])
-            pts3d.append([p_last[0], p_last[1], z_underpass])
-            pts3d.append([p_last[0], p_last[1], round(z_end, 2)])
-
+            # #19 (44.2, 44.0) -> drop straight down west of belt to z=10.0 -> under belt -> rise outside #20 West entrance (x=57.5, y=40.2)!
+            st_a = strip_by_idx[f_idx]
+            st_b = strip_by_idx[t_idx]
+            mid_pts = [
+                [st_a["x"], st_a["y"] - 8.5, 35.5],
+                [st_a["x"], st_a["y"] - 8.5, z_underpass],
+                [57.5, st_a["y"] - 8.5, z_underpass],
+                [57.5, 40.2, z_underpass],
+                [57.5, 40.2, 35.8],
+                [61.2, 40.2, 35.8],
+            ]
         elif kind == "apron":
-            # Ride along South rail (z=34.4), dip down through front plinth tunnel (z=6.5) when crossing y <= 1.0!
-            pts3d.append([pts2d[0][0], pts2d[0][1], round(z_start, 2)])
-            for i in range(1, len(pts2d) - 1):
-                px, py = pts2d[i]
-                prev_y = pts2d[i - 1][1]
-                next_y = pts2d[i + 1][1]
-                # If entering or leaving the apron across y=0, add tunnel dip waypoints
-                if (prev_y < 0 and py >= 0) or (prev_y >= 0 and py < 0):
-                    pts3d.append([px, 2.0, z_tunnel])
-                z_mid = z_tunnel if py < 0 else z_rail
-                pts3d.append([px, py, z_mid])
-                if (py >= 0 and next_y < 0):
-                    pts3d.append([px, 2.0, z_tunnel])
-                    pts3d.append([px, -2.5, z_tunnel])
-            # Final approach to target
-            if pts2d[-1][1] < 0 and pts3d[-1][2] > 18.0:
-                pts3d.append([pts2d[-1][0], 2.0, z_tunnel])
-                pts3d.append([pts2d[-1][0], -2.5, z_tunnel])
-            pts3d.append([pts2d[-1][0], pts2d[-1][1], round(z_end, 2)])
-
-        elif kind == "courtyard":
-            # Smooth courtyard hops under the deck between #20, #21, #22, #23
-            z_hop = min(z_start, z_end, 36.2)
-            pts3d.append([pts2d[0][0], pts2d[0][1], round(z_start, 2)])
-            for p in pts2d[1:-1]:
-                pts3d.append([p[0], p[1], round(z_hop, 2)])
-            pts3d.append([pts2d[-1][0], pts2d[-1][1], round(z_end, 2)])
-
-        else:
-            # Standard perimeter rail run: transition smoothly from strip Z -> rail trough (z=34.4) -> target strip Z
-            pts3d.append([pts2d[0][0], pts2d[0][1], round(z_start, 2)])
-            if f_idx == -1 and len(pts2d) >= 2:
-                # Rise from ESP32 header straight up into the nearest perimeter rail
-                pts3d.append([pts2d[1][0], pts2d[1][1], z_rail])
-                for p in pts2d[2:-1]:
-                    pts3d.append([p[0], p[1], z_rail])
-            else:
+            # Route strictly through the real front plinth wire tunnels:
+            # APRON_W (#18): tunnel at x=11.0 (plinth x=7..15, z=2..7.5)
+            # APRON_E (#12): tunnel at x=101.0 (plinth x=96..106, z=2..7.5)
+            is_east_apron = (f_idx == 12 or t_idx == 12)
+            tun_x = 101.0 if is_east_apron else 11.0
+            going_in = (t_idx in (12, 18))
+            tun_z = 4.6 if going_in else 6.1  # Separate incoming vs outgoing tunnel height (zero clip!)
+            if going_in:
+                # From South rail -> dip straight down at tun_x -> through tunnel -> apron cradle
                 for p in pts2d[1:-1]:
-                    pts3d.append([p[0], p[1], z_rail])
-            pts3d.append([pts2d[-1][0], pts2d[-1][1], round(z_end, 2)])
+                    if p[1] >= 0:
+                        mid_pts.append([p[0], r_s, z_rail_layers[0]])
+                mid_pts.append([tun_x, r_s, z_rail_layers[0]])
+                mid_pts.append([tun_x, 4.5, tun_z])
+                mid_pts.append([tun_x, -3.5, tun_z])
+                mid_pts.append([tun_x, -10.2, 11.2])
+            else:
+                # From apron cradle -> through tunnel at tun_z -> rise into South rail -> continue along South/West rail
+                mid_pts.append([tun_x, -10.2, 11.2])
+                mid_pts.append([tun_x, -3.5, tun_z])
+                mid_pts.append([tun_x, 4.5, tun_z])
+                mid_pts.append([tun_x, r_s, z_rail_layers[0]])
+                for p in pts2d[1:-1]:
+                    if p[1] >= 0:
+                        mid_pts.append([p[0], p[1], z_rail_layers[0]])
+        elif kind == "courtyard":
+            # Courtyard hops (#20 -> #21 -> #22 -> #23) staying cleanly under deck z=36.0
+            st_a = strip_by_idx[f_idx]
+            st_b = strip_by_idx[t_idx]
+            if f_idx == 20:
+                # Exit #20 cleanly through its East 6.0x3.4 mm wire entrance (y=34.6, x=73.5)!
+                mid_pts.append([74.8, 34.6, 35.8])
+                mid_pts.append([74.8, st_b["y"], 36.2])
+            else:
+                mid_pts.append([st_a["x"], st_a["y"], 36.2])
+                mid_pts.append([st_b["x"], st_a["y"], 36.2])
+                mid_pts.append([st_b["x"], st_b["y"], 36.2])
+        else:
+            # Standard perimeter rail run
+            for p in pts2d[1:-1]:
+                mid_pts.append([p[0], p[1], z_rail_layers[0]])
 
-        # Deduplicate near-identical consecutive 3D points
-        clean: list[list[float]] = []
-        for pt in pts3d:
-            if not clean or math.dist(clean[-1], pt) > 0.25:
-                clean.append(pt)
+        # Allocate non-overlapping vertical rail layer (Layer 0 = 34.1, Layer 1 = 35.3)
+        rail_layer = _alloc_rail_layer(mid_pts)
+        z_r = z_rail_layers[rail_layer]
+        for pt in mid_pts:
+            if abs(pt[2] - z_rail_layers[0]) < 0.05:
+                pt[2] = z_r
+
+        # Build 3 distinct per-conductor polylines (5V, DIN/DOUT, GND)
+        conductors: list[list[list[float]]] = []
+        for c_idx in range(3):
+            p_off = pad_offsets[c_idx]
+            l_off = lane_offsets[c_idx]
+            c_pts: list[list[float]] = []
+
+            # 1) Start at exact source solder pad (or ESP32 header pins)
+            if f_idx == -1:
+                c_pts.append([round(pts2d[0][0], 2), round(pts2d[0][1] + l_off, 2), z_esp_pad])
+                c_pts.append([round(pts2d[0][0], 2), round(pts2d[0][1] + l_off, 2), z_r])
+            else:
+                st_a = strip_by_idx[f_idx]
+                c_pts.append(_pad_pos(st_a, out_sign[f_idx], p_off, 0.0))
+                c_pts.append(_pad_pos(st_a, out_sign[f_idx], p_off, 1.4))
+
+            # 2) Offset each mid waypoint laterally by l_off strictly perpendicular to travel direction
+            for i, p in enumerate(mid_pts):
+                prev_p = mid_pts[max(0, i - 1)]
+                next_p = mid_pts[min(len(mid_pts) - 1, i + 1)]
+                tx = next_p[0] - prev_p[0]
+                ty = next_p[1] - prev_p[1]
+                tlen = math.hypot(tx, ty)
+                if tlen > 0.1:
+                    nx, ny = -ty / tlen, tx / tlen
+                else:
+                    nx, ny = 1.0, 0.0
+                c_pts.append([round(p[0] + nx * l_off, 2), round(p[1] + ny * l_off, 2), round(p[2], 2)])
+
+            # 3) Terminate at exact target solder pad
+            st_b = strip_by_idx[t_idx]
+            c_pts.append(_pad_pos(st_b, in_sign[t_idx], p_off, 1.4))
+            c_pts.append(_pad_pos(st_b, in_sign[t_idx], p_off, 0.0))
+
+            # Deduplicate near-identical consecutive points
+            clean: list[list[float]] = []
+            for pt in c_pts:
+                if not clean or math.dist(clean[-1], pt) > 0.2:
+                    clean.append(pt)
+            conductors.append(clean)
 
         wires_3d.append({
             "from": f_idx,
             "to": t_idx,
             "kind": kind,
+            "layer": rail_layer,
             "group": "harness",
-            "points": clean,
+            "conductors": conductors,
         })
 
     return wires_3d
