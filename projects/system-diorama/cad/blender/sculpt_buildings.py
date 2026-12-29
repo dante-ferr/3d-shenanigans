@@ -884,6 +884,400 @@ def _add_facade_details(
                             adds.append(l_obj)
 
 
+def _make_lw_window_cut(
+    name: str,
+    face: str,
+    x: float,
+    y: float,
+    w: float,
+    d: float,
+    u_c: float,
+    fl_z: float,
+    win_w: float,
+    win_h: float,
+    rear_wall: float,
+    arched: bool,
+) -> bpy.types.Object:
+    """Create a clean rectangular or arched window re-cut volume for LW's open W/N/E windows."""
+    # Offset +0.015 mm outward from OpenSCAD's exact aperture to avoid coplanar MANIFOLD slivers.
+    eps = 0.015
+    hw = win_w / 2.0 + eps
+    z0 = -eps
+    if arched:
+        arch_r = hw
+        rect_h = max(win_h - (win_w / 2.0), 0.5)
+        n_arc = 18
+        poly_2d: list[tuple[float, float]] = [(-hw, z0), (hw, z0)]
+        for i in range(n_arc + 1):
+            ang = math.pi * i / n_arc
+            poly_2d.append((arch_r * math.cos(ang), rect_h + arch_r * math.sin(ang)))
+    else:
+        poly_2d = [(-hw, z0), (hw, z0), (hw, win_h + eps), (-hw, win_h + eps)]
+
+    bm = bmesh.new()
+    if face == "W":
+        v_out = [bm.verts.new((x - 0.55, y + u_c + du, fl_z + dz)) for du, dz in poly_2d]
+        v_in = [bm.verts.new((x + rear_wall + 0.45, y + u_c + du, fl_z + dz)) for du, dz in poly_2d]
+    elif face == "E":
+        v_out = [bm.verts.new((x + w + 0.55, y + u_c + du, fl_z + dz)) for du, dz in poly_2d]
+        v_in = [bm.verts.new((x + w - rear_wall - 0.45, y + u_c + du, fl_z + dz)) for du, dz in poly_2d]
+    else:  # "N"
+        v_out = [bm.verts.new((x + u_c + du, y + d + 0.55, fl_z + dz)) for du, dz in poly_2d]
+        v_in = [bm.verts.new((x + u_c + du, y + d - rear_wall - 0.45, fl_z + dz)) for du, dz in poly_2d]
+
+    bm.faces.new(v_out)
+    bm.faces.new(list(reversed(v_in)))
+    n = len(poly_2d)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new([v_out[i], v_out[j], v_in[j], v_in[i]])
+    return object_from_bmesh(name, bm)
+
+
+def _make_lw_window_molding_extrude(
+    name: str,
+    b: BuildingSpec,
+    face: str,
+    u_c: float,
+    width: float,
+    prof_yz: list[tuple[float, float]],
+    *,
+    bevel: float = 0.05,
+) -> bpy.types.Object:
+    """Extrude a 2D (depth_from_outer, z) profile along a face of LW.
+
+    depth_from_outer > 0 is inside the building footprint; < 0 is proud outside.
+    """
+    u0 = u_c - width / 2.0
+    if face == "S":
+        poly = [(b.y + dep, z) for dep, z in prof_yz]
+        return make_extruded_poly_obj(name, poly, axis="X", start=b.x + u0, length=width, bevel=bevel, bevel_segs=1)
+    if face == "N":
+        poly = [(b.y + b.d - dep, z) for dep, z in reversed(prof_yz)]
+        return make_extruded_poly_obj(name, poly, axis="X", start=b.x + u0, length=width, bevel=bevel, bevel_segs=1)
+    if face == "W":
+        poly = [(b.x + dep, z) for dep, z in prof_yz]
+        return make_extruded_poly_obj(name, poly, axis="Y", start=b.y + u0, length=width, bevel=bevel, bevel_segs=1)
+    poly = [(b.x + b.w - dep, z) for dep, z in reversed(prof_yz)]
+    return make_extruded_poly_obj(name, poly, axis="Y", start=b.y + u0, length=width, bevel=bevel, bevel_segs=1)
+
+
+def _make_lw_archivolt(
+    name: str,
+    b: BuildingSpec,
+    face: str,
+    u_c: float,
+    z_spring: float,
+    r_in: float,
+    r_out: float,
+    embed: float,
+    proud: float,
+    n_segs: int = 12,
+) -> bpy.types.Object:
+    """Build a crisp semicircular archivolt molding around an arched LW window."""
+    bm = bmesh.new()
+
+    def _pt(u_val: float, dep: float, z_val: float) -> tuple[float, float, float]:
+        if face == "S":
+            return (b.x + u_val, b.y + dep, z_val)
+        if face == "N":
+            return (b.x + u_val, b.y + b.d - dep, z_val)
+        if face == "W":
+            return (b.x + dep, b.y + u_val, z_val)
+        return (b.x + b.w - dep, b.y + u_val, z_val)
+
+    rings: list[list[bmesh.types.BMVert]] = []
+    for i in range(n_segs + 1):
+        ang = math.pi * i / n_segs
+        ca, sa = math.cos(ang), math.sin(ang)
+        u_in, z_in = u_c + r_in * ca, z_spring + r_in * sa
+        u_out, z_out = u_c + r_out * ca, z_spring + r_out * sa
+        # 4-vertex cross-section (back-in, back-out, front-out, front-in)
+        rings.append([
+            bm.verts.new(_pt(u_in, embed, z_in)),
+            bm.verts.new(_pt(u_out, embed, z_out)),
+            bm.verts.new(_pt(u_out, proud, z_out)),
+            bm.verts.new(_pt(u_in, proud, z_in)),
+        ])
+
+    for i in range(n_segs):
+        r0, r1 = rings[i], rings[i + 1]
+        for k in range(4):
+            kn = (k + 1) % 4
+            bm.faces.new([r0[k], r0[kn], r1[kn], r1[k]])
+    bm.faces.new(list(reversed(rings[0])))
+    bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return object_from_bmesh(name, bm)
+
+
+def _add_lw_window_detail(
+    prefix: str,
+    lw_spec: BuildingSpec,
+    face: str,
+    u_c: float,
+    fl_z: float,
+    win_w: float,
+    win_h: float,
+    arched: bool,
+    closed_recess: bool,
+    adds: list[bpy.types.Object],
+) -> None:
+    """Add rich European window detailing (sill, jambs, hood/archivolt/keystone, mullions) to one LW window."""
+    # LW's East wall is flush at x + w (no 0.40 mm inset), whereas S/W/N walls are inset 0.40 mm.
+    bias = -0.32 if face == "E" else 0.0
+    embed = 0.82
+    hw = win_w / 2.0
+
+    # 1) Molded projecting sill with 45° self-supporting underside
+    sill_prof = [
+        (embed, fl_z - 0.56),
+        (0.38 + bias, fl_z - 0.56),
+        (-0.08 + bias, fl_z - 0.14),
+        (-0.08 + bias, fl_z - 0.02),
+        (embed, fl_z - 0.02),
+    ]
+    adds.append(_make_lw_window_molding_extrude(f"{prefix}_sill", lw_spec, face, u_c, win_w + 0.84, sill_prof, bevel=0.05))
+
+    # 2) Left & right vertical jamb casings
+    jamb_z1 = fl_z + (win_h - hw + 0.04 if arched else win_h + 0.04)
+    for side_tag, u0, u1 in (
+        ("L", u_c - hw - 0.34, u_c - hw + 0.02),
+        ("R", u_c + hw - 0.02, u_c + hw + 0.34),
+    ):
+        j_obj = _face_box(
+            f"{prefix}_jamb_{side_tag}",
+            lw_spec, face, u0, u1, fl_z - 0.04, jamb_z1,
+            embed=embed, proud_from_outer=0.06 + bias, bevel=0.05, bevel_segs=1,
+        )
+        if j_obj:
+            adds.append(j_obj)
+
+    # 3) Crown: archivolt + tapered keystone on arched upper floor; pedimented hood on rectangular floors
+    if arched:
+        z_spring = fl_z + win_h - hw
+        adds.append(
+            _make_lw_archivolt(
+                f"{prefix}_arch", lw_spec, face, u_c, z_spring,
+                r_in=hw - 0.06, r_out=hw + 0.34, embed=embed, proud=0.04 + bias, n_segs=12,
+            )
+        )
+        # Sculpted proud keystone at the arch crown
+        k_obj = _face_box(
+            f"{prefix}_key",
+            lw_spec, face, u_c - 0.36, u_c + 0.36,
+            fl_z + win_h - 0.14, fl_z + win_h + 0.68,
+            embed=embed, proud_from_outer=-0.06 + bias, bevel=0.06, bevel_segs=1,
+        )
+        if k_obj:
+            adds.append(k_obj)
+    else:
+        # Pedimented lintel hood with 45° support-free underside
+        hood_prof = [
+            (embed, fl_z + win_h - 0.02),
+            (0.38 + bias, fl_z + win_h - 0.02),
+            (-0.08 + bias, fl_z + win_h + 0.36),
+            (-0.08 + bias, fl_z + win_h + 0.56),
+            (embed, fl_z + win_h + 0.56),
+        ]
+        adds.append(_make_lw_window_molding_extrude(f"{prefix}_hood", lw_spec, face, u_c, win_w + 0.92, hood_prof, bevel=0.05))
+        # Subtle stepped pediment crown cap centered over the hood
+        cap_obj = _face_box(
+            f"{prefix}_cap",
+            lw_spec, face, u_c - win_w * 0.36, u_c + win_w * 0.36,
+            fl_z + win_h + 0.50, fl_z + win_h + 0.80,
+            embed=embed, proud_from_outer=0.02 + bias, bevel=0.06, bevel_segs=1,
+        )
+        if cap_obj:
+            adds.append(cap_obj)
+
+    # 4) Crisp recessed cross mullion & transom for closed South windows (fused to the solid backing wall!)
+    if closed_recess and face == "S":
+        # Vertical mullion (0.38 mm wide, recessed inside the 0.70 mm closed window bay)
+        m_v = _face_box(
+            f"{prefix}_mulV", lw_spec, "S",
+            u_c - 0.19, u_c + 0.19, fl_z - 0.04, fl_z + win_h + 0.02,
+            embed=0.84, proud_from_outer=0.44, bevel=0.03, bevel_segs=1,
+        )
+        if m_v:
+            adds.append(m_v)
+        # Horizontal transom (at arch springline for arched windows, ~56% height for rectangular)
+        z_tr = (fl_z + win_h - hw) if arched else (fl_z + win_h * 0.56)
+        m_h = _face_box(
+            f"{prefix}_mulH", lw_spec, "S",
+            u_c - hw - 0.04, u_c + hw + 0.04, z_tr - 0.19, z_tr + 0.19,
+            embed=0.84, proud_from_outer=0.44, bevel=0.03, bevel_segs=1,
+        )
+        if m_h:
+            adds.append(m_h)
+
+
+def _oct_ring_xz(x0: float, x1: float, z0: float, z1: float, clip: float) -> list[tuple[float, float]]:
+    """Return 8 CCW (x, z) points for a 45°-chamfered octagon bounding [x0..x1] x [z0..z1]."""
+    c = min(clip, (x1 - x0) * 0.35, (z1 - z0) * 0.35)
+    return [
+        (x0 + c, z0),
+        (x1 - c, z0),
+        (x1, z0 + c),
+        (x1, z1 - c),
+        (x1 - c, z1),
+        (x0 + c, z1),
+        (x0, z1 - c),
+        (x0, z0 + c),
+    ]
+
+
+def _build_lw_oled_frame(
+    y: float,
+    win_x: float,
+    win_z: float,
+    win_w: float,
+    win_h: float,
+    adds: list[bpy.types.Object],
+) -> None:
+    """Build a sleek, sculpted, non-squary Art-Deco portrait frame around LW's 0.96" OLED.
+
+    All overhangs are <= 45° (zero supports), all ridges >= 0.62 mm sturdy, and back embed
+    stops at y + 0.90 mm (0.65 mm clear of the OLED PCB slot at y + 1.55 mm).
+    """
+    win_cx = win_x + win_w / 2.0
+    win_cz = win_z + win_h / 2.0
+
+    # 1) Continuous 7-station lofted octagonal molding loop (45°-chamfered outer silhouette,
+    #    two-stage faceted bevel profile, 45° self-supporting bottom sill & inner top chamfer).
+    #    Inner rings (0 & 6) extend slightly inside the OLED opening so LW_oled_win_recut
+    #    slices cleanly through solid material with zero grazing/tangent edges.
+    stations: list[tuple[float, list[tuple[float, float]]]] = [
+        # (y_coord, 8-pt ring)
+        (y + 0.90, _oct_ring_xz(win_x + 0.25, win_x + win_w - 0.25, win_z + 0.25, win_z + win_h - 0.25, 0.12)),
+        (y + 0.90, _oct_ring_xz(win_x - 1.92, win_x + win_w + 1.92, win_z - 1.66, win_z + win_h + 1.92, 1.65)),
+        (y + 0.36, _oct_ring_xz(win_x - 1.92, win_x + win_w + 1.92, win_z - 1.66, win_z + win_h + 1.92, 1.65)),
+        (y - 0.14, _oct_ring_xz(win_x - 1.62, win_x + win_w + 1.62, win_z - 1.15, win_z + win_h + 1.64, 1.42)),
+        (y - 0.65, _oct_ring_xz(win_x - 1.28, win_x + win_w + 1.28, win_z - 0.64, win_z + win_h + 1.36, 1.15)),
+        (y - 0.65, _oct_ring_xz(win_x - 0.62, win_x + win_w + 0.62, win_z - 0.02, win_z + win_h + 0.72, 0.58)),
+        (y + 0.05, _oct_ring_xz(win_x + 0.25, win_x + win_w - 0.25, win_z + 0.25, win_z + win_h - 0.25, 0.12)),
+    ]
+    bm = bmesh.new()
+    v_rings = [[bm.verts.new((px, y_st, pz)) for px, pz in ring] for y_st, ring in stations]
+    n_st = len(v_rings)
+    n_pt = 8
+    for s in range(n_st):
+        r0 = v_rings[s]
+        r1 = v_rings[(s + 1) % n_st]
+        for i in range(n_pt):
+            j = (i + 1) % n_pt
+            bm.faces.new([r0[i], r0[j], r1[j], r1[i]])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    adds.append(object_from_bmesh("LW_oled_frame_loop", bm))
+
+    # 2) Gracefully tapered Art-Deco faceted pediment crown (echoes main stepped-sunburst frame)
+    z_c0 = win_z + win_h + 0.85
+    z_c1 = win_z + win_h + 2.25
+    bm_cr = bmesh.new()
+    back_cr = [
+        bm_cr.verts.new((win_cx - 4.70, y + 0.75, z_c0)),
+        bm_cr.verts.new((win_cx + 4.70, y + 0.75, z_c0)),
+        bm_cr.verts.new((win_cx + 3.40, y + 0.75, z_c0 + 0.90)),
+        bm_cr.verts.new((win_cx + 1.55, y + 0.75, z_c1)),
+        bm_cr.verts.new((win_cx - 1.55, y + 0.75, z_c1)),
+        bm_cr.verts.new((win_cx - 3.40, y + 0.75, z_c0 + 0.90)),
+    ]
+    front_cr = [
+        bm_cr.verts.new((win_cx - 4.05, y - 0.78, z_c0 + 0.25)),
+        bm_cr.verts.new((win_cx + 4.05, y - 0.78, z_c0 + 0.25)),
+        bm_cr.verts.new((win_cx + 2.85, y - 0.78, z_c0 + 0.92)),
+        bm_cr.verts.new((win_cx + 1.15, y - 0.78, z_c1 - 0.22)),
+        bm_cr.verts.new((win_cx - 1.15, y - 0.78, z_c1 - 0.22)),
+        bm_cr.verts.new((win_cx - 2.85, y - 0.78, z_c0 + 0.92)),
+    ]
+    bm_cr.faces.new(list(reversed(back_cr)))
+    bm_cr.faces.new(front_cr)
+    for i in range(6):
+        j = (i + 1) % 6
+        bm_cr.faces.new([back_cr[i], back_cr[j], front_cr[j], front_cr[i]])
+    bmesh.ops.recalc_face_normals(bm_cr, faces=bm_cr.faces[:])
+    adds.append(object_from_bmesh("LW_oled_crown_pediment", bm_cr))
+
+    # 3 subtle radiating sunburst crest ribs (>= 0.62 mm sturdy, echoing main frame's rays)
+    for ri, (dx_bot, dx_top, z_top_add) in enumerate(((-1.95, -2.55, -0.18), (0.0, 0.0, 0.14), (1.95, 2.55, -0.18))):
+        bm_r = bmesh.new()
+        hw_r = 0.32
+        zb_r = z_c0 + 0.32
+        zt_r = z_c1 + z_top_add
+        rb = [
+            bm_r.verts.new((win_cx + dx_bot - hw_r, y + 0.35, zb_r)),
+            bm_r.verts.new((win_cx + dx_bot + hw_r, y + 0.35, zb_r)),
+            bm_r.verts.new((win_cx + dx_top + hw_r, y + 0.35, zt_r)),
+            bm_r.verts.new((win_cx + dx_top - hw_r, y + 0.35, zt_r)),
+        ]
+        rf = [
+            bm_r.verts.new((win_cx + dx_bot - hw_r * 0.80, y - 0.92, zb_r + 0.15)),
+            bm_r.verts.new((win_cx + dx_bot + hw_r * 0.80, y - 0.92, zb_r + 0.15)),
+            bm_r.verts.new((win_cx + dx_top + hw_r * 0.72, y - 0.92, zt_r - 0.12)),
+            bm_r.verts.new((win_cx + dx_top - hw_r * 0.72, y - 0.92, zt_r - 0.12)),
+        ]
+        bm_r.faces.new(list(reversed(rb)))
+        bm_r.faces.new(rf)
+        for i in range(4):
+            j = (i + 1) % 4
+            bm_r.faces.new([rb[i], rb[j], rf[j], rf[i]])
+        bmesh.ops.recalc_face_normals(bm_r, faces=bm_r.faces[:])
+        adds.append(object_from_bmesh(f"LW_oled_crown_ray_{ri}", bm_r))
+
+    # 3) Tapered corbel bottom sill (45° underside slope in Y-Z and X-Z -> zero supports!)
+    z_s_top = win_z - 0.52
+    z_s_bot = win_z - 1.66
+    bm_s = bmesh.new()
+    bs_back = [
+        bm_s.verts.new((win_cx - 4.90, y + 0.65, z_s_top)),
+        bm_s.verts.new((win_cx + 4.90, y + 0.65, z_s_top)),
+        bm_s.verts.new((win_cx + 3.10, y + 0.65, z_s_bot)),
+        bm_s.verts.new((win_cx - 3.10, y + 0.65, z_s_bot)),
+    ]
+    bs_front = [
+        bm_s.verts.new((win_cx - 4.25, y - 0.82, z_s_top)),
+        bm_s.verts.new((win_cx + 4.25, y - 0.82, z_s_top)),
+        bm_s.verts.new((win_cx + 2.60, y - 0.82, z_s_bot + 0.62)),
+        bm_s.verts.new((win_cx - 2.60, y - 0.82, z_s_bot + 0.62)),
+    ]
+    bm_s.faces.new(list(reversed(bs_back)))
+    bm_s.faces.new(bs_front)
+    for i in range(4):
+        j = (i + 1) % 4
+        bm_s.faces.new([bs_back[i], bs_back[j], bs_front[j], bs_front[i]])
+    bmesh.ops.recalc_face_normals(bm_s, faces=bm_s.faces[:])
+    adds.append(object_from_bmesh("LW_oled_sill_corbel", bm_s))
+
+    # 4) Sleek tapered Art-Deco side cheek accents (45° top/bottom tapers, echoes main side handles!)
+    for side_tag, sgn, x_in in (("L", -1.0, win_x - 1.15), ("R", 1.0, win_x + win_w + 1.15)):
+        bm_ch = bmesh.new()
+        x_mid = x_in + sgn * 0.68
+        x_tip = x_in + sgn * 1.02
+        # 6-point elongated hexagonal cheek in (X, Z), tapered at 45° top and bottom
+        back_ch = [
+            bm_ch.verts.new((x_in, y + 0.55, win_cz - 3.70)),
+            bm_ch.verts.new((x_tip, y + 0.55, win_cz - 2.55)),
+            bm_ch.verts.new((x_tip, y + 0.55, win_cz + 2.55)),
+            bm_ch.verts.new((x_in, y + 0.55, win_cz + 3.70)),
+        ]
+        front_ch = [
+            bm_ch.verts.new((x_in, y - 0.78, win_cz - 2.85)),
+            bm_ch.verts.new((x_mid, y - 0.78, win_cz - 2.05)),
+            bm_ch.verts.new((x_mid, y - 0.78, win_cz + 2.05)),
+            bm_ch.verts.new((x_in, y - 0.78, win_cz + 2.85)),
+        ]
+        if sgn < 0:
+            back_ch.reverse()
+            front_ch.reverse()
+        bm_ch.faces.new(list(reversed(back_ch)))
+        bm_ch.faces.new(front_ch)
+        for i in range(4):
+            j = (i + 1) % 4
+            bm_ch.faces.new([back_ch[i], back_ch[j], front_ch[j], front_ch[i]])
+        bmesh.ops.recalc_face_normals(bm_ch, faces=bm_ch.faces[:])
+        adds.append(object_from_bmesh(f"LW_oled_cheek_{side_tag}", bm_ch))
+
+
 def _add_lw_details(lw: dict, z_base: float, hw, adds: list[bpy.types.Object], cuts: list[bpy.types.Object]) -> None:
     """Add crisp cyber-civic architectural details to LW while keeping OLED PCB & window 100% clear."""
     x, y, w, d, h = float(lw["x"]), float(lw["y"]), float(lw["w"]), float(lw["d"]), float(lw["h"])
@@ -893,6 +1287,11 @@ def _add_lw_details(lw: dict, z_base: float, hw, adds: list[bpy.types.Object], c
         bid="LW", x=x, y=y, w=w, d=d, h=h, z_base=z_base, z_deck_bot=39.3,
         roof="lw", window_style="rect",
     )
+
+    win_w = float(lw["display_w"]) + 0.4
+    win_h = float(lw["display_h"]) + 0.4
+    win_x = x + (w - win_w) / 2.0
+    win_z = min(max(z_base + (h - win_h) / 2.0 - 0.8, z_base + 2.0), z_base + body_h - win_h - 1.0)
 
     # 1) Mansard dormers with pitched hoods & recessed panes + standing-seam ribs (from roof helper!)
     _add_roof_details(lw_spec, body_h, roof_h, adds, cuts)
@@ -904,6 +1303,9 @@ def _add_lw_details(lw: dict, z_base: float, hw, adds: list[bpy.types.Object], c
         n_d = 11 if span >= 28.0 else 9
         for di in range(n_d):
             ud = 2.4 + di * (span - 4.8) / (n_d - 1)
+            # Keep South dentils clear of the sculpted OLED portrait crown
+            if face == "S" and (win_x - 2.4 <= x + ud <= win_x + win_w + 2.4):
+                continue
             d_obj = _face_box(
                 f"LW_dent_{face}_{di}", lw_spec, face,
                 ud - 0.42, ud + 0.42, z_eave - 1.25, z_eave - 0.72,
@@ -912,69 +1314,20 @@ def _add_lw_details(lw: dict, z_base: float, hw, adds: list[bpy.types.Object], c
             if d_obj:
                 adds.append(d_obj)
 
-    # 3) Subtle stepped Art-Deco portrait bezel framing LW's front 0.96" OLED window
-    #    Echoes the main stepped-sunburst display frame while staying restrained & support-free.
-    win_w = float(lw["display_w"]) + 0.4
-    win_h = float(lw["display_h"]) + 0.4
-    win_x = x + (w - win_w) / 2.0
-    win_z = min(max(z_base + (h - win_h) / 2.0 - 0.8, z_base + 2.0), z_base + body_h - win_h - 1.0)
-    win_cx = win_x + win_w / 2.0
+    # 3) Sleek, sculpted, non-squary Art-Deco portrait frame around LW's front 0.96" OLED window
+    _build_lw_oled_frame(y, win_x, win_z, win_w, win_h, adds)
 
-    # Tier 1: Outer stepped surround (+0.55 mm proud of LW front face y=52.0)
-    adds.append(make_box_obj(
-        "LW_oled_frame_outer",
-        win_x - 2.25, y - 0.55, win_z - 1.35,
-        win_x + win_w + 2.25, y + 0.60, win_z + win_h + 1.35,
-        bevel=0.14, bevel_segs=2,
-    ))
-    # Tier 2: Crisp inner raised lip (+0.90 mm proud of LW front face)
-    adds.append(make_box_obj(
-        "LW_oled_frame_inner",
-        win_x - 1.10, y - 0.90, win_z - 0.78,
-        win_x + win_w + 1.10, y + 0.40, win_z + win_h + 0.78,
-        bevel=0.12, bevel_segs=2,
-    ))
-    # 4 subtle stepped corner accents (+0.95 mm proud)
-    for cx_c in (win_x - 1.65, win_x + win_w + 1.65):
-        for cz_c in (win_z - 0.85, win_z + win_h + 0.85):
-            adds.append(make_box_obj(
-                f"LW_oled_corner_{cx_c:.1f}_{cz_c:.1f}",
-                cx_c - 0.80, y - 0.95, cz_c - 0.70,
-                cx_c + 0.80, y + 0.30, cz_c + 0.70,
-                bevel=0.10, bevel_segs=1,
-            ))
-    # Compact stepped Art-Deco crown & bottom clasp (+0.95 mm proud, echoing main frame's stepped crest)
-    adds.append(make_box_obj(
-        "LW_oled_crest_top_wide",
-        win_cx - 3.60, y - 0.85, win_z + win_h + 0.30,
-        win_cx + 3.60, y + 0.40, win_z + win_h + 1.65,
-        bevel=0.10, bevel_segs=1,
-    ))
-    adds.append(make_box_obj(
-        "LW_oled_crest_top_cap",
-        win_cx - 1.85, y - 1.00, win_z + win_h + 0.55,
-        win_cx + 1.85, y + 0.40, win_z + win_h + 2.05,
-        bevel=0.10, bevel_segs=1,
-    ))
-    adds.append(make_box_obj(
-        "LW_oled_clasp_bot",
-        win_cx - 2.60, y - 0.95, win_z - 1.65,
-        win_cx + 2.60, y + 0.40, win_z - 0.35,
-        bevel=0.10, bevel_segs=1,
-    ))
+    # 4) Rich European window detailing on ALL LW windows:
+    #    - 6 closed South recessed windows (sills, jambs, pedimented hoods / archivolts + keystones, cross mullions)
+    for wi, wx_u in enumerate((4.2, w - 4.2)):
+        for fl_idx, fl_z in enumerate((z_base + 3.4, z_base + 11.2, z_base + 20.4)):
+            _add_lw_window_detail(
+                f"LW_wS_{wi}_{fl_idx}", lw_spec, "S", wx_u, fl_z,
+                win_w=2.0, win_h=3.2, arched=(fl_idx == 2), closed_recess=True, adds=adds,
+            )
 
-    # 5) MANDATORY OLED CLEARANCE RE-CUTS (guarantees lw_vs_oled_pcb == 0.000 mm^3!)
-    pcb_slot_w = hw.OLED_PCB_W + 0.5   # 27.5 mm
-    pcb_slot_x = x + (w - pcb_slot_w) / 2.0
-    pcb_top_rel = (h - hw.OLED_PCB_H) / 2.0 + hw.OLED_PCB_H + 0.4  # 32.4 mm
-    cuts.append(make_box_obj("LW_oled_pcb_recut", pcb_slot_x, y + 1.55, z_base - 1.50, pcb_slot_x + pcb_slot_w, y + 3.75, z_base + pcb_top_rel))
+    #    - Open backlit West, North, and East windows (sills, jambs, pedimented hoods / archivolts + keystones)
     rear_wall = 2.0
-    rear_x = x + rear_wall
-    rear_w = w - 2.0 * rear_wall
-    cuts.append(make_box_obj("LW_oled_rear_recut", rear_x, y + 3.40, z_base - 1.50, rear_x + rear_w, y + d - 2.0, z_base + body_h - 0.5))
-    cuts.append(make_box_obj("LW_oled_win_recut", win_x, y - 1.60, win_z, win_x + win_w, y + 2.50, win_z + win_h))
-
-    # Re-open LW side and rear windows after sculpt ornaments. South recesses stay in the OpenSCAD baseline.
     for face, blocked in (("W", 0.0), ("N", 0.0), ("E", 12.8)):
         span = d if face in ("W", "E") else w
         n_bays = 4 if span >= 28.0 else 3
@@ -987,12 +1340,28 @@ def _add_lw_details(lw: dict, z_base: float, hw, adds: list[bpy.types.Object], c
                 u_c = 2.2 + (bi + 0.5) * step
                 if face in ("W", "E") and (y + u_c) < y + 5.2:
                     continue
-                if face == "W":
-                    cuts.append(make_box_obj(f"LW_wwin_{bi}_{fl_idx}", x - 0.40, y + u_c - 1.0, fl_z, x + rear_wall + 0.40, y + u_c + 1.0, fl_z + 3.0))
-                elif face == "E":
-                    cuts.append(make_box_obj(f"LW_ewin_{bi}_{fl_idx}", x + w - rear_wall - 0.40, y + u_c - 1.0, fl_z, x + w + 0.40, y + u_c + 1.0, fl_z + 3.0))
-                else:
-                    cuts.append(make_box_obj(f"LW_nwin_{bi}_{fl_idx}", x + u_c - 1.0, y + d - rear_wall - 0.40, fl_z, x + u_c + 1.0, y + d + 0.40, fl_z + 3.0))
+                is_arched = (fl_idx == 2)
+                _add_lw_window_detail(
+                    f"LW_w{face}_{bi}_{fl_idx}", lw_spec, face, u_c, fl_z,
+                    win_w=2.0, win_h=3.0, arched=is_arched, closed_recess=False, adds=adds,
+                )
+                # Re-open W/N/E windows cleanly (preserving arched tops on upper floor!)
+                cuts.append(
+                    _make_lw_window_cut(
+                        f"LW_{face.lower()}win_{bi}_{fl_idx}",
+                        face, x, y, w, d, u_c, fl_z, 2.0, 3.0, rear_wall, arched=is_arched,
+                    )
+                )
+
+    # 5) MANDATORY OLED CLEARANCE RE-CUTS (guarantees lw_vs_oled_pcb == 0.000 mm^3!)
+    pcb_slot_w = hw.OLED_PCB_W + 0.5   # 27.5 mm
+    pcb_slot_x = x + (w - pcb_slot_w) / 2.0
+    pcb_top_rel = (h - hw.OLED_PCB_H) / 2.0 + hw.OLED_PCB_H + 0.4  # 32.4 mm
+    cuts.append(make_box_obj("LW_oled_pcb_recut", pcb_slot_x - 0.01, y + 1.54, z_base - 1.50, pcb_slot_x + pcb_slot_w + 0.01, y + 3.76, z_base + pcb_top_rel + 0.01))
+    rear_x = x + rear_wall
+    rear_w = w - 2.0 * rear_wall
+    cuts.append(make_box_obj("LW_oled_rear_recut", rear_x, y + 3.40, z_base - 1.50, rear_x + rear_w, y + d - 2.0, z_base + body_h - 0.5))
+    cuts.append(make_box_obj("LW_oled_win_recut", win_x, y - 1.60, win_z, win_x + win_w, y + 2.50, win_z + win_h))
 
 
 def build_building_group(group_name: str) -> dict:

@@ -1160,7 +1160,8 @@ def _build_lw_block(load: dict, z_base: float, hw) -> str:
     win_h = float(load["display_h"]) + 0.4
     win_x = x + (w - win_w) / 2.0
     win_z = min(max(z_base + (h - win_h) / 2.0 - 0.8, z_base + 2.0), z_base + body_h - win_h - 1.0)
-    solids.append(scad_box(win_x - 2.0, y, win_z - 1.4, win_w + 4.0, 2.2, win_h + 2.8))
+    # Keep the front wall clean around the OLED opening so Blender's sculpted portrait
+    # frame rises smoothly from y + inset with no boxy OpenSCAD corners peeking behind it.
 
     lw_wall_col, lw_roof_col = BUILDING_COLORS["LW"]
     roof_scad = _roof_prism(x, y, w, d, z_base + body_h, roof_h, "mansard")
@@ -1211,9 +1212,13 @@ def _build_lw_block(load: dict, z_base: float, hw) -> str:
         vx = x + 6.5 + vi * 3.8
         lw_roof_vent_cuts.append(scad_box(vx, y + 6.8, z_base + h - 0.55, 1.8, d - 13.6, 0.80))
 
-    # South windows stay 0.70 mm recesses so they never break into the OLED
-    # slot. Side and rear windows punch through the 2.0 mm walls into the cavity.
-    # Front (South) facade of LW is kept solid (no flanking windows) so the 0.96" OLED & its frame read cleanly.
+    # South windows stay 0.70 mm closed recesses so they never break into the OLED
+    # slot at y + 1.55 (>= 0.85 mm solid backing wall). Side and rear windows punch
+    # through the 2.0 mm walls into the hollow cavity for LED #0 backlighting.
+    # (Molded sills, jambs, pedimented hoods, archivolts & keystones are sculpted in Blender.)
+    for wx_u in (4.2, w - 4.2):
+        for fl_z in (z_base + 3.4, z_base + 11.2, z_base + 20.4):
+            cuts.append(_window_aperture("S", x, y, w, d, wx_u, fl_z, 2.0, 3.2, 0.70, arched=(fl_z > z_base + 18.0)))
     for face, blocked in (("W", 0.0), ("N", 0.0), ("E", 12.8)):
         span = d if face in ("W", "E") else w
         n_bays = 4 if span >= 28.0 else 3
@@ -1227,7 +1232,6 @@ def _build_lw_block(load: dict, z_base: float, hw) -> str:
                 if face in ("W", "E") and (y + u_c) < y + 5.2:
                     continue
                 cuts.append(_window_aperture(face, x, y, w, d, u_c, fl_z, 2.0, 3.0, rear_wall + 0.6, arched=(fl_idx == 2)))
-                solids.extend(_window_sill_and_lintel(face, x, y, w, d, u_c, fl_z, 2.0, 3.0, inset))
 
     lw_wall_block = scad_color(lw_wall_col, "union() {\n" + "\n".join(f"  {s}" for s in solids) + "\n}")
     lw_cut_block = scad_color((0.15, 0.18, 0.22), "union() {\n" + "\n".join(f"  {c}" for c in cuts) + "\n}")
