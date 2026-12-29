@@ -728,6 +728,7 @@ _P = PALETTES[_SELECTED_NAME]
 
 PLINTH_CHARCOAL: RGB = _P["PLINTH_CHARCOAL"]
 DISPLAY_BEZEL: RGB = _P["DISPLAY_BEZEL"]
+DISPLAY_FRAME: RGB = (0.76, 0.60, 0.32)
 SIDEWALK_STONE: RGB = _P["SIDEWALK_STONE"]
 ROAD_ASPHALT: RGB = _P["ROAD_ASPHALT"]
 PARKING_ASPHALT: RGB = _P["PARKING_ASPHALT"]
@@ -1135,6 +1136,7 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
     add_rule("corner-rollers", "corner_rollers.stl", [-5, -25, -5], [155, 85, 85], ROLLER_STEEL)
     add_rule("bogie", "bogie.stl", [-5, -25, -5], [155, 85, 85], BOGIE_RED)
     add_rule("led-harness", "led_harness.stl", [-5, -25, -5], [155, 85, 85], HARNESS_TEAL)
+    add_rule("display-frame", "display_frame.stl", [-5, -35, -5], [155, 85, 85], DISPLAY_FRAME)
     add_rule("arch-stone", "arches.stl", [-5, -25, -5], [155, 85, 55.22], ARCH_STONE)
     add_rule("arch-skybridge-roof", "arches.stl", [108, 51, 55.22], [118, 66, 58.0], ARCH_ROOF)
 

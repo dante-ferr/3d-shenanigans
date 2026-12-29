@@ -1,11 +1,11 @@
 # Ready-to-Slice Build Plates — SYS-Town (Bambu Lab A1 mini)
 
-Generated parametrically from the 29 assembled-coordinate STLs in [`print/`](../) by [`cad/printable/prepare_plates.py`](../../cad/printable/prepare_plates.py).
+Generated parametrically from the 30 assembled-coordinate STLs in [`print/`](../) by [`cad/printable/prepare_plates.py`](../../cad/printable/prepare_plates.py).
 
 - **Printer:** Bambu Lab A1 mini (`180 × 180 × 180 mm` build volume, **hybrid `0.4 mm` + `0.2 mm` quick-swap nozzles**, Generic PLA, Textured PEI Plate)
 - **Format:** Each plate is exported as both **`.3mf`** (recommended — every part is a separate, individually selectable object pre-positioned on the `180 × 180 mm` bed) and **`.stl`** (merged plate mesh).
 - **Verified invariants:** Every single part has `z_min == 0.000 mm`, `>= 6.0 mm` bed margin on all 4 sides, and `>= 5.0 mm` XY spacing between neighboring parts.
-- **Bambu Studio verified totals:** **~184.4 g PLA** and **~30 h 32 min** across **9 plates** (**46** oriented parts): `0.4 mm` internal/structural plates (1, 2, 3) = **~107.2 g / ~4 h 41 min**; `0.2 mm` visible deck & miniature plates (0, 4, 5, 6, 7, 8) = **~77.1 g / ~25 h 51 min**.
+- **Bambu Studio verified totals:** **~184.4 g PLA** and **~30 h 32 min** across **9 plates** (**47** oriented parts): `0.4 mm` internal/structural plates (1, 2, 3) = **~107.2 g / ~4 h 41 min**; `0.2 mm` visible deck & miniature plates (0, 4, 5, 6, 7, 8) = **~77.1 g / ~25 h 51 min**.
 
 Rebuild all plates at any time with:
 
@@ -27,7 +27,7 @@ Aligned 1-to-1 with [`print/TESTING.md`](../TESTING.md) so you print all interna
 | **3** | [`plate_03_plinth_base.3mf`](plate_03_plinth_base.3mf) / [`plate_03_plinth_base.stl`](plate_03_plinth_base.stl) | 1 pcs: `plinth_base.stl` | **`0.4 mm`** | `150.5 × 103.8 × 39.3` | `~97.00 g` | ~3 h 30 min | `0.20 mm Standard` | **NONE** |
 | **4** | [`plate_04_city_deck_main.3mf`](plate_04_city_deck_main.3mf) / [`plate_04_city_deck_main.stl`](plate_04_city_deck_main.stl) | 1 pcs: `city_deck_main.stl` | **`0.2 mm`** | `150.0 × 100.0 × 13.9` | `~32.25 g` | ~8 h 48 min | `0.10 mm Standard` | **Tree (auto), On build plate only** |
 | **5** | [`plate_05_city_deck_apron.3mf`](plate_05_city_deck_apron.3mf) / [`plate_05_city_deck_apron.stl`](plate_05_city_deck_apron.stl) | 2 pcs: `city_deck_apron.stl` | **`0.2 mm`** | `81.9 × 21.5 × 25.9` | `~6.84 g` | ~1 h 39 min | `0.10 mm Standard` | **NONE** |
-| **6** | [`plate_06_fit_coupon.3mf`](plate_06_fit_coupon.3mf) / [`plate_06_fit_coupon.stl`](plate_06_fit_coupon.stl) | 4 pcs: `bldg_load_pair.stl`, `bldg_stop8.stl`, `arches.stl` | **`0.2 mm`** | `96.9 × 26.0 × 35.0` | `~10.84 g` | ~3 h 45 min | `0.08 mm High Quality` | **NONE** |
+| **6** | [`plate_06_fit_coupon.3mf`](plate_06_fit_coupon.3mf) / [`plate_06_fit_coupon.stl`](plate_06_fit_coupon.stl) | 5 pcs: `bldg_load_pair.stl`, `bldg_stop8.stl`, `arches.stl`, `display_frame.stl` | **`0.2 mm`** | `158.0 × 50.6 × 35.0` | `~10.84 g` | ~3 h 45 min | `0.08 mm High Quality` | **NONE** |
 | **7** | [`plate_07_buildings_a.3mf`](plate_07_buildings_a.3mf) / [`plate_07_buildings_a.stl`](plate_07_buildings_a.stl) | 8 pcs (Tall & Hero: Monument `M`, Tower `T`, Stops `1`–`4`, Apron `A1` & `A3`) | **`0.2 mm`** | `147.6 × 36.0 × 35.0` | `~15.72 g` | ~6 h 39 min | `0.08 mm High Quality` | **NONE** |
 | **8** | [`plate_08_buildings_b.3mf`](plate_08_buildings_b.3mf) / [`plate_08_buildings_b.stl`](plate_08_buildings_b.stl) | 13 pcs (Low & Scenery: Stops `5`/`7`/`9`/`10`, Court `C`, Apron `A2`/`A4`/`A5`, West `W1`–`W2` & East `E1`–`E3`) | **`0.2 mm`** | `163.6 × 40.3 × 19.0` | `~10.70 g` | ~4 h 22 min | `0.08 mm High Quality` | **NONE** |
 
@@ -39,13 +39,13 @@ Aligned 1-to-1 with [`print/TESTING.md`](../TESTING.md) so you print all interna
 - **Plate 3 (`plate_03_plinth_base.3mf`) — Stage 3 (Plinth & Bench Run — 0.4 mm):** 3 walls, 15% gyroid. Margin `>= 14.8 mm`, single object. Last 0.4 mm plate! 30° display bezel, 45° pin corbels, Hall gusset, and USB bay roof are self-supporting.
 - **Plate 4 (`plate_04_city_deck_main.3mf`) — Stage 4 (City Deck Main — 0.2 mm):** 3 walls, 15% gyroid. Margin `>= 15.0 mm`, single object. ONLY plate requiring supports. 0.2 mm nozzle makes benches, planters, café kiosk, bollards, 0.72 mm plaza circuit traces, stairs, and SYS-TOWN lettering crisp.
 - **Plate 5 (`plate_05_city_deck_apron.3mf`) — Stage 5 (Front Apron Deck — 0.2 mm):** 3 walls, 15% gyroid. Margin `>= 49.1 mm`, `6.0 mm` min XY gap. 0.2 mm nozzle matches city_deck_main's crispness on the lower apron ramp, curbs, and A1–A5 sockets. Zero supports.
-- **Plate 6 (`plate_06_fit_coupon.3mf`) — Stage 6 (OLED & Arches Coupon — 0.2 mm):** 3 walls, 15% gyroid. Margin `>= 41.6 mm`, `8.0 mm` min XY gap. 0.2 mm nozzle makes LW/LE louvers, stop8 windows, and balustraded arches ultra-crisp. Add 3 mm outer brim.
+- **Plate 6 (`plate_06_fit_coupon.3mf`) — Stage 6 (OLED, Arches & Display Frame — 0.2 mm):** 3 walls, 15% gyroid. Margin `>= 11.0 mm`, `8.0 mm` min XY gap. 0.2 mm nozzle makes LW/LE louvers, stop8 windows, balustraded arches, and stepped-sunburst display frame ultra-crisp. Add 3 mm outer brim.
 - **Plate 7 (`plate_07_buildings_a.3mf`) — Stage 7 (Buildings Part 1 — Tall & Hero):** 3 walls, 15% gyroid. Margin `>= 16.2 mm`, `6.0 mm` min XY gap. 0.2 mm nozzle for the 8 tallest/hero blocks (`M`, `T`, `1`–`4`, `A1`, `A3`). Add 3 mm outer brim.
 - **Plate 8 (`plate_08_buildings_b.3mf`) — Stage 8 (Buildings Part 2 — Low & Scenery):** 3 walls, 15% gyroid. Margin `>= 8.2 mm`, `6.0 mm` min XY gap. 0.2 mm nozzle for the 13 shorter blocks (`5`, `7`, `9`, `10`, `C`, `A2`, `A4`, `A5`, `W1`–`W2`, `E1`–`E3`; max Z = 19 mm). Add 3 mm outer brim for small filler bases.
 
 ---
 
-## Per-Part Orientation & Overhang Audit (46 Oriented Parts)
+## Per-Part Orientation & Overhang Audit (47 Oriented Parts)
 
 Steep overhang % measures downward-facing surface area (`nz < -0.85`, > 58° from vertical) above `z_min + 0.6 mm` before vs. after optimal bed orientation.
 
@@ -76,6 +76,7 @@ Steep overhang % measures downward-facing surface area (`nz < -0.85`, > 58° fro
 | 6 | `bldg_stop8` | `bldg_stop8.stl` | Flat upright (base at z=0) | `12.0 × 13.0 × 16.0` | `0.000` | 12.0% | `94.7 mm²` |
 | 6 | `arch_south` | `arches.stl` | 90° flat on E/W side (0-support arch) | `4.9 × 13.4 × 6.0` | `0.000` | **18.5% → 3.6%** | `22.7 mm²` |
 | 6 | `arch_north` | `arches.stl` | 90° flat on E/W side (0-support arch) | `9.0 × 13.4 × 6.0` | `0.000` | **14.7% → 3.9%** | `33.2 mm²` |
+| 6 | `display_frame` | `display_frame.stl` | -60° flat face-up (0-support sunburst relief) | `53.2 × 50.6 × 2.3` | `0.000` | **8.7% → 0.0%** | `823.0 mm²` |
 | 7 | `bldg_monument` | `bldg_monument.stl` | Flat upright (base at z=0) | `28.0 × 18.0 × 20.4` | `0.000` | 16.9% | `368.3 mm²` |
 | 7 | `bldg_stop2_w2` | `bldg_stop2_w2.stl` | Flat upright (base at z=0) | `25.0 × 14.0 × 35.0` | `0.000` | 8.5% | `190.4 mm²` |
 | 7 | `bldg_stop3` | `bldg_stop3.stl` | Flat upright (base at z=0) | `16.0 × 12.0 × 33.0` | `0.000` | 9.3% | `126.8 mm²` |

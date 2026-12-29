@@ -86,6 +86,7 @@ PART_ORIENTATIONS: dict[str, tuple[str, str]] = {
     "led_harness_riser": ("ry90", "90° flat on vertical east wall + flush column (zero floating leg!)"),
     "led_harness_apron_cradle_e1": ("rx90", "90° flat side down"),
     "led_harness_apron_cradle_e2": ("rx90", "90° flat side down"),
+    "display_frame": ("rx-60", "-60° flat face-up (0-support sunburst relief)"),
 }
 
 
@@ -240,16 +241,16 @@ PLATE_SPECS: list[PlateSpec] = [
     PlateSpec(
         number=6,
         slug="plate_06_fit_coupon",
-        title="Plate 06 — Stage 6: OLED Fit & Hero Arches Coupon (4 pcs)",
-        stage="Stage 6 (OLED & Arches Coupon — 0.2 mm)",
+        title="Plate 06 — Stage 6: OLED Fit, Hero Arches & Display Frame (5 pcs)",
+        stage="Stage 6 (OLED, Arches & Display Frame — 0.2 mm)",
         nozzle="0.2 mm",
         layer_height="0.08 mm High Quality",
         walls_infill="3 walls, 15% gyroid",
         supports="NONE",
-        notes="0.2 mm nozzle makes LW/LE louvers, stop8 windows, and balustraded arches ultra-crisp. Add 3 mm outer brim.",
-        part_filter=["bldg_load_pair.stl", "bldg_stop8.stl", "arches.stl"],
+        notes="0.2 mm nozzle makes LW/LE louvers, stop8 windows, balustraded arches, and stepped-sunburst display frame ultra-crisp. Add 3 mm outer brim.",
+        part_filter=["bldg_load_pair.stl", "bldg_stop8.stl", "arches.stl", "display_frame.stl"],
         brim="3 mm brim",
-        testing_parts="`LW+LE`, `stop8`, 2× arches",
+        testing_parts="`LW+LE`, `stop8`, 2× arches, `display_frame`",
         spacing=8.0,
     ),
     PlateSpec(
@@ -389,6 +390,9 @@ def apply_rotation(tris: np.ndarray, code: str) -> np.ndarray:
         R = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]])
     elif code == "rx-90":
         R = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, -1.0, 0.0]])
+    elif code == "rx-60":
+        c, s = math.cos(math.radians(-60.0)), math.sin(math.radians(-60.0))
+        R = np.array([[1.0, 0.0, 0.0], [0.0, c, -s], [0.0, s, c]])
     elif code == "ry90":
         R = np.array([[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [-1.0, 0.0, 0.0]])
     elif code == "ry-90":

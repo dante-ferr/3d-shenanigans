@@ -281,6 +281,21 @@ def main() -> int:
         cyl_scad(car["cx"] - 3.0, car["cy"], layout.plinth["h"] + layout.road_h + eps, 2.0 - eps, 2.0 - 2 * eps),
         cyl_scad(car["cx"] + 3.0, car["cy"], layout.plinth["h"] + layout.road_h + eps, 2.0 - eps, 2.0 - 2 * eps),
     ])
+    # Real 2.0" ST7789 SPI display module (51 x 35 mm PCB in rear recess + 40.8 x 30.6 mm glass in bezel window)
+    pose = layout.display_pose
+    tilt_deg = math.degrees(pose["tilt"])
+    t_frame = 4.4
+    st7789_pcb_x = (pose["w"] - pose["module_w"]) / 2.0
+    st7789_pcb_z = (pose["h"] - 35.0) / 2.0
+    st7789_scr_x = (pose["w"] - pose["screen_w"]) / 2.0
+    st7789_scr_z = (pose["h"] - pose["screen_h"]) / 2.0
+    st7789_env = (
+        f"translate([{pose['x']:.3f}, {pose['y']:.3f}, {pose['z']:.3f}]) "
+        f"rotate([-{tilt_deg:.3f}, 0, 0]) {{\n"
+        f"  {box_scad(st7789_pcb_x + eps, -(t_frame - 1.8) + eps, st7789_pcb_z + eps, pose['module_w'] - 2 * eps, 1.6 - 2 * eps, 35.0 - 2 * eps)}\n"
+        f"  {box_scad(st7789_scr_x + eps, -t_frame + eps, st7789_scr_z + eps, pose['screen_w'] - 2 * eps, 1.8 - 2 * eps, pose['screen_h'] - 2 * eps)}\n"
+        f"}}"
+    )
     # bogie.stl sled top is at z=38.5 with 2.2 mm deep pockets (z=36.3..38.5)
     bogie_mags = "\n".join([
         cyl_scad(car["cx"] - 3.0, car["cy"], 36.5 + eps, 2.0 - eps, 2.0 - 2 * eps),
@@ -299,6 +314,9 @@ def main() -> int:
         ("plinth_vs_pulley", imp("plinth_base.stl"), imp("pulley_20t.stl")),
         ("plinth_vs_deck_main", imp("plinth_base.stl"), imp("city_deck_main.stl")),
         ("plinth_vs_deck_apron", imp("plinth_base.stl"), imp("city_deck_apron.stl")),
+        ("plinth_vs_display_frame", imp("plinth_base.stl"), imp("display_frame.stl")),
+        ("apron_vs_display_frame", imp("city_deck_apron.stl"), imp("display_frame.stl")),
+        ("display_frame_vs_st7789", imp("display_frame.stl"), st7789_env),
         ("deck_main_vs_apron", imp("city_deck_main.stl"), imp("city_deck_apron.stl")),
         ("deck_vs_belt", imp("city_deck_main.stl"), belt_env),
         ("deck_vs_bogie", imp("city_deck_main.stl"), imp("bogie.stl")),

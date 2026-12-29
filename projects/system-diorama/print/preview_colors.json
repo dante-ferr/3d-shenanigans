@@ -8267,6 +8267,25 @@
       ]
     },
     {
+      "name": "display-frame",
+      "file": "display_frame.stl",
+      "min": [
+        -5.0,
+        -35.0,
+        -5.0
+      ],
+      "max": [
+        155.0,
+        85.0,
+        85.0
+      ],
+      "color": [
+        0.76,
+        0.6,
+        0.32
+      ]
+    },
+    {
       "name": "arch-stone",
       "file": "arches.stl",
       "min": [

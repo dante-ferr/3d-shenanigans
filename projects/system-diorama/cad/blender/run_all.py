@@ -21,11 +21,12 @@ from blender.common import ensure_base_scad_snapshot
 from blender.sculpt_arches import build_arches
 from blender.sculpt_buildings import build_building_group
 from blender.sculpt_car import build_car
+from blender.sculpt_display_frame import build_display_frame
 from blender.sculpt_monument import build_monument
 from blender.sculpt_plinth import build_plinth
 from printable.city import BUILDING_GROUPS
 
-ALL_DECORATIVE_PARTS = ["plinth_base", "car", "bldg_monument", "arches"] + [
+ALL_DECORATIVE_PARTS = ["plinth_base", "display_frame", "car", "bldg_monument", "arches"] + [
     g for g in BUILDING_GROUPS if g != "bldg_monument"
 ]
 
@@ -45,6 +46,8 @@ def main() -> int:
     for name in targets:
         if name == "plinth_base":
             build_plinth()
+        elif name == "display_frame":
+            build_display_frame()
         elif name == "car":
             build_car()
         elif name == "bldg_monument":
