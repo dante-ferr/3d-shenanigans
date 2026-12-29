@@ -1078,8 +1078,7 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
                 roof_split = lw_z + float(lw["h"]) - 5.5 + 0.02
                 add_rule("LW-walls", stl_file, [lw["x"], lw["y"], lw_z - 2.0], [lw["x"] + lw["w"], lw["y"] + lw["d"], roof_split], w_col)
                 add_rule("LW-roof", stl_file, [lw["x"], lw["y"], roof_split], [lw["x"] + lw["w"], lw["y"] + lw["d"], lw_z + float(lw["h"]) + 1.0], r_col)
-                # Dark interiors make the opened side/rear windows and the OLED-safe
-                # south recesses read as window openings instead of closed shutters.
+                # Dark interiors make the opened side/rear windows read as lit openings.
                 lw_win = (0.10, 0.11, 0.13)
                 add_rule(
                     "LW-interior",
@@ -1088,15 +1087,19 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
                     [float(lw["x"]) + float(lw["w"]) - 2.20, float(lw["y"]) + float(lw["d"]) - 1.70, roof_split],
                     lw_win,
                 )
-                for wi, wx_u in enumerate((4.2, float(lw["w"]) - 4.2)):
-                    for fi, fl_z in enumerate((lw_z + 3.4, lw_z + 11.2, lw_z + 20.4)):
-                        add_rule(
-                            f"LW-south-window-{wi}-{fi}",
-                            stl_file,
-                            [float(lw["x"]) + wx_u - 1.10, float(lw["y"]) - 0.05, fl_z - 0.08],
-                            [float(lw["x"]) + wx_u + 1.10, float(lw["y"]) + 1.20, fl_z + 3.35],
-                            lw_win,
-                        )
+                # Subtle stepped Art-Deco portrait frame proud of LW's front face (y < lw["y"])
+                win_w = float(lw["display_w"]) + 0.4
+                win_h = float(lw["display_h"]) + 0.4
+                win_x = float(lw["x"]) + (float(lw["w"]) - win_w) / 2.0
+                lw_body_h = float(lw["h"]) - 5.5
+                win_z = min(max(lw_z + (float(lw["h"]) - win_h) / 2.0 - 0.8, lw_z + 2.0), lw_z + lw_body_h - win_h - 1.0)
+                add_rule(
+                    "LW-display-frame",
+                    stl_file,
+                    [win_x - 2.60, float(lw["y"]) - 1.50, win_z - 2.00],
+                    [win_x + win_w + 2.60, float(lw["y"]) - 0.02, win_z + win_h + 2.30],
+                    DISPLAY_FRAME,
+                )
             else:
                 b = spec_by_id[bid]
                 w_col, r_col = BUILDING_COLORS.get(bid, (W_ARCTIC_STONE, R_NAVY))

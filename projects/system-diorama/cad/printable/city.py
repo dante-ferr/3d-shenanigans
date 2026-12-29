@@ -1213,11 +1213,7 @@ def _build_lw_block(load: dict, z_base: float, hw) -> str:
 
     # South windows stay 0.70 mm recesses so they never break into the OLED
     # slot. Side and rear windows punch through the 2.0 mm walls into the cavity.
-    for wx_u in (4.2, w - 4.2):
-        for fl_z in (z_base + 3.4, z_base + 11.2, z_base + 20.4):
-            cuts.append(_window_aperture("S", x, y, w, d, wx_u, fl_z, 2.0, 3.2, 0.70, arched=(fl_z > z_base + 18.0)))
-            solids.extend(_window_sill_and_lintel("S", x, y, w, d, wx_u, fl_z, 2.0, 3.2, inset))
-
+    # Front (South) facade of LW is kept solid (no flanking windows) so the 0.96" OLED & its frame read cleanly.
     for face, blocked in (("W", 0.0), ("N", 0.0), ("E", 12.8)):
         span = d if face in ("W", "E") else w
         n_bays = 4 if span >= 28.0 else 3

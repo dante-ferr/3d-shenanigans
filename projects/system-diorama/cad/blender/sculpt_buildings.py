@@ -912,20 +912,56 @@ def _add_lw_details(lw: dict, z_base: float, hw, adds: list[bpy.types.Object], c
             if d_obj:
                 adds.append(d_obj)
 
-    # 3) Subtle cyber-architectural chamfered vertical frame ribs flanking LW's front OLED bay
+    # 3) Subtle stepped Art-Deco portrait bezel framing LW's front 0.96" OLED window
+    #    Echoes the main stepped-sunburst display frame while staying restrained & support-free.
     win_w = float(lw["display_w"]) + 0.4
     win_h = float(lw["display_h"]) + 0.4
     win_x = x + (w - win_w) / 2.0
     win_z = min(max(z_base + (h - win_h) / 2.0 - 0.8, z_base + 2.0), z_base + body_h - win_h - 1.0)
-    # Beveled header & sill framing above/below the OLED window (staying cleanly outside win_x..win_x+win_w!)
-    adds.append(make_box_obj("LW_oled_crown", win_x - 1.85, y + 0.02, win_z + win_h + 0.15, win_x + win_w + 1.85, y + 1.30, win_z + win_h + 1.25, bevel=0.14, bevel_segs=2))
-    adds.append(make_box_obj("LW_oled_sill", win_x - 1.85, y + 0.02, win_z - 1.20, win_x + win_w + 1.85, y + 1.30, win_z - 0.15, bevel=0.14, bevel_segs=2))
+    win_cx = win_x + win_w / 2.0
 
-    # 4) Sculpted arched window keystones on LW's upper floor windows (S, W, N, E)
-    for wx_u in (4.2, w - 4.2):
-        k_obj = _face_box(f"LW_wkey_S_{wx_u:.1f}", lw_spec, "S", wx_u - 0.36, wx_u + 0.36, z_base + 23.58, z_base + 24.35, embed=0.65, proud_from_outer=0.0, bevel=0.07, bevel_segs=1)
-        if k_obj:
-            adds.append(k_obj)
+    # Tier 1: Outer stepped surround (+0.55 mm proud of LW front face y=52.0)
+    adds.append(make_box_obj(
+        "LW_oled_frame_outer",
+        win_x - 2.25, y - 0.55, win_z - 1.35,
+        win_x + win_w + 2.25, y + 0.60, win_z + win_h + 1.35,
+        bevel=0.14, bevel_segs=2,
+    ))
+    # Tier 2: Crisp inner raised lip (+0.90 mm proud of LW front face)
+    adds.append(make_box_obj(
+        "LW_oled_frame_inner",
+        win_x - 1.10, y - 0.90, win_z - 0.78,
+        win_x + win_w + 1.10, y + 0.40, win_z + win_h + 0.78,
+        bevel=0.12, bevel_segs=2,
+    ))
+    # 4 subtle stepped corner accents (+0.95 mm proud)
+    for cx_c in (win_x - 1.65, win_x + win_w + 1.65):
+        for cz_c in (win_z - 0.85, win_z + win_h + 0.85):
+            adds.append(make_box_obj(
+                f"LW_oled_corner_{cx_c:.1f}_{cz_c:.1f}",
+                cx_c - 0.80, y - 0.95, cz_c - 0.70,
+                cx_c + 0.80, y + 0.30, cz_c + 0.70,
+                bevel=0.10, bevel_segs=1,
+            ))
+    # Compact stepped Art-Deco crown & bottom clasp (+0.95 mm proud, echoing main frame's stepped crest)
+    adds.append(make_box_obj(
+        "LW_oled_crest_top_wide",
+        win_cx - 3.60, y - 0.85, win_z + win_h + 0.30,
+        win_cx + 3.60, y + 0.40, win_z + win_h + 1.65,
+        bevel=0.10, bevel_segs=1,
+    ))
+    adds.append(make_box_obj(
+        "LW_oled_crest_top_cap",
+        win_cx - 1.85, y - 1.00, win_z + win_h + 0.55,
+        win_cx + 1.85, y + 0.40, win_z + win_h + 2.05,
+        bevel=0.10, bevel_segs=1,
+    ))
+    adds.append(make_box_obj(
+        "LW_oled_clasp_bot",
+        win_cx - 2.60, y - 0.95, win_z - 1.65,
+        win_cx + 2.60, y + 0.40, win_z - 0.35,
+        bevel=0.10, bevel_segs=1,
+    ))
 
     # 5) MANDATORY OLED CLEARANCE RE-CUTS (guarantees lw_vs_oled_pcb == 0.000 mm^3!)
     pcb_slot_w = hw.OLED_PCB_W + 0.5   # 27.5 mm
@@ -936,7 +972,7 @@ def _add_lw_details(lw: dict, z_base: float, hw, adds: list[bpy.types.Object], c
     rear_x = x + rear_wall
     rear_w = w - 2.0 * rear_wall
     cuts.append(make_box_obj("LW_oled_rear_recut", rear_x, y + 3.40, z_base - 1.50, rear_x + rear_w, y + d - 2.0, z_base + body_h - 0.5))
-    cuts.append(make_box_obj("LW_oled_win_recut", win_x, y - 0.50, win_z, win_x + win_w, y + 2.50, win_z + win_h))
+    cuts.append(make_box_obj("LW_oled_win_recut", win_x, y - 1.60, win_z, win_x + win_w, y + 2.50, win_z + win_h))
 
     # Re-open LW side and rear windows after sculpt ornaments. South recesses stay in the OpenSCAD baseline.
     for face, blocked in (("W", 0.0), ("N", 0.0), ("E", 12.8)):

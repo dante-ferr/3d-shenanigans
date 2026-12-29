@@ -292,32 +292,32 @@
       "plate": 6,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 8.0,
-      "minutes": 166.14,
-      "vol_cm3": 9.8353
+      "grams": 8.04,
+      "minutes": 166.82,
+      "vol_cm3": 9.991
     },
     "bldg_stop8.stl": {
       "plate": 6,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 0.87,
-      "minutes": 18.06,
+      "grams": 0.86,
+      "minutes": 17.85,
       "vol_cm3": 1.0693
     },
     "arches.stl": {
       "plate": 6,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 0.59,
-      "minutes": 12.25,
+      "grams": 0.58,
+      "minutes": 12.11,
       "vol_cm3": 0.7252
     },
     "display_frame.stl": {
       "plate": 6,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 1.38,
-      "minutes": 28.55,
+      "grams": 1.36,
+      "minutes": 28.22,
       "vol_cm3": 1.69
     },
     "bldg_monument.stl": {
