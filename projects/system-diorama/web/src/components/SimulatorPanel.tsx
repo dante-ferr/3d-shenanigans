@@ -389,9 +389,6 @@ export function SimulatorPanel({
     return () => cancelAnimationFrame(raf);
   }, [layout, loopPts, loopLen, stopS, onCpuChange, onRamChange, onSelectWs]);
 
-  const enCol = hud.moving ? "#34d399" : "#64748b";
-  const stepCol = hud.moving && hud.stepToggle ? "#fbbf24" : "#334155";
-  const hallCol = hud.hall ? "#fde047" : "#475569";
 
   // Real Ohm's-law single-USB 5 V power-rail model (ESP32 + 28BYJ-48 + ULN2003 + Displays + 24 WS2812B LEDs)
   const i3v3Ma = 90 + 45 + 15 + 5; // ESP32 Wi-Fi off + 2.0" ST7789 BL + 0.96" OLED + Hall = 155 mA (max 500 mA LDO)
@@ -619,65 +616,6 @@ export function SimulatorPanel({
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 lg:col-span-12">
-          <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Budget 5 V Single-USB Wiring &amp; Live Pin Signals
-          </h2>
-          <svg viewBox="0 0 1120 260" className="w-full">
-            <rect x="10" y="14" width="165" height="92" rx="8" fill="#181f2b" stroke="#38bdf8" />
-            <text x="22" y="36" fill="#e6ebf2" fontSize="13" fontWeight="bold">Back Wall Input</text>
-            <text x="22" y="58" fill="#38bdf8" fontSize="11">● Single Micro-USB</text>
-            <text x="22" y="78" fill="#34d399" fontSize="11">● 5 V Power + Serial</text>
-            <text x="22" y="96" fill="#94a3b8" fontSize="10">1 cable · No 12 V brick</text>
-
-            <rect x="10" y="128" width="165" height="110" rx="8" fill="#1e2430" stroke="#94a3b8" />
-            <text x="22" y="150" fill="#e6ebf2" fontSize="13" fontWeight="bold">Mini 170-pt Board</text>
-            <text x="22" y="172" fill="#f87171" fontSize="11">5 V rail (VIN → ULN/LED)</text>
-            <text x="22" y="192" fill="#38bdf8" fontSize="11">3.3 V rail (Displays/Hall)</text>
-            <text x="22" y="214" fill="#94a3b8" fontSize="10">Common GND splitter</text>
-
-            <rect x="245" y="20" width="240" height="218" rx="10" fill="#102b21" stroke="#34d399" strokeWidth="2" />
-            <text x="260" y="44" fill="#e6ebf2" fontSize="14" fontWeight="bold">ESP32 DevKit V1 (30-pin)</text>
-            <text x="260" y="62" fill="#94a3b8" fontSize="11">Pre-soldered headers · Arduino/C++</text>
-            <text x="260" y="90" fill="#38bdf8" fontSize="11">GPIO 18/23/5/16/17 → 2.0&quot; SPI</text>
-            <text x="260" y="110" fill="#e2e8f0" fontSize="11">GPIO 21/22 (I2C) → LW 0.96&quot; OLED</text>
-            <text x="260" y="136" fill={stepCol} fontSize="11" fontWeight="bold">GPIO 25/26/27/32 → ULN2003 IN1–4</text>
-            <text x="260" y="154" fill={enCol} fontSize="11" fontWeight="bold">COILS · {hud.moving ? "HALF-STEPPING" : "RELEASED (0 mA)"}</text>
-            <text x="260" y="172" fill="#34d399" fontSize="11">DIR · ONE-WAY (NOSE FORWARD)</text>
-            <text x="260" y="196" fill={hallCol} fontSize="11" fontWeight="bold">GPIO 14 (HALL) · {hud.hall ? "TRIGGERED" : "OPEN"}</text>
-            <text x="260" y="216" fill="#fbbf24" fontSize="11">GPIO 13 (WS2812B) · WS {activeWs} BRIGHT</text>
-
-            <rect x="560" y="20" width="245" height="106" rx="8" fill="#1c202a" stroke={enCol} strokeWidth="2" />
-            <text x="574" y="42" fill="#e6ebf2" fontSize="13" fontWeight="bold">ULN2003 + 28BYJ-48 (5 V)</text>
-            <text x="574" y="64" fill="#34d399" fontSize="11">5 V direct from USB VIN (~200 mA)</text>
-            <text x="574" y="84" fill={enCol} fontSize="11">State: {hud.moving ? "Stepping (whisper-quiet)" : "All 4 coils OFF (0 mA)"}</text>
-            <text x="574" y="104" fill="#94a3b8" fontSize="10">Printed 20T pulley + 8 rollers · 200 mm GT2</text>
-
-            <rect x="560" y="144" width="245" height="94" rx="8" fill="#1c202a" stroke="#fbbf24" />
-            <text x="574" y="166" fill="#e6ebf2" fontSize="13" fontWeight="bold">City &amp; Workspace LEDs</text>
-            <text x="574" y="188" fill="#fbbf24" fontSize="11">5 mm diffused WS2812B chain (GPIO 13)</text>
-            <text x="574" y="208" fill="#94a3b8" fontSize="11">Stop {activeWs} bright · 9 stops subtle ambient</text>
-            <text x="574" y="225" fill="#94a3b8" fontSize="10">Capped brightness (~130 mA on USB 5 V)</text>
-
-            <rect x="865" y="20" width="240" height="106" rx="8" fill="#131f31" stroke="#38bdf8" />
-            <text x="879" y="42" fill="#e6ebf2" fontSize="13" fontWeight="bold">Dual Off-the-Shelf Displays</text>
-            <text x="879" y="64" fill="#38bdf8" fontSize="11">Front: 2.0&quot; ST7789 SPI (51×35 mm)</text>
-            <text x="879" y="84" fill="#e2e8f0" fontSize="11">LW: 0.96&quot; SSD1306 I2C (27×30 mm)</text>
-            <text x="879" y="104" fill="#94a3b8" fontSize="10">Pre-soldered headers · 3.3 V logic</text>
-
-            <rect x="865" y="144" width="240" height="94" rx="8" fill="#212016" stroke={hallCol} strokeWidth="2" />
-            <text x="879" y="166" fill="#e6ebf2" fontSize="13" fontWeight="bold">Hall KY-003 Home Sensor</text>
-            <text x="879" y="188" fill={hallCol} fontSize="11">Under Stop 1 · Reads bogie magnet</text>
-            <text x="879" y="208" fill="#94a3b8" fontSize="10">19 × 15 mm 3-pin module → GPIO 14</text>
-
-            <line x1="175" y1="54" x2="245" y2="54" stroke="#38bdf8" strokeWidth="2.5" />
-            <line x1="175" y1="175" x2="245" y2="175" stroke="#34d399" strokeWidth="2.5" />
-            <line x1="485" y1="74" x2="560" y2="74" stroke={stepCol} strokeWidth="3" />
-            <line x1="485" y1="192" x2="560" y2="192" stroke="#fbbf24" strokeWidth="2.5" />
-            <line x1="805" y1="74" x2="865" y2="74" stroke="#38bdf8" strokeWidth="2" strokeDasharray="5 4" />
-            <line x1="805" y1="192" x2="865" y2="192" stroke={hallCol} strokeWidth="2" strokeDasharray="5 4" />
-          </svg>
-        </div>
       </div>
     </div>
   );
