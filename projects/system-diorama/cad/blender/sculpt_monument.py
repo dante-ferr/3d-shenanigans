@@ -227,7 +227,31 @@ def _make_tiled_hipped_roof(cx: float, cy: float, rw: float, rd: float, z0: floa
             bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
             parts.append(object_from_bmesh(f"mon_rib_lr_{i}_{sx_sign:+.0f}", bm))
 
-    # Molded top crown rim + subtle stepped central skylight/crest panel (strictly <= z_top = 60.10!)
+    # 4 diagonal corner hip ridge rolls framing the 4 terracotta roof hips
+    for sx_sign in (-1.0, 1.0):
+        for sy_sign in (-1.0, 1.0):
+            p0 = (cx + sx_sign * (rw / 2.0 - 0.14), cy + sy_sign * (rd / 2.0 - 0.14), z0 + 0.12)
+            p1 = (cx + sx_sign * (top_w / 2.0 + 0.04), cy + sy_sign * (top_d / 2.0 + 0.04), z_top - 0.22)
+            dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+            hlen = math.hypot(dx, dy)
+            tx, ty = -dy / hlen, dx / hlen
+            rhw = 0.28
+            ox, oy, oz = sx_sign * 0.14, sy_sign * 0.14, 0.22
+            bm = bmesh.new()
+            v0 = bm.verts.new((p0[0] - tx * rhw - ox * 0.4, p0[1] - ty * rhw - oy * 0.4, p0[2] - 0.10))
+            v1 = bm.verts.new((p0[0] + tx * rhw - ox * 0.4, p0[1] + ty * rhw - oy * 0.4, p0[2] - 0.10))
+            v2 = bm.verts.new((p0[0] + tx * rhw * 0.65 + ox, p0[1] + ty * rhw * 0.65 + oy, p0[2] + oz))
+            v3 = bm.verts.new((p0[0] - tx * rhw * 0.65 + ox, p0[1] - ty * rhw * 0.65 + oy, p0[2] + oz))
+            v4 = bm.verts.new((p1[0] - tx * rhw - ox * 0.4, p1[1] - ty * rhw - oy * 0.4, p1[2] - 0.10))
+            v5 = bm.verts.new((p1[0] + tx * rhw - ox * 0.4, p1[1] + ty * rhw - oy * 0.4, p1[2] - 0.10))
+            v6 = bm.verts.new((p1[0] + tx * rhw * 0.65 + ox, p1[1] + ty * rhw * 0.65 + oy, p1[2] + oz))
+            v7 = bm.verts.new((p1[0] - tx * rhw * 0.65 + ox, p1[1] - ty * rhw * 0.65 + oy, p1[2] + oz))
+            for f in [(v0, v3, v2, v1), (v4, v5, v6, v7), (v0, v1, v5, v4), (v1, v2, v6, v5), (v2, v3, v7, v6), (v3, v0, v4, v7)]:
+                bm.faces.new(f)
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+            parts.append(object_from_bmesh(f"mon_hip_ridge_{sx_sign:+.0f}_{sy_sign:+.0f}", bm))
+
+    # Molded top crown rim + stepped coffered classical lantern deck (strictly <= z_top = 60.10!)
     parts.append(
         make_box_obj(
             "mon_roof_crest",
@@ -236,14 +260,37 @@ def _make_tiled_hipped_roof(cx: float, cy: float, rw: float, rd: float, z0: floa
             bevel=0.12, bevel_segs=2,
         )
     )
-    parts.append(
-        make_box_obj(
-            "mon_roof_lantern_cap",
-            cx - top_w / 2.0 + 1.35, cy - top_d / 2.0 + 1.15, z_top - 0.26,
-            cx + top_w / 2.0 - 1.35, cy + top_d / 2.0 - 1.15, z_top,
-            bevel=0.12, bevel_segs=2,
-        )
+    lantern_w = top_w - 2.70
+    lantern_d = top_d - 2.30
+    lantern_cap = make_box_obj(
+        "mon_roof_lantern_cap",
+        cx - lantern_w / 2.0, cy - lantern_d / 2.0, z_top - 0.56,
+        cx + lantern_w / 2.0, cy + lantern_d / 2.0, z_top,
+        bevel=0.12, bevel_segs=2,
     )
+    # Carve a crisp 4 x 2 classical coffered skylight grid into the lantern deck (0.40 mm deep)
+    nx_c, ny_c = 4, 2
+    rib_c = 0.62
+    mar_c = 0.72
+    iw_c = lantern_w - 2.0 * mar_c
+    id_c = lantern_d - 2.0 * mar_c
+    cw_c = (iw_c - (nx_c - 1) * rib_c) / nx_c
+    cd_c = (id_c - (ny_c - 1) * rib_c) / ny_c
+    coffer_cuts: list[bpy.types.Object] = []
+    for i in range(nx_c):
+        for j in range(ny_c):
+            x_c0 = (cx - lantern_w / 2.0 + mar_c) + i * (cw_c + rib_c)
+            y_c0 = (cy - lantern_d / 2.0 + mar_c) + j * (cd_c + rib_c)
+            coffer_cuts.append(
+                make_box_obj(
+                    f"mon_coffer_{i}_{j}",
+                    x_c0, y_c0, z_top - 0.40,
+                    x_c0 + cw_c, y_c0 + cd_c, z_top + 0.15,
+                    bevel=0.05, bevel_segs=1,
+                )
+            )
+    bool_diff_collection(lantern_cap, coffer_cuts, solver="MANIFOLD", delete_cutters=True)
+    parts.append(lantern_cap)
     return parts
 
 

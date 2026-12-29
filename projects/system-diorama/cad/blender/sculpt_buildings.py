@@ -142,6 +142,154 @@ def _make_sloped_awning(name: str, b: BuildingSpec, face: str, u_c: float, aw_w:
     return make_extruded_poly_obj(name, poly, axis="Y", start=b.y + u0, length=aw_w, bevel=0.06, bevel_segs=1)
 
 
+def _add_plateau_detail(
+    pid: str,
+    x0: float,
+    y0: float,
+    x1: float,
+    y1: float,
+    z_top: float,
+    adds: list[bpy.types.Object],
+    cuts: list[bpy.types.Object],
+    *,
+    style: str = "skylight",
+    depth: float = 0.50,
+    margin: float = 0.55,
+    rib_w: float = 0.50,
+    exclude_rect: tuple[float, float, float, float] | None = None,
+) -> None:
+    """Carve crisp architectural skylight/louver coffers into a flat roof plateau strictly <= z_top."""
+    pw, pd = x1 - x0, y1 - y0
+    if pw < 1.8 or pd < 1.8:
+        return
+
+    def _hits_excl(ax0: float, ay0: float, ax1: float, ay1: float) -> bool:
+        if exclude_rect is None:
+            return False
+        ex0, ey0, ex1, ey1 = exclude_rect
+        return ax1 > ex0 and ax0 < ex1 and ay1 > ey0 and ay0 < ey1
+
+    # Beveled perimeter coping / crown rim flush with z_top
+    adds.append(
+        make_box_obj(
+            f"{pid}_plat_rim",
+            x0 - 0.14, y0 - 0.14, z_top - 0.44,
+            x1 + 0.14, y1 + 0.14, z_top,
+            bevel=0.10, bevel_segs=2,
+        )
+    )
+
+    ix0, ix1 = x0 + margin, x1 - margin
+    iy0, iy1 = y0 + margin, y1 - margin
+    iw, id_ = ix1 - ix0, iy1 - iy0
+    if iw < 0.72 or id_ < 0.72:
+        return
+
+    if style == "louver":
+        # Parallel louver slots (like LW's signature roof vents) oriented across the longer axis
+        if iw >= id_:
+            n_slots = max(1, min(6, int((iw + rib_w) // 1.45)))
+            slot_w = (iw - (n_slots - 1) * rib_w) / n_slots
+            if slot_w >= 0.65:
+                for i in range(n_slots):
+                    sx0 = ix0 + i * (slot_w + rib_w)
+                    sy0, sy1 = iy0, iy1
+                    if _hits_excl(sx0, sy0, sx0 + slot_w, sy1) and exclude_rect is not None:
+                        sy1 = min(sy1, exclude_rect[1])
+                    if sy1 - sy0 >= 0.72:
+                        cuts.append(
+                            make_box_obj(
+                                f"{pid}_louver_{i}",
+                                sx0, sy0, z_top - depth,
+                                sx0 + slot_w, sy1, z_top + 0.15,
+                                bevel=0.05, bevel_segs=1,
+                            )
+                        )
+        else:
+            n_slots = max(1, min(6, int((id_ + rib_w) // 1.45)))
+            slot_d = (id_ - (n_slots - 1) * rib_w) / n_slots
+            if slot_d >= 0.65:
+                for j in range(n_slots):
+                    sy0 = iy0 + j * (slot_d + rib_w)
+                    sx0, sx1 = ix0, ix1
+                    if _hits_excl(sx0, sy0, sx1, sy0 + slot_d) and exclude_rect is not None:
+                        sx0 = max(sx0, exclude_rect[2])
+                    if sx1 - sx0 >= 0.72:
+                        cuts.append(
+                            make_box_obj(
+                                f"{pid}_louver_{j}",
+                                sx0, sy0, z_top - depth,
+                                sx1, sy0 + slot_d, z_top + 0.15,
+                                bevel=0.05, bevel_segs=1,
+                            )
+                        )
+    else:
+        # Coffered skylight grid (nx x ny recessed panes with crisp cross-mullions)
+        nx = max(1, min(4, int((iw + rib_w) // 1.85)))
+        ny = max(1, min(4, int((id_ + rib_w) // 1.85)))
+        cell_w = (iw - (nx - 1) * rib_w) / nx
+        cell_d = (id_ - (ny - 1) * rib_w) / ny
+        if cell_w < 0.68:
+            nx = 1
+            cell_w = iw
+        if cell_d < 0.68:
+            ny = 1
+            cell_d = id_
+        for i in range(nx):
+            for j in range(ny):
+                cx0 = ix0 + i * (cell_w + rib_w)
+                cy0 = iy0 + j * (cell_d + rib_w)
+                if _hits_excl(cx0, cy0, cx0 + cell_w, cy0 + cell_d):
+                    continue
+                cuts.append(
+                    make_box_obj(
+                        f"{pid}_sky_{i}_{j}",
+                        cx0, cy0, z_top - depth,
+                        cx0 + cell_w, cy0 + cell_d, z_top + 0.15,
+                        bevel=0.05, bevel_segs=1,
+                    )
+                )
+
+
+def _make_sloped_rib(
+    name: str,
+    p0: tuple[float, float, float],
+    p1: tuple[float, float, float],
+    half_w: float,
+    out_vec: tuple[float, float, float],
+) -> bpy.types.Object:
+    """Create a watertight trapezoidal standing-seam / hip-ridge rib from p0 to p1."""
+    bm = bmesh.new()
+    dx, dy, dz = p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]
+    # Horizontal tangent perpendicular to rib projection in XY
+    hlen = math.hypot(dx, dy)
+    if hlen < 1e-6:
+        tx, ty = 1.0, 0.0
+    else:
+        tx, ty = -dy / hlen, dx / hlen
+    ox, oy, oz = out_vec
+    # Base sits slightly embedded (-0.12*out) so union is 100% watertight; crown protrudes +out_vec
+    v0 = bm.verts.new((p0[0] - tx * half_w - ox * 0.45, p0[1] - ty * half_w - oy * 0.45, p0[2] - oz * 0.45))
+    v1 = bm.verts.new((p0[0] + tx * half_w - ox * 0.45, p0[1] + ty * half_w - oy * 0.45, p0[2] - oz * 0.45))
+    v2 = bm.verts.new((p0[0] + tx * (half_w * 0.62) + ox, p0[1] + ty * (half_w * 0.62) + oy, p0[2] + oz))
+    v3 = bm.verts.new((p0[0] - tx * (half_w * 0.62) + ox, p0[1] - ty * (half_w * 0.62) + oy, p0[2] + oz))
+    v4 = bm.verts.new((p1[0] - tx * half_w - ox * 0.45, p1[1] - ty * half_w - oy * 0.45, p1[2] - oz * 0.45))
+    v5 = bm.verts.new((p1[0] + tx * half_w - ox * 0.45, p1[1] + ty * half_w - oy * 0.45, p1[2] - oz * 0.45))
+    v6 = bm.verts.new((p1[0] + tx * (half_w * 0.62) + ox, p1[1] + ty * (half_w * 0.62) + oy, p1[2] + oz))
+    v7 = bm.verts.new((p1[0] - tx * (half_w * 0.62) + ox, p1[1] - ty * (half_w * 0.62) + oy, p1[2] + oz))
+    for f in [
+        (v0, v3, v2, v1),
+        (v4, v5, v6, v7),
+        (v0, v1, v5, v4),
+        (v1, v2, v6, v5),
+        (v2, v3, v7, v6),
+        (v3, v0, v4, v7),
+    ]:
+        bm.faces.new(f)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return object_from_bmesh(name, bm)
+
+
 def _add_roof_details(b: BuildingSpec, body_h: float, roof_h: float, adds: list[bpy.types.Object], cuts: list[bpy.types.Object]) -> None:
     """Sculpt rich 0.4 mm-printable roof character strictly inside [b.x..b.x+b.w, b.y..b.y+b.d, z_roof..z_top]."""
     z0 = b.z_base + body_h
@@ -192,7 +340,7 @@ def _add_roof_details(b: BuildingSpec, body_h: float, roof_h: float, adds: list[
                     ]
                     adds.append(make_extruded_poly_obj(f"{pid}_bb_{end_idx}_{side:+.0f}", poly, axis="Y", start=ya, length=bb_t, bevel=0.05, bevel_segs=1))
 
-        # 3) Either crisp standing-seam ribs OR stepped shingle/tile courses (strictly <= z_peak!)
+        # 3) Either crisp standing-seam ribs OR proud stepped terracotta/slate courses + pan-tile ribs!
         if pid in STANDING_SEAM_BIDS:
             n_ribs = max(3, int(round((length - 1.6) / 1.55)) + 1)
             for k in range(n_ribs):
@@ -217,80 +365,195 @@ def _add_roof_details(b: BuildingSpec, body_h: float, roof_h: float, adds: list[
                     ]
                     adds.append(make_extruded_poly_obj(f"{pid}_rib_{k}", poly, axis="Y", start=b.y + u - rw / 2.0, length=rw, bevel=0.04, bevel_segs=1))
         else:
-            # 4 overlapping stepped terracotta/slate roof tile courses!
-            n_courses = 4 if h_top >= 2.2 else 3
+            # Proud stepped tile courses (protruding +0.22 mm above base slope!) + pan-tile vertical ribs
+            n_courses = 4 if h_top >= 2.0 else 3
             for k in range(n_courses):
                 t0 = k / n_courses
-                t1 = (k + 0.86) / n_courses
-                za = zr + t0 * (h_top - 0.30)
-                zb = zr + t1 * (h_top - 0.30)
-                s_a = half_s * (1.0 - t0)
-                s_b = half_s * (1.0 - t1)
+                t1 = min(0.96, (k + 0.90) / n_courses)
+                za = zr + t0 * h_top
+                zb = zr + t1 * h_top
+                s_a = min(half_s - 0.06, half_s * (1.0 - t0) + 0.10)
+                s_b = max(0.28, half_s * (1.0 - t1))
+                z_lip_a = min(za + 0.22, z_top - 0.18)
+                z_lip_b = min(zb + 0.08, z_top - 0.04)
                 if along_x:
                     poly = [
-                        (b.y + half_s - s_a, za - 0.06),
-                        (b.y + half_s + s_a, za - 0.06),
-                        (b.y + half_s + s_a, za + 0.16),
-                        (b.y + half_s + s_b, zb + 0.14),
-                        (b.y + half_s - s_b, zb + 0.14),
-                        (b.y + half_s - s_a, za + 0.16),
+                        (b.y + half_s - s_a, max(zr - 0.06, za - 0.10)),
+                        (b.y + half_s + s_a, max(zr - 0.06, za - 0.10)),
+                        (b.y + half_s + s_a, z_lip_a),
+                        (b.y + half_s + s_b, z_lip_b),
+                        (b.y + half_s - s_b, z_lip_b),
+                        (b.y + half_s - s_a, z_lip_a),
                     ]
-                    adds.append(make_extruded_poly_obj(f"{pid}_tile_{k}", poly, axis="X", start=b.x + 0.35, length=b.w - 0.70, bevel=0.04, bevel_segs=1))
+                    adds.append(make_extruded_poly_obj(f"{pid}_tile_{k}", poly, axis="X", start=b.x + 0.36, length=b.w - 0.72, bevel=0.04, bevel_segs=1))
                 else:
                     poly = [
-                        (b.x + half_s - s_a, za - 0.06),
-                        (b.x + half_s + s_a, za - 0.06),
-                        (b.x + half_s + s_a, za + 0.16),
-                        (b.x + half_s + s_b, zb + 0.14),
-                        (b.x + half_s - s_b, zb + 0.14),
-                        (b.x + half_s - s_a, za + 0.16),
+                        (b.x + half_s - s_a, max(zr - 0.06, za - 0.10)),
+                        (b.x + half_s + s_a, max(zr - 0.06, za - 0.10)),
+                        (b.x + half_s + s_a, z_lip_a),
+                        (b.x + half_s + s_b, z_lip_b),
+                        (b.x + half_s - s_b, z_lip_b),
+                        (b.x + half_s - s_a, z_lip_a),
                     ]
-                    adds.append(make_extruded_poly_obj(f"{pid}_tile_{k}", poly, axis="Y", start=b.y + 0.35, length=b.d - 0.70, bevel=0.04, bevel_segs=1))
+                    adds.append(make_extruded_poly_obj(f"{pid}_tile_{k}", poly, axis="Y", start=b.y + 0.36, length=b.d - 0.72, bevel=0.04, bevel_segs=1))
+
+            # Crisp vertical pan-tile ribs across both slopes (like monument terracotta!)
+            n_ribs = max(4, int(round((length - 1.4) / 1.35)) + 1)
+            for k in range(n_ribs):
+                u = 0.75 + k * (length - 1.50) / max(n_ribs - 1, 1)
+                rw = 0.34
+                if along_x:
+                    poly = [
+                        (b.y + 0.14, zr - 0.04),
+                        (b.y + b.d - 0.14, zr - 0.04),
+                        (b.y + b.d - 0.14, zr + 0.24),
+                        (b.y + half_s, min(z_peak - 0.02, z_top)),
+                        (b.y + 0.14, zr + 0.24),
+                    ]
+                    adds.append(make_extruded_poly_obj(f"{pid}_pantile_{k}", poly, axis="X", start=b.x + u - rw / 2.0, length=rw, bevel=0.04, bevel_segs=1))
+                else:
+                    poly = [
+                        (b.x + 0.14, zr - 0.04),
+                        (b.x + b.w - 0.14, zr - 0.04),
+                        (b.x + b.w - 0.14, zr + 0.24),
+                        (b.x + half_s, min(z_peak - 0.02, z_top)),
+                        (b.x + 0.14, zr + 0.24),
+                    ]
+                    adds.append(make_extruded_poly_obj(f"{pid}_pantile_{k}", poly, axis="Y", start=b.y + u - rw / 2.0, length=rw, bevel=0.04, bevel_segs=1))
 
     elif b.roof in ("hip", "tower"):
         ins_x = min(b.w * 0.34, h_top * 0.95) if b.roof == "hip" else min(b.w * 0.42, h_top * 0.85)
         ins_y = min(b.d * 0.34, h_top * 0.95) if b.roof == "hip" else min(b.d * 0.42, h_top * 0.85)
         faces = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
 
-        # 3-4 stepped hip roof tile courses (strictly inside [b.x..b.x+b.w, b.y..b.y+b.d] and <= z_top!)
+        # 1) Proud stepped hip roof tile courses (protruding clearly outside base OpenSCAD hip slope!)
         n_courses = 4 if h_top >= 2.2 else 3
         for k in range(n_courses):
             t0 = k / n_courses
-            t1 = (k + 0.85) / n_courses
-            za = zr + t0 * (h_top - 0.35)
-            zb = zr + t1 * (h_top - 0.35)
-            ix_a = max(0.02, t0 * ins_x - 0.08)
-            iy_a = max(0.02, t0 * ins_y - 0.08)
-            ix_b = min(ins_x, t1 * ins_x + 0.06)
-            iy_b = min(ins_y, t1 * ins_y + 0.06)
+            t1 = min(0.95, (k + 0.88) / n_courses)
+            za = zr + t0 * h_top
+            zb = zr + t1 * h_top
+            # Outward step at bottom of each course (+0.22 mm proud of slope, clamped inside footprint!)
+            ix_a = max(0.05, t0 * ins_x - 0.20)
+            iy_a = max(0.05, t0 * ins_y - 0.20)
+            ix_b = max(0.05, t1 * ins_x - 0.04)
+            iy_b = max(0.05, t1 * ins_y - 0.04)
+            z_bot_c = max(zr - 0.04, za - 0.06)
+            z_top_c = min(zb + 0.06, z_top - 0.14)
+            if z_top_c <= z_bot_c + 0.15:
+                continue
             verts = [
-                (b.x + ix_a, b.y + iy_a, za),
-                (b.x + b.w - ix_a, b.y + iy_a, za),
-                (b.x + b.w - ix_a, b.y + b.d - iy_a, za),
-                (b.x + ix_a, b.y + b.d - iy_a, za),
-                (b.x + ix_b, b.y + iy_b, zb + 0.14),
-                (b.x + b.w - ix_b, b.y + iy_b, zb + 0.14),
-                (b.x + b.w - ix_b, b.y + b.d - iy_b, zb + 0.14),
-                (b.x + ix_b, b.y + b.d - iy_b, zb + 0.14),
+                (b.x + ix_a, b.y + iy_a, z_bot_c),
+                (b.x + b.w - ix_a, b.y + iy_a, z_bot_c),
+                (b.x + b.w - ix_a, b.y + b.d - iy_a, z_bot_c),
+                (b.x + ix_a, b.y + b.d - iy_a, z_bot_c),
+                (b.x + ix_b, b.y + iy_b, z_top_c),
+                (b.x + b.w - ix_b, b.y + iy_b, z_top_c),
+                (b.x + b.w - ix_b, b.y + b.d - iy_b, z_top_c),
+                (b.x + ix_b, b.y + b.d - iy_b, z_top_c),
             ]
             adds.append(make_prism_obj(f"{pid}_htile_{k}", verts, faces, bevel=0.05, bevel_segs=1))
 
-        # Beveled hip crown crest rim
-        adds.append(
-            make_box_obj(
-                f"{pid}_hcrest",
-                b.x + ins_x - 0.22, b.y + ins_y - 0.22, z_peak - 0.46,
-                b.x + b.w - ins_x + 0.22, b.y + b.d - ins_y + 0.22, min(z_peak, z_top),
-                bevel=0.14, bevel_segs=2,
-            )
-        )
+        # 2) Crisp radiating standing-seam / pan-tile ribs on all 4 hip slopes (strictly inside footprint & <= z_top!)
+        cx_h, cy_h = b.x + b.w / 2.0, b.y + b.d / 2.0
+        top_w = b.w - 2.0 * ins_x
+        top_d = b.d - 2.0 * ins_y
+        z_rib_top = min(z_peak - 0.22, z_top - 0.22)
+        n_ribs_x = max(2, min(7, int(round((b.w - 2.0) / 1.85))))
+        for i in range(n_ribs_x):
+            u = 0.0 if n_ribs_x == 1 else (-0.42 + 0.84 * i / (n_ribs_x - 1))
+            xb = cx_h + u * (b.w - 2.0)
+            xt = cx_h + u * max(top_w - 0.5, 0.25)
+            for sy_sign in (-1.0, 1.0):
+                yb = cy_h + sy_sign * (b.d / 2.0 - 0.24)
+                yt = cy_h + sy_sign * (top_d / 2.0 + 0.06)
+                adds.append(
+                    _make_sloped_rib(
+                        f"{pid}_hrib_fb_{i}_{sy_sign:+.0f}",
+                        (xb, yb, zr + 0.14),
+                        (xt, yt, z_rib_top),
+                        half_w=0.19,
+                        out_vec=(0.0, sy_sign * 0.14, 0.18),
+                    )
+                )
+        n_ribs_y = max(2, min(7, int(round((b.d - 2.0) / 1.85))))
+        for i in range(n_ribs_y):
+            u = 0.0 if n_ribs_y == 1 else (-0.42 + 0.84 * i / (n_ribs_y - 1))
+            yb = cy_h + u * (b.d - 2.0)
+            yt = cy_h + u * max(top_d - 0.5, 0.25)
+            for sx_sign in (-1.0, 1.0):
+                xb = cx_h + sx_sign * (b.w / 2.0 - 0.24)
+                xt = cx_h + sx_sign * (top_w / 2.0 + 0.06)
+                adds.append(
+                    _make_sloped_rib(
+                        f"{pid}_hrib_lr_{i}_{sx_sign:+.0f}",
+                        (xb, yb, zr + 0.14),
+                        (xt, yt, z_rib_top),
+                        half_w=0.19,
+                        out_vec=(sx_sign * 0.14, 0.0, 0.18),
+                    )
+                )
+
+        # 3) 4 diagonal hip corner ridge rolls framing every hip roof (strictly inside footprint & <= z_top!)
+        for sx_sign in (-1.0, 1.0):
+            for sy_sign in (-1.0, 1.0):
+                p0 = (
+                    cx_h + sx_sign * (b.w / 2.0 - 0.34),
+                    cy_h + sy_sign * (b.d / 2.0 - 0.34),
+                    zr + 0.14,
+                )
+                p1 = (
+                    cx_h + sx_sign * (top_w / 2.0 + 0.06),
+                    cy_h + sy_sign * (top_d / 2.0 + 0.06),
+                    z_rib_top,
+                )
+                adds.append(
+                    _make_sloped_rib(
+                        f"{pid}_hridge_{sx_sign:+.0f}_{sy_sign:+.0f}",
+                        p0, p1,
+                        half_w=0.22,
+                        out_vec=(sx_sign * 0.11, sy_sign * 0.11, 0.18),
+                    )
+                )
+
+        # 4) Detailed top plateau: skylight grid or louvered crown (strictly <= z_top!)
         if b.roof == "tower":
             # Crisp beveled cyber-architectural spire finial cap on Tower T (strictly <= z_top!)
-            cx_t, cy_t = b.x + b.w / 2.0, b.y + b.d / 2.0
-            adds.append(make_box_obj(f"{pid}_cap_inner", cx_t - 0.95, cy_t - 0.95, z_peak - 0.55, cx_t + 0.95, cy_t + 0.95, z_top, bevel=0.16, bevel_segs=2))
+            adds.append(
+                make_box_obj(
+                    f"{pid}_hcrest",
+                    b.x + ins_x - 0.22, b.y + ins_y - 0.22, z_peak - 0.46,
+                    b.x + b.w - ins_x + 0.22, b.y + b.d - ins_y + 0.22, min(z_peak, z_top),
+                    bevel=0.14, bevel_segs=2,
+                )
+            )
+            adds.append(make_box_obj(f"{pid}_cap_inner", cx_h - 0.95, cy_h - 0.95, z_peak - 0.55, cx_h + 0.95, cy_h + 0.95, z_top, bevel=0.16, bevel_segs=2))
+            # Recessed cross-slot beacon detail on top of tower cap
+            cuts.append(make_box_obj(f"{pid}_cap_slot_x", cx_h - 0.65, cy_h - 0.22, z_top - 0.36, cx_h + 0.65, cy_h + 0.22, z_top + 0.12))
+            cuts.append(make_box_obj(f"{pid}_cap_slot_y", cx_h - 0.22, cy_h - 0.65, z_top - 0.36, cx_h + 0.22, cy_h + 0.65, z_top + 0.12))
+        else:
+            plat_style = "louver" if b.bid in ("LE", "stop-8", "P5", "E9") else "skylight"
+            chim_excl = None
+            if b.chimney and b.w >= 7.0 and b.d >= 6.5:
+                ch_x = b.x + b.w * 0.25 - 0.75
+                ch_y = b.y + b.d * 0.72 - 0.75
+                chim_excl = (ch_x - 0.35, ch_y - 0.35, ch_x + 1.85, ch_y + 1.85)
+            _add_plateau_detail(
+                pid,
+                b.x + ins_x, b.y + ins_y,
+                b.x + b.w - ins_x, b.y + b.d - ins_y,
+                min(z_peak, z_top),
+                adds, cuts,
+                style=plat_style,
+                depth=0.48,
+                margin=0.48 if min(top_w, top_d) >= 3.0 else 0.36,
+                rib_w=0.46,
+                exclude_rect=chim_excl,
+            )
 
     elif b.roof in ("mansard", "lw"):
         ins = min(b.w * 0.16, b.d * 0.16, 2.2)
+        ins2 = ins + min(b.w * 0.08, b.d * 0.08, 1.0)
         h_lower = h_top * 0.76
         z_belt = zr + h_lower
 
@@ -304,6 +567,18 @@ def _add_roof_details(b: BuildingSpec, body_h: float, roof_h: float, adds: list[
             )
         )
 
+        # 4 corner finial pips on mansard belt corners (cleanly seated inside mbelt top -> zero corner pinch!)
+        for cx_f in (b.x + ins - 0.06, b.x + b.w - ins - 0.58):
+            for cy_f in (b.y + ins - 0.06, b.y + b.d - ins - 0.58):
+                adds.append(
+                    make_box_obj(
+                        f"{pid}_mfin_{cx_f:.0f}_{cy_f:.0f}",
+                        cx_f, cy_f, z_belt - 0.04,
+                        cx_f + 0.64, cy_f + 0.64, min(z_belt + 0.62, z_top),
+                        bevel=0.10, bevel_segs=2,
+                    )
+                )
+
         # Refined dormers: pitched triangular gable hoods + crisp recessed dormer window panes!
         n_dorm = 3 if b.w >= 15.0 else (2 if b.w >= 9.5 else 1)
         dorm_w = min(2.4, (b.w - 2.4) / max(n_dorm, 1) * 0.55)
@@ -313,7 +588,7 @@ def _add_roof_details(b: BuildingSpec, body_h: float, roof_h: float, adds: list[
                 cx_d = b.x + b.w * (k + 0.5) / n_dorm
                 hood_h = min(0.65, (z_belt - (zr + 0.2 + dorm_h)) + 0.45)
                 hood_h = max(hood_h, 0.40)
-                # South dormer pitched pediment hood + recessed window pane
+                # South & North dormer pitched pediment hoods + recessed window panes
                 z_dh = zr + 0.2 + dorm_h - 0.12
                 hood_poly = [
                     (cx_d - dorm_w / 2.0 - 0.18, z_dh),
@@ -347,6 +622,25 @@ def _add_roof_details(b: BuildingSpec, body_h: float, roof_h: float, adds: list[
                 ]
                 adds.append(make_extruded_poly_obj(f"{pid}_mrib_n_{k}", poly_n, axis="X", start=rx - 0.19, length=0.38, bevel=0.04, bevel_segs=1))
 
+            # Standing-seam mansard ribs along W & E slopes for EVERY mansard!
+            n_sribs = max(2, int(round((b.d - 1.4) / 2.4)) + 1)
+            for k in range(n_sribs):
+                ry = b.y + 0.65 + k * (b.d - 1.30) / max(n_sribs - 1, 1)
+                poly_w = [
+                    (b.x + 0.06, zr - 0.04),
+                    (b.x + ins + 0.04, z_belt - 0.04),
+                    (b.x + ins + 0.30, z_belt - 0.15),
+                    (b.x + 0.35, zr - 0.04),
+                ]
+                adds.append(make_extruded_poly_obj(f"{pid}_mrib_w_{k}", poly_w, axis="Y", start=ry - 0.19, length=0.38, bevel=0.04, bevel_segs=1))
+                poly_e = [
+                    (b.x + b.w - 0.06, zr - 0.04),
+                    (b.x + b.w - 0.35, zr - 0.04),
+                    (b.x + b.w - ins - 0.30, z_belt - 0.15),
+                    (b.x + b.w - ins - 0.04, z_belt - 0.04),
+                ]
+                adds.append(make_extruded_poly_obj(f"{pid}_mrib_e_{k}", poly_e, axis="Y", start=ry - 0.19, length=0.38, bevel=0.04, bevel_segs=1))
+
             if b.d >= 16.0:
                 n_sd = 3 if b.d >= 22.0 else 2
                 for k in range(n_sd):
@@ -366,15 +660,53 @@ def _add_roof_details(b: BuildingSpec, body_h: float, roof_h: float, adds: list[
                         cuts.append(make_box_obj(f"{pid}_dwin_w_{k}", b.x - 0.10, cy_d - win_dw / 2.0, zr + 0.46, b.x + 0.65, cy_d + win_dw / 2.0, zr + 0.46 + win_dh, bevel=0.05, bevel_segs=1))
                         cuts.append(make_box_obj(f"{pid}_dwin_e_{k}", b.x + b.w - 0.65, cy_d - win_dw / 2.0, zr + 0.46, b.x + b.w + 0.10, cy_d + win_dw / 2.0, zr + 0.46 + win_dh, bevel=0.05, bevel_segs=1))
 
+        # Top mansard plateau detail (leave LW's existing OpenSCAD top louver vents untouched!)
+        if b.roof == "mansard":
+            plat_style = "louver" if b.bid in ("stop-2", "P8", "P1") else "skylight"
+            _add_plateau_detail(
+                pid,
+                b.x + ins2, b.y + ins2,
+                b.x + b.w - ins2, b.y + b.d - ins2,
+                min(z_peak, z_top),
+                adds, cuts,
+                style=plat_style,
+                depth=0.46,
+                margin=0.46 if min(b.w - 2 * ins2, b.d - 2 * ins2) >= 3.0 else 0.34,
+                rib_w=0.46,
+            )
+
     elif b.roof == "stepped":
         parapet_h = min(h_top * 0.70, 1.8)
         z_par = zr + parapet_h
-        # Beveled coping rim around stepped parapet + 4 corner pier caps (cleanly inset 0.18 mm from outer corner bevels!)
+        # Complete 4-sided beveled coping rim around stepped parapet + 4 corner pier caps
         adds.append(make_box_obj(f"{pid}_par_cope_s", b.x + 0.22, b.y + 0.18, z_par - 0.34, b.x + b.w - 0.22, b.y + 0.95, z_par + 0.18, bevel=0.10, bevel_segs=2))
         adds.append(make_box_obj(f"{pid}_par_cope_n", b.x + 0.22, b.y + b.d - 0.95, z_par - 0.34, b.x + b.w - 0.22, b.y + b.d - 0.18, z_par + 0.18, bevel=0.10, bevel_segs=2))
+        adds.append(make_box_obj(f"{pid}_par_cope_w", b.x + 0.18, b.y + 0.22, z_par - 0.34, b.x + 0.95, b.y + b.d - 0.22, z_par + 0.18, bevel=0.10, bevel_segs=2))
+        adds.append(make_box_obj(f"{pid}_par_cope_e", b.x + b.w - 0.95, b.y + 0.22, z_par - 0.34, b.x + b.w - 0.18, b.y + b.d - 0.22, z_par + 0.18, bevel=0.10, bevel_segs=2))
         for cx_c in (b.x + 0.20, b.x + b.w - 1.45):
             for cy_c in (b.y + 0.20, b.y + b.d - 1.45):
                 adds.append(make_box_obj(f"{pid}_pier_{cx_c:.0f}_{cy_c:.0f}", cx_c, cy_c, z_par - 0.16, cx_c + 1.25, cy_c + 1.25, min(z_par + 0.62, z_top), bevel=0.12, bevel_segs=2))
+
+        # Sculpted front & back attic pediment crest moldings
+        attic_w = b.w * 0.52
+        ax0 = b.x + (b.w - attic_w) / 2.0
+        adds.append(make_box_obj(f"{pid}_attic_cap_s", ax0 - 0.18, b.y + 0.08, z_top - 0.42, ax0 + attic_w + 0.18, b.y + 1.38, z_top, bevel=0.10, bevel_segs=2))
+        adds.append(make_box_obj(f"{pid}_attic_cap_n", ax0 - 0.18, b.y + b.d - 1.38, z_top - 0.42, ax0 + attic_w + 0.18, b.y + b.d - 0.08, z_top, bevel=0.10, bevel_segs=2))
+
+        # Rich recessed skylight atrium & louver coffer deck across the inner stepped roof plateau!
+        ins_s = 1.1
+        if b.w > 3.5 and b.d > 3.5:
+            _add_plateau_detail(
+                pid,
+                b.x + ins_s, b.y + ins_s,
+                b.x + b.w - ins_s, b.y + b.d - ins_s,
+                min(z_peak, z_top),
+                adds, cuts,
+                style="skylight" if b.bid == "stop-3" else "louver",
+                depth=0.55,
+                margin=0.65 if b.w >= 12.0 else 0.48,
+                rib_w=0.55 if b.w >= 12.0 else 0.46,
+            )
 
     # 4) Sculpted chunky chimney crown + Ø 1.30 mm clay chimney pot(s) where chimney=True (strictly <= z_top!)
     if b.chimney and b.roof in ("gable_x", "gable_y", "hip") and b.w >= 7.0 and b.d >= 6.5:

@@ -19,7 +19,7 @@ RGB = tuple[float, float, float]
 # ---------------------------------------------------------------------------
 # Named palette presets (switch via ACTIVE_PALETTE or DIORAMA_PALETTE env var)
 # ---------------------------------------------------------------------------
-ACTIVE_PALETTE: str = "copenhagen-nyhavn"
+ACTIVE_PALETTE: str = "paris-atelier"
 
 PALETTES: dict[str, dict[str, RGB]] = {
     # Original baseline: cool, slightly tech-y architectural solid-color palette
@@ -596,6 +596,129 @@ PALETTES: dict[str, dict[str, RGB]] = {
         "R_DARK_TEAL": (0.24, 0.48, 0.48),       # Patina turquoise roof
         "R_CHARCOAL_BLUE": (0.44, 0.29, 0.22),   # Roasted cedar roof
     },
+    # Palette #14: Paris Atelier (Paris Haussmann + richer stone contrast for white desk / black peripherals / wallust)
+    "paris-atelier": {
+        "PLINTH_CHARCOAL": (0.21, 0.21, 0.22),   # Soft matte architectural graphite plinth
+        "DISPLAY_BEZEL": (0.16, 0.16, 0.17),     # Slightly deeper recessed display bezel
+        "SIDEWALK_STONE": (0.64, 0.63, 0.60),    # Crisp light travertine-granite
+        "ROAD_ASPHALT": (0.20, 0.21, 0.22),
+        "PARKING_ASPHALT": (0.28, 0.29, 0.31),
+        "MONUMENT_STONE": (0.86, 0.84, 0.79),    # Bright carved limestone centerpiece
+        "MONUMENT_ROOF": (0.30, 0.44, 0.43),     # Muted oxidized zinc-verdigris crown
+        "SYS_TOWN_BRASS": (0.78, 0.66, 0.40),    # Brushed champagne brass on black plinth
+        "CAR_IVORY": (0.88, 0.85, 0.76),         # Crisp champagne-ivory coupe (pops on dark road, wallust-neutral)
+        "CAR_TIRES": (0.11, 0.11, 0.12),
+        "ARCH_STONE": (0.76, 0.74, 0.69),
+        "ARCH_ROOF": (0.38, 0.45, 0.50),         # Classic pale zinc
+        "BENCH_WOOD": (0.38, 0.28, 0.21),        # Warm walnut bench
+        "PLANTER_STONE": (0.74, 0.72, 0.68),
+        "HEDGE_GREEN": (0.22, 0.36, 0.27),       # Subtle Parisian boxwood green
+        "BOLLARD_STONE": (0.18, 0.20, 0.21),
+        "KIOSK_WALL": (0.20, 0.29, 0.26),        # Classic dark-green Morris kiosk
+        "KIOSK_AWNING": (0.48, 0.42, 0.34),      # Neutral warm canvas awning
+        "PARKED_CAR_1": (0.78, 0.76, 0.72),      # Silver-stone coupe
+        "PARKED_CAR_2": (0.26, 0.32, 0.40),      # Dark slate-navy coupe
+        "PULLEY_BRASS": (0.78, 0.66, 0.40),
+        "ROLLER_STEEL": (0.68, 0.70, 0.73),
+        "BOGIE_RED": (0.62, 0.32, 0.26),
+        "HARNESS_TEAL": (0.26, 0.46, 0.44),
+        "LABEL_DECK_INK": (0.07, 0.07, 0.08),
+        "LABEL_BLDG_INK": (0.90, 0.70, 0.34),
+        "W_STEEL_BLUE": (0.56, 0.60, 0.64),      # Cool Parisian dove-slate stone
+        "W_SLATE_TEAL": (0.69, 0.70, 0.66),      # Soft sage-limestone
+        "W_ARCTIC_STONE": (0.85, 0.82, 0.76),    # Classic warm cream ashlar
+        "W_PEWTER": (0.48, 0.47, 0.46),          # Smoked architectural pewter
+        "W_INDIGO_SLATE": (0.62, 0.56, 0.52),    # Warm taupe-sandstone
+        "W_CYAN_GRAY": (0.78, 0.73, 0.64),       # Warm honey limestone
+        "W_ICE_BLUE": (0.74, 0.75, 0.74),        # Pale chalk-granite
+        "W_CIVIC_TITANIUM": (0.34, 0.35, 0.37),  # Deep civic basalt-granite (anchors LW)
+        "R_GUNMETAL": (0.18, 0.20, 0.24),        # Deep Angers slate
+        "R_NAVY": (0.43, 0.49, 0.54),            # Iconic pale zinc mansard
+        "R_DARK_TEAL": (0.28, 0.41, 0.40),       # Subtle patinated copper-verdigris
+        "R_CHARCOAL_BLUE": (0.28, 0.25, 0.23),   # Dark oiled bronze-slate
+    },
+    # Palette #15: Paris Twilight (bridge between paris-haussmann & midnight-noir)
+    "paris-twilight": {
+        "PLINTH_CHARCOAL": (0.08, 0.09, 0.10),
+        "DISPLAY_BEZEL": (0.13, 0.14, 0.16),
+        "SIDEWALK_STONE": (0.52, 0.52, 0.51),    # Medium architectural granite
+        "ROAD_ASPHALT": (0.15, 0.16, 0.18),
+        "PARKING_ASPHALT": (0.23, 0.24, 0.26),
+        "MONUMENT_STONE": (0.76, 0.74, 0.69),
+        "MONUMENT_ROOF": (0.26, 0.41, 0.42),     # Muted twilight verdigris
+        "SYS_TOWN_BRASS": (0.80, 0.67, 0.38),
+        "CAR_IVORY": (0.87, 0.86, 0.82),         # Bright silver-ivory coupe
+        "CAR_TIRES": (0.10, 0.10, 0.11),
+        "ARCH_STONE": (0.62, 0.61, 0.58),
+        "ARCH_ROOF": (0.30, 0.36, 0.42),
+        "BENCH_WOOD": (0.34, 0.26, 0.20),
+        "PLANTER_STONE": (0.60, 0.59, 0.57),
+        "HEDGE_GREEN": (0.19, 0.33, 0.26),
+        "BOLLARD_STONE": (0.17, 0.18, 0.20),
+        "KIOSK_WALL": (0.54, 0.53, 0.50),
+        "KIOSK_AWNING": (0.26, 0.34, 0.40),
+        "PARKED_CAR_1": (0.76, 0.74, 0.68),
+        "PARKED_CAR_2": (0.30, 0.36, 0.44),
+        "PULLEY_BRASS": (0.80, 0.67, 0.38),
+        "ROLLER_STEEL": (0.66, 0.68, 0.72),
+        "BOGIE_RED": (0.60, 0.30, 0.26),
+        "HARNESS_TEAL": (0.24, 0.46, 0.46),
+        "LABEL_DECK_INK": (0.06, 0.07, 0.08),
+        "LABEL_BLDG_INK": (0.90, 0.70, 0.34),
+        "W_STEEL_BLUE": (0.40, 0.46, 0.52),      # Twilight slate-blue stone
+        "W_SLATE_TEAL": (0.46, 0.52, 0.50),      # Muted lichen-slate
+        "W_ARCTIC_STONE": (0.74, 0.71, 0.65),    # Smoked cream limestone
+        "W_PEWTER": (0.42, 0.41, 0.43),          # Deep pewter stone
+        "W_INDIGO_SLATE": (0.52, 0.46, 0.44),    # Warm stone-taupe
+        "W_CYAN_GRAY": (0.64, 0.59, 0.52),       # Weathered buff sandstone
+        "W_ICE_BLUE": (0.58, 0.60, 0.62),        # Cool silver-stone
+        "W_CIVIC_TITANIUM": (0.30, 0.32, 0.35),  # Dark civic basalt
+        "R_GUNMETAL": (0.15, 0.17, 0.20),        # Wet slate
+        "R_NAVY": (0.34, 0.40, 0.46),            # Dusk zinc
+        "R_DARK_TEAL": (0.22, 0.35, 0.36),       # Tarnished copper
+        "R_CHARCOAL_BLUE": (0.23, 0.21, 0.21),   # Dark charcoal-bronze
+    },
+    # Palette #16: Paris Bistro (Paris Haussmann + subtle muted heritage stone & terracotta touches)
+    "paris-bistro": {
+        "PLINTH_CHARCOAL": (0.10, 0.10, 0.11),
+        "DISPLAY_BEZEL": (0.15, 0.15, 0.17),
+        "SIDEWALK_STONE": (0.65, 0.63, 0.59),
+        "ROAD_ASPHALT": (0.18, 0.19, 0.20),
+        "PARKING_ASPHALT": (0.26, 0.27, 0.29),
+        "MONUMENT_STONE": (0.86, 0.83, 0.77),
+        "MONUMENT_ROOF": (0.58, 0.34, 0.27),     # Soft weathered clay-terracotta accent
+        "SYS_TOWN_BRASS": (0.78, 0.64, 0.36),
+        "CAR_IVORY": (0.86, 0.82, 0.72),         # Warm cream vintage coupe
+        "CAR_TIRES": (0.12, 0.12, 0.13),
+        "ARCH_STONE": (0.78, 0.75, 0.69),
+        "ARCH_ROOF": (0.40, 0.47, 0.52),
+        "BENCH_WOOD": (0.42, 0.29, 0.20),
+        "PLANTER_STONE": (0.76, 0.73, 0.67),
+        "HEDGE_GREEN": (0.23, 0.38, 0.26),
+        "BOLLARD_STONE": (0.19, 0.22, 0.22),
+        "KIOSK_WALL": (0.20, 0.31, 0.26),
+        "KIOSK_AWNING": (0.60, 0.28, 0.26),      # Classic bistro awning
+        "PARKED_CAR_1": (0.82, 0.79, 0.72),
+        "PARKED_CAR_2": (0.30, 0.39, 0.48),
+        "PULLEY_BRASS": (0.78, 0.64, 0.36),
+        "ROLLER_STEEL": (0.68, 0.70, 0.73),
+        "BOGIE_RED": (0.60, 0.30, 0.26),
+        "HARNESS_TEAL": (0.26, 0.46, 0.44),
+        "LABEL_DECK_INK": (0.08, 0.08, 0.09),
+        "LABEL_BLDG_INK": (0.90, 0.70, 0.34),
+        "W_STEEL_BLUE": (0.50, 0.56, 0.62),      # Muted slate-blue limestone
+        "W_SLATE_TEAL": (0.62, 0.66, 0.60),      # Pale sage-stone
+        "W_ARCTIC_STONE": (0.85, 0.82, 0.76),    # Classic Lutetian cream
+        "W_PEWTER": (0.58, 0.55, 0.52),          # Warm pewter ashlar
+        "W_INDIGO_SLATE": (0.70, 0.54, 0.49),    # Soft Parisian muted brick
+        "W_CYAN_GRAY": (0.80, 0.73, 0.60),       # Warm honey sandstone
+        "W_ICE_BLUE": (0.76, 0.75, 0.72),        # Soft dove limestone
+        "W_CIVIC_TITANIUM": (0.44, 0.44, 0.45),  # Medium civic granite
+        "R_GUNMETAL": (0.20, 0.22, 0.26),        # Deep slate mansard
+        "R_NAVY": (0.44, 0.50, 0.55),            # Pale Parisian zinc
+        "R_DARK_TEAL": (0.29, 0.43, 0.41),       # Oxidized verdigris copper
+        "R_CHARCOAL_BLUE": (0.54, 0.33, 0.27),   # Muted weathered clay tile
+    },
 }
 
 _SELECTED_NAME = os.environ.get("DIORAMA_PALETTE", ACTIVE_PALETTE)
@@ -760,6 +883,28 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
         [pose["x"] + pose["w"] + 0.1, 0.2, 40.0],
         DISPLAY_BEZEL,
     )
+    # Southeast underground Hillside Cellar Tavern & Stepped Stone Passage (Concept 4)
+    # Walls, arches, quoins & stairs stay PLINTH_CHARCOAL to match the base; only doors, barrels,
+    # warm amber windows, and hanging tavern lantern/sign carry accent colors.
+    # Lower & upper arched wooden cellar doors (dark warm wood)
+    add_rule("se-cellar-door-low", "plinth_base.stl", [141.8, -5.65, 2.95], [144.4, -4.55, 6.50], BENCH_WOOD)
+    add_rule("se-cellar-door-up", "plinth_base.stl", [141.55, -5.65, 12.55], [144.05, -4.55, 15.90], BENCH_WOOD)
+    # Wooden wine barrels on front cobblestone landing
+    add_rule("se-cellar-barrel-1", "plinth_base.stl", [146.2, -12.4, 3.05], [148.2, -10.4, 5.30], BENCH_WOOD)
+    add_rule("se-cellar-barrel-2", "plinth_base.stl", [144.3, -13.6, 3.05], [146.3, -11.6, 5.15], BENCH_WOOD)
+    # Warm glowing tavern windows (recessed panes on north & west walls)
+    add_rule("se-cellar-win-n-low", "plinth_base.stl", [145.5, -5.55, 4.15], [147.5, -4.65, 6.75], SYS_TOWN_BRASS)
+    add_rule("se-cellar-win-n-mid", "plinth_base.stl", [145.6, -5.55, 13.55], [147.6, -4.65, 16.15], SYS_TOWN_BRASS)
+    add_rule("se-cellar-win-n-top1", "plinth_base.stl", [141.8, -5.55, 19.15], [143.8, -4.65, 21.65], SYS_TOWN_BRASS)
+    add_rule("se-cellar-win-n-top2", "plinth_base.stl", [145.6, -5.55, 19.15], [147.6, -4.65, 21.65], SYS_TOWN_BRASS)
+    add_rule("se-cellar-win-w-mid1", "plinth_base.stl", [136.05, -16.4, 13.55], [136.75, -14.4, 16.15], SYS_TOWN_BRASS)
+    add_rule("se-cellar-win-w-mid2", "plinth_base.stl", [136.05, -11.2, 13.55], [136.75, -9.2, 16.15], SYS_TOWN_BRASS)
+    add_rule("se-cellar-win-w-top1", "plinth_base.stl", [136.05, -16.4, 19.15], [136.75, -14.4, 21.65], SYS_TOWN_BRASS)
+    add_rule("se-cellar-win-w-top2", "plinth_base.stl", [136.05, -11.2, 19.15], [136.75, -9.2, 21.65], SYS_TOWN_BRASS)
+    # Wrought-iron hanging lantern bracket & tavern sign + warm lantern core
+    add_rule("se-cellar-lantern-arm", "plinth_base.stl", [144.0, -8.0, 6.8], [145.6, -5.8, 8.95], BOLLARD_STONE)
+    add_rule("se-cellar-lantern-glow", "plinth_base.stl", [144.2, -7.8, 7.15], [145.4, -6.6, 8.30], SYS_TOWN_BRASS)
+    add_rule("se-cellar-sign-w", "plinth_base.stl", [137.0, -13.3, 15.5], [139.0, -12.3, 17.5], BENCH_WOOD)
 
     # ------------------------------------------------------------------
     # 2. city_deck_main.stl & city_deck_apron.stl (roads, sidewalks, retaining walls, props, SYS-TOWN plaque)

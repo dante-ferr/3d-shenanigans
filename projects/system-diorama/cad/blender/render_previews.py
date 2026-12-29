@@ -176,7 +176,13 @@ def main() -> int:
         rules_by_file.setdefault(r["file"], []).append(r)
 
     mat = _make_painted_material()
-    asm_files = ["plinth_base.stl", "city_deck.stl", "car.stl", "arches.stl"] + [f"{g}.stl" for g in BUILDING_GROUPS]
+    asm_files = [
+        "plinth_base.stl",
+        "city_deck_main.stl",
+        "city_deck_apron.stl",
+        "car.stl",
+        "arches.stl",
+    ] + [f"{g}.stl" for g in BUILDING_GROUPS]
 
     for fname in asm_files:
         p = PRINT_DIR / fname
@@ -201,6 +207,7 @@ def main() -> int:
         ("blender_center_city.png", (92.0, -58.0, 118.0), (92.0, 40.0, 52.0), 55.0, 1280, 860),
         ("blender_lw_apron.png", (-15.0, -78.0, 110.0), (30.0, 32.0, 48.0), 52.0, 1280, 860),
         ("blender_assembly_front.png", (75.0, -195.0, 165.0), (75.0, 32.0, 40.0), 52.0, 1400, 920),
+        ("blender_se_cellar.png", (178.0, -64.0, 29.0), (141.5, -11.5, 22.0), 58.0, 1080, 1280),
     ]
     for fname, loc, target, lens, rx, ry in views:
         if only is not None and fname not in only:

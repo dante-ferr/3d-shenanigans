@@ -16,6 +16,7 @@ export interface PrintableViewerSettings {
   ambientIntensity: number;
   ledIntensity: number;
   activeLedStop: number;
+  ledPalette: string;
   hoverHighlight: boolean;
   live: boolean;
   selectedPart: string | null;
@@ -32,6 +33,7 @@ export const DEFAULT_PRINTABLE_VIEWER_SETTINGS: PrintableViewerSettings = {
   ambientIntensity: 0.24,
   ledIntensity: 1.0,
   activeLedStop: 1,
+  ledPalette: "default",
   hoverHighlight: true,
   live: true,
   selectedPart: null,
@@ -93,6 +95,10 @@ export function parsePrintableViewerSettings(value: unknown): PrintableViewerSet
       isFiniteNumber(raw.activeLedStop)
         ? Math.min(10, Math.max(0, Math.round(raw.activeLedStop)))
         : DEFAULT_PRINTABLE_VIEWER_SETTINGS.activeLedStop,
+    ledPalette:
+      typeof raw.ledPalette === "string" && raw.ledPalette.trim().length > 0
+        ? raw.ledPalette.trim()
+        : DEFAULT_PRINTABLE_VIEWER_SETTINGS.ledPalette,
     hoverHighlight:
       typeof raw.hoverHighlight === "boolean"
         ? raw.hoverHighlight

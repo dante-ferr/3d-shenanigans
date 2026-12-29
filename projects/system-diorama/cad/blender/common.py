@@ -57,7 +57,7 @@ def load_layout_context() -> tuple[DioramaLayout, HardwareBuilder, list[Building
 def ensure_base_scad_snapshot() -> None:
     """Idempotently snapshot clean OpenSCAD STLs into base_scad/ if missing."""
     BASE_SCAD_DIR.mkdir(parents=True, exist_ok=True)
-    targets = [f"{g}.stl" for g in BUILDING_GROUPS] + ["car.stl", "arches.stl"]
+    targets = [f"{g}.stl" for g in BUILDING_GROUPS] + ["car.stl", "arches.stl", "plinth_base.stl"]
     for name in targets:
         dst = BASE_SCAD_DIR / name
         src = PRINT_DIR / name

@@ -1,4 +1,5 @@
 import type { OverlayGroup, OverlayLedStrip } from "./electronicsOverlay";
+import { DEFAULT_LED_PALETTE, type LedPaletteRoles } from "./ledPalettes";
 import { lookAt, mulMat4, perspective, type GLContext } from "./webgl";
 
 // Up to 21 direct LEDs + 21 window-cavity bounce VPLs = 42 shadowed omnidirectional lights
@@ -76,9 +77,10 @@ function cavityBounceZ(led: OverlayLedStrip, exploded: boolean): number {
  */
 export function buildLedLightUniforms(
   leds: OverlayLedStrip[],
-  options: { exploded: boolean; boxOnly?: boolean; activeStop: number },
+  options: { exploded: boolean; boxOnly?: boolean; activeStop: number; palette?: LedPaletteRoles | null },
 ): LedLightUniformData {
-  const { exploded, boxOnly = false, activeStop } = options;
+  const { exploded, boxOnly = false, activeStop, palette } = options;
+  const roles = palette ?? DEFAULT_LED_PALETTE.roles;
   const positions = new Float32Array(MAX_SHADER_LIGHTS * 4);
   const colors = new Float32Array(MAX_SHADER_LIGHTS * 3);
   const ledCount = Math.min(leds.length, 21);
@@ -92,41 +94,25 @@ export function buildLedLightUniforms(
     const led = leds[i];
     const dz = ledGroupZOffset(led.group, exploded);
 
-    let r: number;
-    let g: number;
-    let b: number;
+    let rgb: readonly [number, number, number];
 
     if (led.idx === activeIdx) {
-      r = 3.2;
-      g = 1.75;
-      b = 0.36;
+      rgb = roles.activeStop;
     } else if (led.bid === "MON") {
-      r = 1.65;
-      g = 1.28;
-      b = 0.74;
+      rgb = roles.monument;
     } else if (led.bid === "LE") {
-      r = 0.52;
-      g = 1.15;
-      b = 1.65;
+      rgb = roles.loadPair;
+    } else if (led.bid === "T") {
+      rgb = roles.tower;
     } else if (stopIdxSet.has(led.idx)) {
-      if (activeStop === 0) {
-        r = 1.75;
-        g = 1.05;
-        b = 0.38;
-      } else {
-        r = 1.05;
-        g = 0.62;
-        b = 0.22;
-      }
+      rgb = activeStop === 0 ? roles.stopAll : roles.stopInactive;
     } else if (led.zone === "apron") {
-      r = 1.15;
-      g = 0.70;
-      b = 0.28;
+      rgb = roles.apron;
     } else {
-      r = 1.02;
-      g = 0.62;
-      b = 0.25;
+      rgb = roles.filler;
     }
+
+    const [r, g, b] = rgb;
 
     // 1) Physical LED emitter (under deck cutout / on harness)
     positions[outIdx * 4] = led.x;
@@ -144,10 +130,9 @@ export function buildLedLightUniforms(
       positions[outIdx * 4 + 1] = led.y;
       positions[outIdx * 4 + 2] = cavityBounceZ(led, exploded);
       positions[outIdx * 4 + 3] = 1.0; // 1-bounce cavity VPL
-      // Warm interior PLA bounce tint
-      colors[outIdx * 3] = r * 0.92;
-      colors[outIdx * 3 + 1] = g * 0.84;
-      colors[outIdx * 3 + 2] = b * 0.74;
+      colors[outIdx * 3] = r * roles.bounceTint[0];
+      colors[outIdx * 3 + 1] = g * roles.bounceTint[1];
+      colors[outIdx * 3 + 2] = b * roles.bounceTint[2];
       outIdx++;
     }
   }

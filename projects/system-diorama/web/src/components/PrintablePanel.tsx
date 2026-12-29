@@ -1,9 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Cpu, Crosshair, Eye, EyeOff, Layers, Paintbrush, Radio, RefreshCw, RotateCcw, Sparkles, Sun } from "lucide-react";
+import { Cpu, Crosshair, Eye, EyeOff, Layers, Paintbrush, Palette, Radio, RefreshCw, RotateCcw, Sparkles, Sun } from "lucide-react";
 import { getCameraMVP, poseFromTarget, useFreeCamera, type FreeCameraState } from "@/lib/camera";
 import { buildOverlayMesh, type PrintableOverlayPayload } from "@/lib/electronicsOverlay";
+import {
+  BUILTIN_LED_PALETTES,
+  DEFAULT_LED_PALETTE,
+  type LedPaletteDefinition,
+  type LedPalettesApiResponse,
+  type WallustPaletteStatus,
+} from "@/lib/ledPalettes";
 import {
   buildLedLightUniforms,
   createPrintableRenderPipeline,
@@ -368,6 +375,14 @@ export function PrintablePanel() {
   const [ambientIntensity, setAmbientIntensity] = useState(DEFAULT_PRINTABLE_VIEWER_SETTINGS.ambientIntensity);
   const [ledIntensity, setLedIntensity] = useState(DEFAULT_PRINTABLE_VIEWER_SETTINGS.ledIntensity);
   const [activeLedStop, setActiveLedStop] = useState(DEFAULT_PRINTABLE_VIEWER_SETTINGS.activeLedStop);
+  const [ledPalette, setLedPalette] = useState(DEFAULT_PRINTABLE_VIEWER_SETTINGS.ledPalette);
+  const [ledPalettes, setLedPalettes] = useState<LedPaletteDefinition[]>(() => [...BUILTIN_LED_PALETTES]);
+  const [wallustStatus, setWallustStatus] = useState<WallustPaletteStatus>({
+    available: false,
+    rev: "",
+    source: null,
+  });
+  const wallustRevRef = useRef<string>("");
   const [gpuInfo, setGpuInfo] = useState<Pick<GpuContextInfo, "version" | "renderer" | "shortLabel" | "isSoftware"> | null>(null);
   const [palettes, setPalettes] = useState<string[]>([]);
   const [activePalette, setActivePalette] = useState<string>("");
@@ -417,6 +432,7 @@ export function PrintablePanel() {
     ambientIntensity,
     ledIntensity,
     activeLedStop,
+    ledPalette,
     hoverHighlight,
     live,
     selectedPart,
@@ -432,6 +448,7 @@ export function PrintablePanel() {
     ambientIntensity,
     ledIntensity,
     activeLedStop,
+    ledPalette,
     hoverHighlight,
     live,
     selectedPart,
@@ -570,6 +587,35 @@ export function PrintablePanel() {
     };
   }, [showElectronics, shaderMode, overlayData]);
 
+  const fetchLedPalettes = useCallback(async (force = false) => {
+    try {
+      const res = await fetch("/api/printable-led-palettes", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json()) as LedPalettesApiResponse;
+      if (!force && data.wallust?.rev && data.wallust.rev === wallustRevRef.current) return;
+      wallustRevRef.current = data.wallust?.rev ?? "";
+      if (Array.isArray(data.palettes) && data.palettes.length > 0) {
+        setLedPalettes(data.palettes);
+      }
+      if (data.wallust) {
+        setWallustStatus(data.wallust);
+      }
+    } catch {
+      // Ignore transient fetch errors
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchLedPalettes(true);
+  }, [fetchLedPalettes]);
+
+  useEffect(() => {
+    if (!settingsReady || !live || ledPalette !== "wallust") return;
+    fetchLedPalettes(false);
+    const id = window.setInterval(() => fetchLedPalettes(false), 2500);
+    return () => window.clearInterval(id);
+  }, [settingsReady, live, ledPalette, fetchLedPalettes]);
+
   useEffect(() => {
     if (!settingsReady || !live) return;
     const id = setInterval(() => fetchPrintable(false), 2500);
@@ -616,9 +662,20 @@ export function PrintablePanel() {
     return buildOverlayMesh(overlayData, { exploded, boxOnly });
   }, [showElectronics, overlayData, exploded, boxOnly]);
 
+  const activeLedPaletteDef = useMemo(
+    () => ledPalettes.find((p) => p.id === ledPalette) ?? DEFAULT_LED_PALETTE,
+    [ledPalettes, ledPalette],
+  );
+
   const ledLightUniforms = useMemo(
-    () => buildLedLightUniforms(overlayData?.leds ?? [], { exploded, boxOnly, activeStop: activeLedStop }),
-    [overlayData, exploded, boxOnly, activeLedStop],
+    () =>
+      buildLedLightUniforms(overlayData?.leds ?? [], {
+        exploded,
+        boxOnly,
+        activeStop: activeLedStop,
+        palette: activeLedPaletteDef.roles,
+      }),
+    [overlayData, exploded, boxOnly, activeLedStop, activeLedPaletteDef],
   );
   shaderStateRef.current = {
     shaderMode,
@@ -668,6 +725,7 @@ export function PrintablePanel() {
       setAmbientIntensity(stored.ambientIntensity);
       setLedIntensity(stored.ledIntensity);
       setActiveLedStop(stored.activeLedStop);
+      setLedPalette(stored.ledPalette);
       setHoverHighlight(stored.hoverHighlight);
       setLive(stored.live);
       setSelectedPart(stored.selectedPart);
@@ -695,6 +753,7 @@ export function PrintablePanel() {
     ambientIntensity,
     ledIntensity,
     activeLedStop,
+    ledPalette,
     hoverHighlight,
     live,
     selectedPart,
@@ -979,6 +1038,56 @@ export function PrintablePanel() {
               />
               <span className="w-9 font-mono text-[11px] text-slate-300">{Math.round(ledIntensity * 100)}%</span>
             </label>
+            <div className="flex items-center gap-2">
+              <Palette className="h-3.5 w-3.5 text-amber-300" />
+              <span className="text-slate-400">LED Palette</span>
+              <select
+                aria-label="LED palette"
+                value={ledPalette}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setLedPalette(next);
+                  if (next === "wallust") {
+                    fetchLedPalettes(true);
+                  }
+                }}
+                className="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-xs font-medium text-slate-200 transition hover:border-amber-400/70 focus:border-amber-400 focus:outline-none"
+                title={activeLedPaletteDef.description}
+              >
+                {ledPalettes.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+              <span className="flex items-center gap-1" title={activeLedPaletteDef.swatches.join(" · ")}>
+                {activeLedPaletteDef.swatches.slice(0, 4).map((hex, i) => (
+                  <span
+                    key={`${activeLedPaletteDef.id}-${i}`}
+                    className="h-2.5 w-2.5 rounded-full ring-1 ring-white/20"
+                    style={{ backgroundColor: hex }}
+                  />
+                ))}
+              </span>
+              {ledPalette === "wallust" && (
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
+                    wallustStatus.available
+                      ? live
+                        ? "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30"
+                        : "bg-slate-800 text-slate-400"
+                      : "bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30"
+                  }`}
+                  title={
+                    wallustStatus.available
+                      ? `Reading live wallust colors from ${wallustStatus.source ?? "host"}`
+                      : "Wallust palette file not found; using fallback colors"
+                  }
+                >
+                  {wallustStatus.available ? (live ? "live" : "paused") : "fallback"}
+                </span>
+              )}
+            </div>
             <div className="flex flex-wrap items-center gap-1">
               <span className="mr-1 text-slate-400">Focus Stop</span>
               {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((stop) => (
