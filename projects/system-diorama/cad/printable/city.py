@@ -1481,16 +1481,19 @@ def _city_building_specs(L) -> list[BuildingSpec]:
 
 
 def _build_sys_town_plaque() -> str:
-    """Volumetric raised 'SYS-TOWN' lettering in Oxanium Bold on the front plinth retaining wall (y=0)."""
-    depth, z0 = 0.95, 33.75
+    """Volumetric raised 'SYS-TOWN' lettering in C059 Bold (Century Schoolbook) on the front plinth wall (y=0)."""
+    depth, z0 = 0.95, 33.82
 
-    # Oxanium:style=Bold (/usr/share/fonts/TTF/Oxanium-Bold.ttf) matches Voluta's futuristic UI font.
-    # At size=4.85, spacing=0.98, width ~31.9 mm (x=78.7..110.6), cleanly >=1.3 mm above the x=89..122 ramp!
+    # C059:style=Bold (/usr/share/fonts/gsfonts/C059-Bold.otf) — classic European civic / municipal plaque serif.
+    # At size=4.45, spacing=0.95, offset(r=0.03): x=78.99..111.87 (w=32.88 mm), z=33.70..38.40 (h=4.70 mm,
+    # centered between the z=32.85..39.25 Art-Deco rails), cleanly >=1.3 mm above the x=89..122 ramp and
+    # with >=0.45 mm minimum serif stroke width for crisp 0.2 mm nozzle printing!
     letters_3d = f"""
     translate([78.70, 0.30, {fmt(z0)}])
       rotate([90, 0, 0])
         linear_extrude(height={fmt(depth + 0.30)})
-          text("SYS-TOWN", size=4.85, font="Oxanium:style=Bold", spacing=0.98, $fn=28);
+          offset(r=0.03)
+            text("SYS-TOWN", size=4.45, font="C059:style=Bold", spacing=0.95, $fn=28);
     """
 
     def chamfered_rail(x0_r: float, x1_r: float, z_bot_r: float, rh_r: float, proj: float) -> str:
