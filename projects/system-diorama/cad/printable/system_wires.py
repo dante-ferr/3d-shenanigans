@@ -23,8 +23,6 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-import numpy as np
-
 from .common import load_context
 
 # Signal colors [r, g, b] in 0..1
@@ -721,6 +719,7 @@ def validate_system_wires() -> list[str]:
                 errors.append(f"wire_vs_wire: {id1}[{si1}] vs {id2}[{si2}] dist={dist:.2f} mm (< {thr:.2f})")
 
     # 10. Real-STL point-in-mesh check against plinth_base.stl, led_harness.stl, city_deck_main.stl
+    import numpy as np
     print_dir = Path(__file__).resolve().parents[2] / "print"
     stl_names = ("plinth_base.stl", "led_harness.stl", "city_deck_main.stl")
     meshes = {name: load_stl_tris(print_dir / name) for name in stl_names if (print_dir / name).exists()}
