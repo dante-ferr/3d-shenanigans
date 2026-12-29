@@ -1076,10 +1076,10 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
             if bid == "LW":
                 w_col, r_col = BUILDING_COLORS["LW"]
                 roof_split = lw_z + float(lw["h"]) - 5.5 + 0.02
-                add_rule("LW-walls", stl_file, [lw["x"], lw["y"], lw_z - 2.0], [lw["x"] + lw["w"], lw["y"] + lw["d"], roof_split], w_col)
-                add_rule("LW-roof", stl_file, [lw["x"], lw["y"], roof_split], [lw["x"] + lw["w"], lw["y"] + lw["d"], lw_z + float(lw["h"]) + 1.0], r_col)
+                add_rule("LW-walls", stl_file, [lw["x"], lw["y"] - 2.0, lw_z - 2.0], [lw["x"] + lw["w"], lw["y"] + lw["d"], roof_split], w_col)
+                add_rule("LW-roof", stl_file, [lw["x"], lw["y"] - 2.0, roof_split], [lw["x"] + lw["w"], lw["y"] + lw["d"], lw_z + float(lw["h"]) + 1.0], r_col)
                 # Dark interiors make the opened side/rear windows and the OLED-safe
-                # closed south recesses read as dark window openings.
+                # closed south recesses read as dark window openings (portrait frame stays LW wall color).
                 lw_win = (0.10, 0.11, 0.13)
                 add_rule(
                     "LW-interior",
@@ -1097,19 +1097,6 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
                             [float(lw["x"]) + wx_u + 1.18, float(lw["y"]) + 1.15, fl_z + 3.36],
                             lw_win,
                         )
-                # Sculpted Art-Deco portrait frame proud of LW's front inset wall (colored lw_win!)
-                win_w = float(lw["display_w"]) + 0.4
-                win_h = float(lw["display_h"]) + 0.4
-                win_x = float(lw["x"]) + (float(lw["w"]) - win_w) / 2.0
-                lw_body_h = float(lw["h"]) - 5.5
-                win_z = min(max(lw_z + (float(lw["h"]) - win_h) / 2.0 - 0.8, lw_z + 2.0), lw_z + lw_body_h - win_h - 1.0)
-                add_rule(
-                    "LW-display-frame",
-                    stl_file,
-                    [win_x - 2.25, float(lw["y"]) - 1.50, win_z - 1.85],
-                    [win_x + win_w + 2.25, float(lw["y"]) + 0.38, win_z + win_h + 2.60],
-                    lw_win,
-                )
             else:
                 b = spec_by_id[bid]
                 w_col, r_col = BUILDING_COLORS.get(bid, (W_ARCTIC_STONE, R_NAVY))
