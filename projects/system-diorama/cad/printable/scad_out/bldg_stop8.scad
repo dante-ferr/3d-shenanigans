@@ -5,7 +5,7 @@ $fn = 32;
 union() {
   union() {
   difference() {
-    color([0.630, 0.680, 0.740]) {
+    color([0.830, 0.800, 0.750]) {
 union() {
   translate([64.4, 1.4, 40.7]) cube([11.2, 12.2, 11.4]);
   translate([64, 1, 40.7]) cube([12, 13, 1.35]);
@@ -51,8 +51,8 @@ union() {
 }
     color([0.150, 0.180, 0.220]) {
 union() {
-  translate([70, 10.4, 39.3]) cylinder(h=2.2, r=2.5, $fn=24);
-  translate([70, 4.76, 39.65]) mirror([1, 0, 0]) linear_extrude(height=0.50) union() { hull() { translate([-0.752, -1.175]) circle(r=0.31, $fn=10); translate([0.752, -1.175]) circle(r=0.31, $fn=10); } hull() { translate([0.752, -1.175]) circle(r=0.31, $fn=10); translate([0.752, 1.175]) circle(r=0.31, $fn=10); } hull() { translate([0.752, 1.175]) circle(r=0.31, $fn=10); translate([-0.752, 1.175]) circle(r=0.31, $fn=10); } hull() { translate([-0.752, 1.175]) circle(r=0.31, $fn=10); translate([-0.752, -1.175]) circle(r=0.31, $fn=10); } hull() { translate([-0.752, 0]) circle(r=0.31, $fn=10); translate([0.752, 0]) circle(r=0.31, $fn=10); } }
+  translate([70, 10.25, 39.3]) cylinder(h=2.2, r=2.5, $fn=24);
+  translate([70, 4.685, 39.65]) mirror([1, 0, 0]) linear_extrude(height=0.50) union() { hull() { translate([-0.752, -1.175]) circle(r=0.31, $fn=10); translate([0.752, -1.175]) circle(r=0.31, $fn=10); } hull() { translate([0.752, -1.175]) circle(r=0.31, $fn=10); translate([0.752, 1.175]) circle(r=0.31, $fn=10); } hull() { translate([0.752, 1.175]) circle(r=0.31, $fn=10); translate([-0.752, 1.175]) circle(r=0.31, $fn=10); } hull() { translate([-0.752, 1.175]) circle(r=0.31, $fn=10); translate([-0.752, -1.175]) circle(r=0.31, $fn=10); } hull() { translate([-0.752, 0]) circle(r=0.31, $fn=10); translate([0.752, 0]) circle(r=0.31, $fn=10); } }
   translate([65.45, 2.45, 40.75]) cube([9.1, 10.1, 10.55]);
   translate([67.6, 3.05, 42.1]) rotate([90, 0, 0]) linear_extrude(height=2.65) translate([-1.05, 0]) square([2.1, 2.55]);
   translate([72.4, 3.05, 42.1]) rotate([90, 0, 0]) linear_extrude(height=2.65) translate([-1.05, 0]) square([2.1, 2.55]);
@@ -72,7 +72,7 @@ union() {
 }
 }
   }
-  color([0.160, 0.350, 0.400]) {
+  color([0.240, 0.480, 0.440]) {
 union() {
   union() {
   translate([64, 1, 52.1]) cube([12, 13, 0.75]);

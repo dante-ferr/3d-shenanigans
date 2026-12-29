@@ -185,12 +185,12 @@ DECK_STRIP_PLACEMENTS: dict[str, tuple[float, float, float, bool]] = {
     "BR": (137.5, 70.9, 37.15, True),
     "stop-4": (140.8, 55.6, 37.15, False),
     "stop-5": (140.8, 38.4, 37.15, False),
-    "stop-6": (116.8, 10.7, 37.15, True),
+    "stop-6": (114.8, 10.7, 37.15, True),
     "stop-7": (91.25, 10.7, 37.15, True),
     "stop-8": (70.0, 10.7, 37.15, True),
     "stop-9": (78.8, 31.5, 37.15, False),
     "MON": (94.0, 39.0, 37.15, True),
-    "T": (111.0, 49.2, 37.15, True),
+    "T": (112.0, 49.2, 37.15, True),
 }
 
 # WS2812B 5050 LED strip segment mount dimensions (60 LEDs/m: 10.0 x 16.7 mm cut PCB, 5.0 x 5.0 mm chip)
@@ -411,10 +411,19 @@ def _led_collar_spec(
     else:
         chip_sz = LED_CHIP_HOLE if m >= 9.0 else max(3.4, min(4.8, m - 2.6))
 
-    # Position the LED aperture on the opposite side of the peg from the assembly code
+    # Position the LED aperture directly over the actual 5050 emitter in DECK_STRIP_PLACEMENTS
+    # (clamped safely inside the peg with room for the engraved assembly code).
     margin = 0.45
     if bid == "MON":
         lx, ly = cx, cy
+    elif bid in DECK_STRIP_PLACEMENTS:
+        sx_w, sy_w, _sz_w, _ax_w = DECK_STRIP_PLACEMENTS[bid]
+        # Transform world strip center into unrotated local peg coordinates for rotated buildings
+        lx_t, ly_t = rotate_xy(sx_w, sy_w, cx, cy, -rot_deg) if abs(rot_deg) > 1e-12 else (sx_w, sy_w)
+        # Keep the hole inside the peg with >= 0.35 mm wall margin
+        m_peg = 0.35 if min(pw, pd) < 6.5 else 0.45
+        lx = min(max(lx_t, px0 + chip_sz / 2.0 + m_peg), px1 - chip_sz / 2.0 - m_peg)
+        ly = min(max(ly_t, py0 + chip_sz / 2.0 + m_peg), py1 - chip_sz / 2.0 - m_peg)
     elif bid == "stop-2":
         lx, ly = cx, min(py1 - chip_sz / 2.0 - margin, 75.8 - chip_sz / 2.0 - 0.5)
     elif code:
@@ -841,14 +850,7 @@ def _build_deck_socket(
         if bx1 - bx0 >= 2.0 and by1 - by0 >= 2.0:
             boss_z_bot = z_deck_bot - 1.1
             raw_boss = scad_box(bx0, by0, boss_z_bot, bx1 - bx0, by1 - by0, 1.25)
-            boss_cuts: list[str] = []
-            if led:
-                cs = led["chip_sz"]
-                boss_cuts.append(scad_box(led["lx"] - cs / 2.0, led["ly"] - cs / 2.0, boss_z_bot - 0.4, cs, cs, 2.0))
-            if boss_cuts:
-                boss = scad_color(PLINTH_CHARCOAL, f"difference() {{ {raw_boss} union() {{ {' '.join(boss_cuts)} }} }}")
-            else:
-                boss = scad_color(PLINTH_CHARCOAL, raw_boss)
+            boss = scad_color(PLINTH_CHARCOAL, raw_boss)
 
     # Recessed 1.2 mm socket floor + asymmetric SW keying notch + Option A side-dimple snap recesses
     cuts: list[str] = [scad_box(sx0, sy0, z_base - SOCKET_DEPTH, sw, sd, SOCKET_DEPTH + 0.4)]
@@ -863,6 +865,17 @@ def _build_deck_socket(
         lx, ly, cs = led["lx"], led["ly"], led["chip_sz"]
         # Clean square 5050 LED uplight aperture from underside of city_deck straight up into building!
         cuts.append(scad_box(lx - cs / 2.0, ly - cs / 2.0, boss_z_bot - 0.5, cs, cs, (z_base - boss_z_bot) + 1.0))
+        if not rotated and bid in DECK_STRIP_PLACEMENTS:
+            sx_w, sy_w, _sz_w, _ax_w = DECK_STRIP_PLACEMENTS[bid]
+            if math.hypot(sx_w - lx, sy_w - ly) > 1.0 and z_base > 25.0:
+                # Hidden under-deck light funnel (leaves >= 0.90 mm solid sidewalk above) bridging offset 5050 chip to hole
+                fx0 = max(min(lx - cs / 2.0, sx_w - 2.6), 4.5)
+                fy0 = max(min(ly - cs / 2.0, sy_w - 2.6), 4.5)
+                fx1 = min(max(lx + cs / 2.0, sx_w + 2.6), 145.5)
+                fy1 = min(max(ly + cs / 2.0, sy_w + 2.6), 75.5)
+                fz_top = z_base - 0.90
+                if fx1 > fx0 + 1.0 and fy1 > fy0 + 1.0 and fz_top > boss_z_bot + 0.5:
+                    cuts.append(scad_box(fx0, fy0, boss_z_bot - 0.5, fx1 - fx0, fy1 - fy0, (fz_top - boss_z_bot) + 0.5))
         if not rotated:
             boss, rail_cuts = _axis_aligned_strip_mounts(bid, led, lx, ly, z_base, z_deck_bot, boss, boss_z_bot)
             cuts.extend(rail_cuts)
