@@ -5,7 +5,7 @@ $fn = 32;
 union() {
   union() {
   difference() {
-    color([0.310, 0.480, 0.610]) {
+    color([0.560, 0.600, 0.640]) {
 union() {
   translate([101.9, 70.4, 40.7]) cube([5.2, 5.2, 7]);
   translate([101.5, 70, 40.7]) cube([6, 6, 1.35]);
@@ -40,7 +40,7 @@ union() {
 }
 }
   }
-  color([0.480, 0.270, 0.230]) {
+  color([0.280, 0.250, 0.230]) {
 union() {
   union() {
   translate([101.5, 70, 47.7]) cube([6, 6, 0.75]);
@@ -56,7 +56,7 @@ union() {
 }
   translate([140.5, 71, 0]) rotate([0, 0, 45]) translate([-140.5, -71, 0]) { union() {
   difference() {
-    color([0.730, 0.390, 0.340]) {
+    color([0.620, 0.560, 0.520]) {
 union() {
   translate([136.9, 67.9, 40.7]) cube([7.2, 6.2, 8.6]);
   translate([136.5, 67.5, 40.7]) cube([8, 7, 1.35]);
@@ -103,7 +103,7 @@ union() {
 } }
   union() {
   difference() {
-    color([0.800, 0.650, 0.360]) {
+    color([0.780, 0.730, 0.640]) {
 union() {
   translate([137.4, 6.4, 40.7]) cube([6.2, 5.2, 6.6]);
   translate([137, 6, 40.7]) cube([7, 6, 1.35]);
@@ -137,7 +137,7 @@ union() {
 }
 }
   }
-  color([0.210, 0.260, 0.350]) {
+  color([0.430, 0.490, 0.540]) {
 union() {
   union() {
   translate([137, 6, 47.3]) cube([7, 6, 0.6]);

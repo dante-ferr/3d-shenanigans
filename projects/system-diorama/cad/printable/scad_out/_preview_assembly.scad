@@ -1,5 +1,6 @@
 include </home/dante/Code/projects/3d-shenanigans/projects/system-diorama/cad/printable/scad_out/plinth_base.scad>
-include </home/dante/Code/projects/3d-shenanigans/projects/system-diorama/cad/printable/scad_out/city_deck.scad>
+include </home/dante/Code/projects/3d-shenanigans/projects/system-diorama/cad/printable/scad_out/city_deck_main.scad>
+include </home/dante/Code/projects/3d-shenanigans/projects/system-diorama/cad/printable/scad_out/city_deck_apron.scad>
 include </home/dante/Code/projects/3d-shenanigans/projects/system-diorama/cad/printable/scad_out/bldg_load_pair.scad>
 include </home/dante/Code/projects/3d-shenanigans/projects/system-diorama/cad/printable/scad_out/bldg_monument.scad>
 include </home/dante/Code/projects/3d-shenanigans/projects/system-diorama/cad/printable/scad_out/bldg_stop1_b1.scad>

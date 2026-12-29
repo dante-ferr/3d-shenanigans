@@ -2,7 +2,7 @@
 $fn = 48;
 
 translate([83, 50.8159, 25.5])
-  color([0.340, 0.640, 0.760])
+  color([0.780, 0.660, 0.400])
   difference() {
     union() {
       // Bottom flange + 45 deg inner bevel

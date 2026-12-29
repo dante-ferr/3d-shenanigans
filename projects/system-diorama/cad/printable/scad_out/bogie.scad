@@ -1,7 +1,7 @@
 // System Diorama - Single-Point Pivoted Tangent Bogie (Outer-Only Belt Saddle, Zero Pulley/Roller Collision)
 $fn = 36;
 
-color([0.240, 0.480, 0.580])
+color([0.620, 0.320, 0.260])
 difference() {
   union() {
     // Rounded magnet-carrier sled centered under road centerline (y = 58.5, z = 34.9..38.5)

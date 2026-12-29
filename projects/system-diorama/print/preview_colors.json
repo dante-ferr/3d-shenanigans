@@ -6367,6 +6367,139 @@
       ]
     },
     {
+      "name": "LW-interior",
+      "file": "bldg_load_pair.stl",
+      "min": [
+        3.2,
+        55.2,
+        47.1
+      ],
+      "max": [
+        29.8,
+        76.3,
+        75.22
+      ],
+      "color": [
+        0.1,
+        0.11,
+        0.13
+      ]
+    },
+    {
+      "name": "LW-south-window-0-0",
+      "file": "bldg_load_pair.stl",
+      "min": [
+        4.1,
+        51.95,
+        50.02
+      ],
+      "max": [
+        6.3,
+        53.2,
+        53.45
+      ],
+      "color": [
+        0.1,
+        0.11,
+        0.13
+      ]
+    },
+    {
+      "name": "LW-south-window-0-1",
+      "file": "bldg_load_pair.stl",
+      "min": [
+        4.1,
+        51.95,
+        57.82
+      ],
+      "max": [
+        6.3,
+        53.2,
+        61.25
+      ],
+      "color": [
+        0.1,
+        0.11,
+        0.13
+      ]
+    },
+    {
+      "name": "LW-south-window-0-2",
+      "file": "bldg_load_pair.stl",
+      "min": [
+        4.1,
+        51.95,
+        67.02
+      ],
+      "max": [
+        6.3,
+        53.2,
+        70.45
+      ],
+      "color": [
+        0.1,
+        0.11,
+        0.13
+      ]
+    },
+    {
+      "name": "LW-south-window-1-0",
+      "file": "bldg_load_pair.stl",
+      "min": [
+        26.7,
+        51.95,
+        50.02
+      ],
+      "max": [
+        28.9,
+        53.2,
+        53.45
+      ],
+      "color": [
+        0.1,
+        0.11,
+        0.13
+      ]
+    },
+    {
+      "name": "LW-south-window-1-1",
+      "file": "bldg_load_pair.stl",
+      "min": [
+        26.7,
+        51.95,
+        57.82
+      ],
+      "max": [
+        28.9,
+        53.2,
+        61.25
+      ],
+      "color": [
+        0.1,
+        0.11,
+        0.13
+      ]
+    },
+    {
+      "name": "LW-south-window-1-2",
+      "file": "bldg_load_pair.stl",
+      "min": [
+        26.7,
+        51.95,
+        67.02
+      ],
+      "max": [
+        28.9,
+        53.2,
+        70.45
+      ],
+      "color": [
+        0.1,
+        0.11,
+        0.13
+      ]
+    },
+    {
       "name": "LE-walls",
       "file": "bldg_load_pair.stl",
       "min": [

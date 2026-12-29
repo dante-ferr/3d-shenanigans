@@ -5,7 +5,7 @@ $fn = 32;
 union() {
   translate([10.2, 7.2, 0]) rotate([0, 0, -30]) translate([-10.2, -7.2, 0]) { union() {
   difference() {
-    color([0.800, 0.650, 0.360]) {
+    color([0.780, 0.730, 0.640]) {
 union() {
   translate([4.1, 3.85, 46.7]) cube([12.2, 6.7, 9.6]);
   translate([3.7, 3.45, 46.7]) cube([13, 7.5, 1.35]);
@@ -59,7 +59,7 @@ union() {
 } }
   union() {
   difference() {
-    color([0.550, 0.670, 0.740]) {
+    color([0.740, 0.750, 0.740]) {
 union() {
   translate([36.4, 2.4, 46.7]) cube([9.2, 8.2, 8.3]);
   translate([36, 2, 46.7]) cube([10, 9, 1.35]);
@@ -106,7 +106,7 @@ union() {
 }
 }
   }
-  color([0.210, 0.260, 0.350]) {
+  color([0.430, 0.490, 0.540]) {
 union() {
   union() {
   translate([36, 2, 55]) cube([10, 9, 0.675]);

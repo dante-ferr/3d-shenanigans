@@ -3,7 +3,7 @@ $fn = 32;
 
 translate([90.5, 58.5, 40.3])
   difference() {
-    color([0.740, 0.420, 0.230]) union() {
+    color([0.880, 0.850, 0.760]) union() {
       // Sculpted lower body (5.5 mm wide, rounded vintage hood & trunk)
       translate([0, 2.75, 0])
         rotate([90, 0, 0])
@@ -25,7 +25,7 @@ translate([90.5, 58.5, 40.3])
             rotate([90, 0, 0])
               cylinder(h=0.90, r=1.45, center=true, $fn=24);
           // Wheel tire (flat-trimmed at z=0 in cuts below)
-          color([0.150, 0.170, 0.210])
+          color([0.110, 0.110, 0.120])
           translate([wx, wy * 1.04, 1.05])
             rotate([90, 0, 0])
               cylinder(h=0.75, r=1.08, center=true, $fn=24);
@@ -50,9 +50,9 @@ translate([90.5, 58.5, 40.3])
     color([0.22, 0.25, 0.30]) union() {
       // Two 4.2 x 2.25 mm underside magnet pockets (6.0 mm center-to-center for 4x2 mm N35 magnets!)
       translate([-3, 0, -0.1])
-        cylinder(h=2.35, r=2.1, $fn=36);
+        cylinder(h=2.15, r=2.1, $fn=36);
       translate([3, 0, -0.1])
-        cylinder(h=2.35, r=2.1, $fn=36);
+        cylinder(h=2.15, r=2.1, $fn=36);
       // Recessed side cabin windows (0.45 mm deep -> crisp paintable window recesses!)
       for (wy = [-2.35, 1.85]) {
         translate([-1.35, wy, 2.95]) cube([1.45, 0.55, 1.40]);

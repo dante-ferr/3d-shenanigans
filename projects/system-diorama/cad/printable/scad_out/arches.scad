@@ -1,7 +1,7 @@
 // System Diorama - 2x Ornamented Snap-In Arch Lintels (0.25 mm tenon clearance)
 $fn = 36;
 
-color([0.490, 0.550, 0.620]) union() {
+color([0.760, 0.740, 0.690]) union() {
 // Arch 8-to-9 (classic dressed stone bridge lintel)
 difference() {
   union() {
@@ -39,7 +39,7 @@ difference() {
     // Center keystone under string course
     translate([110, 57.5, 49]) cube([6, 2, 2.1]);
     // Shallow pitched skybridge roof staying inside z_top=56.7
-    color([0.180, 0.250, 0.360]) {
+    color([0.380, 0.450, 0.500]) {
 polyhedron(points=[[110, 53, 55.2], [116, 53, 55.2], [116, 64, 55.2], [110, 64, 55.2], [113, 53, 56.7], [113, 64, 56.7]], faces=[[1, 2, 3, 0], [3, 5, 4, 0], [4, 5, 2, 1], [4, 1, 0], [5, 3, 2]], convexity=10);
 }
     // Snap-in end tenons (4.0 x 4.5 x 1.2 mm, 0.25 mm clearance)

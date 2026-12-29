@@ -6,7 +6,7 @@ difference() {
   union() {
   union() {
   difference() {
-    color([0.540, 0.500, 0.560]) {
+    color([0.480, 0.470, 0.460]) {
 union() {
   translate([78.4, 5.4, 40.7]) cube([16.6, 8.2, 6.12]);
   translate([78, 5, 40.7]) cube([17, 9, 1.35]);
@@ -71,7 +71,7 @@ union() {
 }
   union() {
   difference() {
-    color([0.440, 0.580, 0.520]) {
+    color([0.690, 0.700, 0.660]) {
 union() {
   translate([95, 2.4, 40.7]) cube([6.6, 11.2, 3.72]);
   translate([95, 2, 40.7]) cube([7, 12, 1.35]);
@@ -105,7 +105,7 @@ union() {
 }
 }
   }
-  color([0.240, 0.480, 0.440]) {
+  color([0.280, 0.410, 0.400]) {
 union() {
   union() {
   translate([95, 2, 44.42]) cube([7, 12, 0.57]);

@@ -1171,8 +1171,11 @@ def _build_lw_block(load: dict, z_base: float, hw) -> str:
     oled_pcb_cut = scad_box(pcb_slot_x, y + 1.55, z_base - PEG_HEIGHT - 0.5, pcb_slot_w, 2.2, pcb_top_rel + PEG_HEIGHT + 0.5)
     cuts.append(oled_pcb_cut)
 
-    rear_w = pcb_slot_w - 2.4
-    rear_x = x + (w - rear_w) / 2.0
+    # Rear cavity leaves 2.0 mm west/east/north walls so the side and rear
+    # windows can open into the hollow interior. The OLED slot stays in front.
+    rear_wall = 2.0
+    rear_x = x + rear_wall
+    rear_w = w - 2.0 * rear_wall
     cuts.append(scad_box(rear_x, y + 3.4, z_base - PEG_HEIGHT - 0.5, rear_w, d - 5.4, (body_h - 0.5) + PEG_HEIGHT + 0.5))
     cuts.append(scad_box(win_x, y - 0.5, win_z, win_w, 3.0, win_h))
 
@@ -1206,6 +1209,8 @@ def _build_lw_block(load: dict, z_base: float, hw) -> str:
         vx = x + 6.5 + vi * 3.8
         lw_roof_vent_cuts.append(scad_box(vx, y + 6.8, z_base + h - 0.55, 1.8, d - 13.6, 0.80))
 
+    # South windows stay 0.70 mm recesses so they never break into the OLED
+    # slot. Side and rear windows punch through the 2.0 mm walls into the cavity.
     for wx_u in (4.2, w - 4.2):
         for fl_z in (z_base + 3.4, z_base + 11.2, z_base + 20.4):
             cuts.append(_window_aperture("S", x, y, w, d, wx_u, fl_z, 2.0, 3.2, 0.70, arched=(fl_z > z_base + 18.0)))
@@ -1223,7 +1228,7 @@ def _build_lw_block(load: dict, z_base: float, hw) -> str:
                 u_c = 2.2 + (bi + 0.5) * step
                 if face in ("W", "E") and (y + u_c) < y + 5.2:
                     continue
-                cuts.append(_window_aperture(face, x, y, w, d, u_c, fl_z, 2.0, 3.0, 2.6, arched=(fl_idx == 2)))
+                cuts.append(_window_aperture(face, x, y, w, d, u_c, fl_z, 2.0, 3.0, rear_wall + 0.6, arched=(fl_idx == 2)))
                 solids.extend(_window_sill_and_lintel(face, x, y, w, d, u_c, fl_z, 2.0, 3.0, inset))
 
     lw_wall_block = scad_color(lw_wall_col, "union() {\n" + "\n".join(f"  {s}" for s in solids) + "\n}")
@@ -1403,7 +1408,7 @@ def _city_building_specs(L) -> list[BuildingSpec]:
         10: ("mansard", "rect", "W", True),
     }
     filler_styles: dict[str, tuple[str, str, str | None, bool]] = {
-        "T": ("tower", "arch", None, False),
+        "T": ("tower", "arch", "N", False),
         "B": ("gable_x", "rect", "N", True),
         "W8": ("hip", "rect", "N", True),
         "B1": ("gable_x", "rect", None, False),

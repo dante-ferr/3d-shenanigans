@@ -19,7 +19,7 @@ module corner_roller() {
   }
 }
 
-color([0.680, 0.730, 0.790]) union() {
+color([0.680, 0.700, 0.730]) union() {
   translate([58.2521, 29.1919, 25.5]) corner_roller();
   translate([63.1919, 24.2521, 25.5]) corner_roller();
   translate([118.8081, 24.2521, 25.5]) corner_roller();

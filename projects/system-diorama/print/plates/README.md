@@ -72,7 +72,7 @@ Steep overhang % measures downward-facing surface area (`nz < -0.85`, > 58° fro
 | 4 | `city_deck_main` | `city_deck_main.stl` | Flat upright (base at z=0) | `150.0 × 100.0 × 13.9` | `0.000` | 34.2% | `365.0 mm²` |
 | 5 | `city_deck_apron_west` | `city_deck_apron.stl` | Flat upright (base at z=0) | `19.8 × 21.5 × 24.4` | `0.000` | 0.2% | `374.1 mm²` |
 | 5 | `city_deck_apron_east` | `city_deck_apron.stl` | Flat upright (base at z=0) | `56.1 × 21.5 × 25.9` | `0.000` | 0.7% | `1149.9 mm²` |
-| 6 | `bldg_load_pair` | `bldg_load_pair.stl` | Flat upright (base at z=0) | `47.0 × 26.0 × 35.0` | `0.000` | 11.6% | `385.0 mm²` |
+| 6 | `bldg_load_pair` | `bldg_load_pair.stl` | Flat upright (base at z=0) | `47.0 × 26.0 × 35.0` | `0.000` | 12.2% | `346.5 mm²` |
 | 6 | `bldg_stop8` | `bldg_stop8.stl` | Flat upright (base at z=0) | `12.0 × 13.0 × 16.0` | `0.000` | 12.0% | `94.7 mm²` |
 | 6 | `arch_south` | `arches.stl` | 90° flat on E/W side (0-support arch) | `4.9 × 13.4 × 6.0` | `0.000` | **18.5% → 3.6%** | `22.7 mm²` |
 | 6 | `arch_north` | `arches.stl` | 90° flat on E/W side (0-support arch) | `9.0 × 13.4 × 6.0` | `0.000` | **14.7% → 3.9%** | `33.2 mm²` |
@@ -80,7 +80,7 @@ Steep overhang % measures downward-facing surface area (`nz < -0.85`, > 58° fro
 | 7 | `bldg_stop2_w2` | `bldg_stop2_w2.stl` | Flat upright (base at z=0) | `25.0 × 14.0 × 35.0` | `0.000` | 8.5% | `190.4 mm²` |
 | 7 | `bldg_stop3` | `bldg_stop3.stl` | Flat upright (base at z=0) | `16.0 × 12.0 × 33.0` | `0.000` | 9.3% | `126.8 mm²` |
 | 7 | `bldg_apron_p7p8` | `bldg_apron_p7p8.stl` | Flat upright (base at z=0) | `18.0 × 11.0 × 31.0` | `0.000` | 6.9% | `55.9 mm²` |
-| 7 | `bldg_tower` | `bldg_tower.stl` | Flat upright (base at z=0) | `8.0 × 8.0 × 29.0` | `0.000` | 11.5% | `33.1 mm²` |
+| 7 | `bldg_tower` | `bldg_tower.stl` | Flat upright (base at z=0) | `8.0 × 8.0 × 29.0` | `0.000` | 11.0% | `33.1 mm²` |
 | 7 | `bldg_apron_w` | `bldg_apron_w.stl` | Flat upright (base at z=0) | `17.0 × 19.0 × 23.0` | `0.000` | 10.1% | `140.4 mm²` |
 | 7 | `bldg_stop1_b1` | `bldg_stop1_b1.stl` | Flat upright (base at z=0) | `16.6 × 14.8 × 21.0` | `0.000` | 10.3% | `70.3 mm²` |
 | 7 | `bldg_stop4_w4` | `bldg_stop4_w4.stl` | Flat upright (base at z=0) | `15.0 × 16.0 × 21.0` | `0.000` | 10.3% | `95.0 mm²` |

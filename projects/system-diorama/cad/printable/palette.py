@@ -1077,6 +1077,25 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
                 roof_split = lw_z + float(lw["h"]) - 5.5 + 0.02
                 add_rule("LW-walls", stl_file, [lw["x"], lw["y"], lw_z - 2.0], [lw["x"] + lw["w"], lw["y"] + lw["d"], roof_split], w_col)
                 add_rule("LW-roof", stl_file, [lw["x"], lw["y"], roof_split], [lw["x"] + lw["w"], lw["y"] + lw["d"], lw_z + float(lw["h"]) + 1.0], r_col)
+                # Dark interiors make the opened side/rear windows and the OLED-safe
+                # south recesses read as window openings instead of closed shutters.
+                lw_win = (0.10, 0.11, 0.13)
+                add_rule(
+                    "LW-interior",
+                    stl_file,
+                    [float(lw["x"]) + 2.20, float(lw["y"]) + 3.20, lw_z + 0.40],
+                    [float(lw["x"]) + float(lw["w"]) - 2.20, float(lw["y"]) + float(lw["d"]) - 1.70, roof_split],
+                    lw_win,
+                )
+                for wi, wx_u in enumerate((4.2, float(lw["w"]) - 4.2)):
+                    for fi, fl_z in enumerate((lw_z + 3.4, lw_z + 11.2, lw_z + 20.4)):
+                        add_rule(
+                            f"LW-south-window-{wi}-{fi}",
+                            stl_file,
+                            [float(lw["x"]) + wx_u - 1.10, float(lw["y"]) - 0.05, fl_z - 0.08],
+                            [float(lw["x"]) + wx_u + 1.10, float(lw["y"]) + 1.20, fl_z + 3.35],
+                            lw_win,
+                        )
             else:
                 b = spec_by_id[bid]
                 w_col, r_col = BUILDING_COLORS.get(bid, (W_ARCTIC_STONE, R_NAVY))

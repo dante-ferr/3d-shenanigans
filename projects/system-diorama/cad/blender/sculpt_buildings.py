@@ -932,10 +932,31 @@ def _add_lw_details(lw: dict, z_base: float, hw, adds: list[bpy.types.Object], c
     pcb_slot_x = x + (w - pcb_slot_w) / 2.0
     pcb_top_rel = (h - hw.OLED_PCB_H) / 2.0 + hw.OLED_PCB_H + 0.4  # 32.4 mm
     cuts.append(make_box_obj("LW_oled_pcb_recut", pcb_slot_x, y + 1.55, z_base - 1.50, pcb_slot_x + pcb_slot_w, y + 3.75, z_base + pcb_top_rel))
-    rear_w = pcb_slot_w - 2.4
-    rear_x = x + (w - rear_w) / 2.0
+    rear_wall = 2.0
+    rear_x = x + rear_wall
+    rear_w = w - 2.0 * rear_wall
     cuts.append(make_box_obj("LW_oled_rear_recut", rear_x, y + 3.40, z_base - 1.50, rear_x + rear_w, y + d - 2.0, z_base + body_h - 0.5))
     cuts.append(make_box_obj("LW_oled_win_recut", win_x, y - 0.50, win_z, win_x + win_w, y + 2.50, win_z + win_h))
+
+    # Re-open LW side and rear windows after sculpt ornaments. South recesses stay in the OpenSCAD baseline.
+    for face, blocked in (("W", 0.0), ("N", 0.0), ("E", 12.8)):
+        span = d if face in ("W", "E") else w
+        n_bays = 4 if span >= 28.0 else 3
+        avail = span - 4.4
+        step = avail / n_bays
+        for fl_idx, fl_z in enumerate((z_base + 3.4, z_base + 11.2, z_base + 20.4)):
+            if (fl_z - z_base) < blocked:
+                continue
+            for bi in range(n_bays):
+                u_c = 2.2 + (bi + 0.5) * step
+                if face in ("W", "E") and (y + u_c) < y + 5.2:
+                    continue
+                if face == "W":
+                    cuts.append(make_box_obj(f"LW_wwin_{bi}_{fl_idx}", x - 0.40, y + u_c - 1.0, fl_z, x + rear_wall + 0.40, y + u_c + 1.0, fl_z + 3.0))
+                elif face == "E":
+                    cuts.append(make_box_obj(f"LW_ewin_{bi}_{fl_idx}", x + w - rear_wall - 0.40, y + u_c - 1.0, fl_z, x + w + 0.40, y + u_c + 1.0, fl_z + 3.0))
+                else:
+                    cuts.append(make_box_obj(f"LW_nwin_{bi}_{fl_idx}", x + u_c - 1.0, y + d - rear_wall - 0.40, fl_z, x + u_c + 1.0, y + d + 0.40, fl_z + 3.0))
 
 
 def build_building_group(group_name: str) -> dict:
@@ -1009,6 +1030,17 @@ def build_building_group(group_name: str) -> dict:
 
         _add_roof_details(b, body_h, roof_h, adds, cuts)
         _add_facade_details(b, touch, body_h, adds)
+
+        # Re-open T's north door after the armor-band union. The band sits across
+        # the lower door reveal; the arched baseline opening must stay clear.
+        if bid == "T" and b.has_awning_side == "N":
+            dw, dh, dz = 2.3, 2.9, b.z_base + 0.4
+            rect_h = max(dh - dw / 2.0, 0.5)
+            cx = b.x + b.w / 2.0
+            # Cut through the hollow interior so the armor-band slab cannot plug the doorway.
+            y0, y1 = b.y + 1.45, b.y + b.d + 0.45
+            cuts.append(make_box_obj("T_north_door_rect", cx - dw / 2.0, y0, dz, cx + dw / 2.0, y1, dz + rect_h))
+            cuts.append(make_cyl_obj("T_north_door_arch", cx, dz + rect_h, y0, y1 - y0, dw / 2.0, segs=16, axis="Y"))
 
         # Re-clear arch pocket if this building hosts an arch tenon socket
         if bid in ARCH_POCKETS_BY_BID:

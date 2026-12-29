@@ -291,24 +291,24 @@
       "plate": 6,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 9.3,
-      "minutes": 193.05,
-      "vol_cm3": 10.8418
+      "grams": 9.17,
+      "minutes": 190.28,
+      "vol_cm3": 9.8353
     },
     "bldg_stop8.stl": {
       "plate": 6,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 0.92,
-      "minutes": 19.04,
+      "grams": 1.0,
+      "minutes": 20.69,
       "vol_cm3": 1.0693
     },
     "arches.stl": {
       "plate": 6,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 0.62,
-      "minutes": 12.91,
+      "grams": 0.67,
+      "minutes": 14.03,
       "vol_cm3": 0.7252
     },
     "bldg_monument.stl": {
@@ -316,15 +316,15 @@
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
       "grams": 2.86,
-      "minutes": 72.61,
+      "minutes": 72.64,
       "vol_cm3": 2.758
     },
     "bldg_stop2_w2.stl": {
       "plate": 7,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 3.35,
-      "minutes": 85.15,
+      "grams": 3.36,
+      "minutes": 85.19,
       "vol_cm3": 3.2343
     },
     "bldg_stop3.stl": {
@@ -332,7 +332,7 @@
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
       "grams": 2.31,
-      "minutes": 58.56,
+      "minutes": 58.59,
       "vol_cm3": 2.2245
     },
     "bldg_apron_p7p8.stl": {
@@ -340,23 +340,23 @@
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
       "grams": 1.63,
-      "minutes": 41.42,
+      "minutes": 41.44,
       "vol_cm3": 1.5732
     },
     "bldg_tower.stl": {
       "plate": 7,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 0.91,
-      "minutes": 23.06,
-      "vol_cm3": 0.8761
+      "grams": 0.9,
+      "minutes": 22.89,
+      "vol_cm3": 0.8692
     },
     "bldg_apron_w.stl": {
       "plate": 7,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 2.09,
-      "minutes": 53.16,
+      "grams": 2.1,
+      "minutes": 53.19,
       "vol_cm3": 2.0193
     },
     "bldg_stop1_b1.stl": {
@@ -364,15 +364,15 @@
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
       "grams": 1.09,
-      "minutes": 27.59,
+      "minutes": 27.6,
       "vol_cm3": 1.0479
     },
     "bldg_stop4_w4.stl": {
       "plate": 7,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 1.48,
-      "minutes": 37.45,
+      "grams": 1.47,
+      "minutes": 37.46,
       "vol_cm3": 1.4224
     },
     "bldg_stop5_s5.stl": {
