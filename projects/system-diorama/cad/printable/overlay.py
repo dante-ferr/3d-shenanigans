@@ -335,17 +335,31 @@ def _build_led_strips() -> list[dict]:
     return strips
 
 
-def _strip_end_pads(strip: dict, end_sign: int) -> list[tuple[float, float, float]]:
-    """Return exact 3D coordinates of the 3 gold solder pads (5V, DIN/DOUT, GND) at end_sign (+1 or -1)."""
+def _strip_end_pads(strip: dict, end_sign: int, out_sign: int) -> list[tuple[float, float, float]]:
+    """Return exact 3D coordinates of the 3 gold solder pads (5V, DIN/DOUT, GND) at end_sign (+1 or -1).
+
+    Follows real physical WS2812B strip handedness: looking down at the LED face along the
+    signal direction (IN -> OUT = out_sign), +5V (index 0) is ALWAYS on the LEFT (+L) and
+    GND (index 2) is ALWAYS on the RIGHT (-L), eliminating 180-deg pad inversions!
+    """
     cx, cy = float(strip["x"]), float(strip["y"])
-    # Solder directly onto the top gold copper pads (z + STRIP_PCB_H + 0.12 = 36.52 main, 41.02 terrace, 34.22 tray)
     pz = float(strip["z"]) + STRIP_PCB_H + 0.12
-    offsets = (-STRIP_PAD_PITCH, 0.0, STRIP_PAD_PITCH)
+    # Unit signal direction (dx, dy) from IN -> OUT; left perpendicular L = (-dy, dx)
+    dx = float(out_sign) if strip["along_x"] else 0.0
+    dy = 0.0 if strip["along_x"] else float(out_sign)
+    lx, ly = -dy, dx
+
     if strip["along_x"]:
-        px = cx + end_sign * STRIP_PAD_END
-        return [(px, cy + off, pz) for off in offsets]
-    py = cy + end_sign * STRIP_PAD_END
-    return [(cx + off, py, pz) for off in offsets]
+        px, py = cx + end_sign * STRIP_PAD_END, cy
+    else:
+        px, py = cx, cy + end_sign * STRIP_PAD_END
+
+    # [5V (+L), DIN/DOUT (0), GND (-L)]
+    return [
+        (px + STRIP_PAD_PITCH * lx, py + STRIP_PAD_PITCH * ly, pz),
+        (px, py, pz),
+        (px - STRIP_PAD_PITCH * lx, py - STRIP_PAD_PITCH * ly, pz),
+    ]
 
 
 def _ribbon_expand(
@@ -361,15 +375,9 @@ def _ribbon_expand(
     plen = math.hypot(pdx, pdy)
     seed_n = (pdx / plen, pdy / plen) if plen > 1e-4 else (0.0, 1.0)
 
-    hand = 1.0
-    for i in range(n_pts - 1):
-        dx = centerline[i + 1][0] - centerline[i][0]
-        dy = centerline[i + 1][1] - centerline[i][1]
-        hlen = math.hypot(dx, dy)
-        if hlen > 1e-4:
-            left_n = (-dy / hlen, dx / hlen)
-            hand = 1.0 if (left_n[0] * seed_n[0] + left_n[1] * seed_n[1]) >= 0.0 else -1.0
-            break
+    # Real WS2812B physical handedness: k=0 (5V, off=-pitch) is ALWAYS LEFT (+L = (-dy, dx)),
+    # k=2 (GND, off=+pitch) is ALWAYS RIGHT (-L = (dy, -dx)). Therefore hand is ALWAYS -1.0!
+    hand = -1.0
 
     raw_normals: list[tuple[float, float] | None] = []
     last_h_n = seed_n
@@ -379,9 +387,6 @@ def _ribbon_expand(
         hlen = math.hypot(dx, dy)
         if hlen > 1e-4:
             cand = (hand * (-dy / hlen), hand * (dx / hlen))
-            if cand[0] * last_h_n[0] + cand[1] * last_h_n[1] < -0.9:
-                cand = last_h_n
-                hand = -hand
             raw_normals.append(cand)
             last_h_n = cand
         else:
@@ -445,13 +450,6 @@ def _ribbon_expand(
             pts_k.append(end_pt)
         conductors[k] = pts_k
 
-    # Untwist destination pad attachment if the ribbon turned an odd number of 90-deg corners
-    if len(conductors[0]) >= 2 and len(conductors[2]) >= 2:
-        d_same = math.dist(conductors[0][-2], dst_pads[0]) + math.dist(conductors[2][-2], dst_pads[2])
-        d_flip = math.dist(conductors[0][-2], dst_pads[2]) + math.dist(conductors[2][-2], dst_pads[0])
-        if d_flip + 0.5 < d_same:
-            conductors[0][-1] = [round(dst_pads[2][0], 2), round(dst_pads[2][1], 2), round(dst_pads[2][2], 2)]
-            conductors[2][-1] = [round(dst_pads[0][0], 2), round(dst_pads[0][1], 2), round(dst_pads[0][2], 2)]
     return conductors
 
 
@@ -523,10 +521,10 @@ def _build_3d_wires(topo: dict, strips: list[dict]) -> list[dict]:
             src_ex = (nx_esp, float(esp["dinY"]), 11.2)
         else:
             src_strip = strip_by_idx[f_idx]
-            src_pads = _strip_end_pads(src_strip, out_sign_by_idx[f_idx])
+            src_pads = _strip_end_pads(src_strip, out_sign_by_idx[f_idx], out_sign_by_idx[f_idx])
             src_ex = _exit_center(src_strip, out_sign_by_idx[f_idx])
 
-        dst_pads = _strip_end_pads(dst_strip, in_sign_by_idx[t_idx])
+        dst_pads = _strip_end_pads(dst_strip, in_sign_by_idx[t_idx], out_sign_by_idx[t_idx])
         dst_ex = _exit_center(dst_strip, in_sign_by_idx[t_idx])
 
         rail_layer = 0
@@ -546,7 +544,7 @@ def _build_3d_wires(topo: dict, strips: list[dict]) -> list[dict]:
             # -> straight THROUGH esp32-north notch into North-W rail (y=71.9, z=34.1) -> #0 (LE) West pads!
             dx_pad = float(dst_pads[1][0])
             conductors = [
-                # 5V (Red): VIN pin (7.03, 61.5, 14.2) -> inner lane x=26.45 -> North-W rail -> #0 5V pad
+                # 5V (Red): VIN pin (7.03, 61.5, 14.2) -> inner lane x=26.45 -> North-W rail (+Y outer) -> #0 5V pad
                 [
                     [p_5v[0], p_5v[1], p_5v[2]],
                     [p_5v[0], p_5v[1], 17.5],
@@ -555,7 +553,7 @@ def _build_3d_wires(topo: dict, strips: list[dict]) -> list[dict]:
                     [round(nx_esp - WIRE_LANE_PITCH, 2), round(r_n + WIRE_LANE_PITCH, 2), z_r],
                     [dx_pad, round(r_n + WIRE_LANE_PITCH, 2), z_r],
                     [dx_pad, round(r_n + WIRE_LANE_PITCH, 2), 38.5],
-                    [round(dst_pads[2][0], 2), round(dst_pads[2][1], 2), round(dst_pads[2][2], 2)],
+                    [round(dst_pads[0][0], 2), round(dst_pads[0][1], 2), round(dst_pads[0][2], 2)],
                 ],
                 # DIN (Yellow): GPIO 13 pin (7.03, 55.5, 14.2) -> center lane x=27.5 -> North-W rail -> #0 DIN pad
                 [
@@ -569,7 +567,7 @@ def _build_3d_wires(topo: dict, strips: list[dict]) -> list[dict]:
                     [dx_pad, r_n, 38.5],
                     [round(dst_pads[1][0], 2), round(dst_pads[1][1], 2), round(dst_pads[1][2], 2)],
                 ],
-                # GND (Black): GND pin (7.03, 58.5, 14.2) -> outer lane x=28.55 -> North-W rail -> #0 GND pad
+                # GND (Black): GND pin (7.03, 58.5, 14.2) -> outer lane x=28.55 -> North-W rail (-Y inner) -> #0 GND pad
                 [
                     [p_gnd[0], p_gnd[1], p_gnd[2]],
                     [p_gnd[0], p_gnd[1], 18.5],
@@ -579,7 +577,7 @@ def _build_3d_wires(topo: dict, strips: list[dict]) -> list[dict]:
                     [round(nx_esp + WIRE_LANE_PITCH, 2), round(r_n - WIRE_LANE_PITCH, 2), z_r],
                     [dx_pad, round(r_n - WIRE_LANE_PITCH, 2), z_r],
                     [dx_pad, round(r_n - WIRE_LANE_PITCH, 2), 38.5],
-                    [round(dst_pads[0][0], 2), round(dst_pads[0][1], 2), round(dst_pads[0][2], 2)],
+                    [round(dst_pads[2][0], 2), round(dst_pads[2][1], 2), round(dst_pads[2][2], 2)],
                 ],
             ]
             wires_3d.append({
@@ -674,17 +672,19 @@ def _build_3d_wires(topo: dict, strips: list[dict]) -> list[dict]:
 
         elif (f_idx, t_idx) == (8, 9):
             # #8 (stop-6, West exit 107.0, 10.7) -> drop OUTSIDE #8 PCB into South rail -> west to apron-e-south notch (102.6)
-            # -> drop at y=14.6 -> APRON_E tunnel (z=4.6) -> #9!
-            tx = notch_by_id["apron-e-south"] + 1.6  # 102.6
+            # -> drop at y=14.6 -> step east to 104.1 (two 90-deg turns instead of 180-deg hairpin!) -> APRON_E tunnel (z=4.6) -> #9!
+            tx = notch_by_id["apron-e-south"] + 1.2  # 102.2 (inside 98.25..103.75 notch!)
+            tx_tun = 104.8                           # 104.8 (2.6 mm east of tx, inside 96..106 tunnel!)
             rail_layer, z_r = alloc_rail_layer("south", src_ex[0], tx)
             cl = [
                 (src_ex[0], src_ex[1], RAIL_CLEAR_Z),
                 (src_ex[0], r_s, RAIL_CLEAR_Z),
                 (src_ex[0], r_s, z_r),
                 (tx, r_s, z_r),
-                (tx, 14.6, z_r),
-                (tx, 14.6, 4.6),
-                (tx, -3.2, 4.6),
+                (tx, 13.1, z_r),
+                (tx, 13.1, 4.6),
+                (tx_tun, 13.1, 4.6),
+                (tx_tun, -3.2, 4.6),
                 (float(dst_pads[1][0]), -3.2, 4.6),
                 (float(dst_pads[1][0]), -3.2, 11.45),
                 (float(dst_pads[1][0]), -6.5, 11.45),
@@ -698,17 +698,20 @@ def _build_3d_wires(topo: dict, strips: list[dict]) -> list[dict]:
             ]
 
         elif (f_idx, t_idx) == (10, 11):
-            # #10 (APRON_E1, West pads 91.75, -11.0) -> APRON_E tunnel at x=101.0 (OUTSIDE #11 East edge 99.6!)
-            # -> rise at y=12.8 -> straight to #11 East pads!
-            tx = dst_ex[0]  # 101.05 (strictly east of #11 PCB 99.6, inside 98.25..103.75 notch & 96..106 tunnel!)
+            # #10 (APRON_E1, West pads 91.75, -11.0) -> APRON_E tunnel West lane (x=97.6, 4+ mm clear of W8->9!)
+            # -> North to y=14.8 (north of W8->9 drop y=13.1, south of bogie!) -> East at z=6.2 to x=101.05
+            # -> rise to RAIL_CLEAR_Z -> 90 deg South to y=10.7 -> 90 deg West to #11 East pads!
+            tx_in = 97.6
+            tx_rise = dst_ex[0]  # 101.05
             cl = [
                 (src_ex[0], float(src_pads[1][1]), 11.45),
                 (src_ex[0], -2.8, 11.45),
                 (src_ex[0], -2.8, 6.2),
-                (tx, -2.8, 6.2),
-                (tx, 12.8, 6.2),
-                (tx, 12.8, RAIL_CLEAR_Z),
-                (tx, dst_ex[1], RAIL_CLEAR_Z),
+                (tx_in, -2.8, 6.2),
+                (tx_in, 14.8, 6.2),
+                (tx_rise, 14.8, 6.2),
+                (tx_rise, 14.8, RAIL_CLEAR_Z),
+                (tx_rise, dst_ex[1], RAIL_CLEAR_Z),
             ]
 
         elif (f_idx, t_idx) == (11, 12):
@@ -738,13 +741,14 @@ def _build_3d_wires(topo: dict, strips: list[dict]) -> list[dict]:
                 ])
 
         elif (f_idx, t_idx) == (14, 15):
-            # #14 (B, West pads 5.95, 8.0) -> enter South rail at x=7.2 (clear of west_w wall x<=5.6!)
-            # -> east to apron-w-south notch (x=15.8) -> exit THROUGH notch -> drop to z=10.5 -> y=7.0 -> x=9.4 -> z=4.6 -> #15!
+            # #14 (B, West pads 5.95, 8.0, flowing -X) -> turn 90 deg North at x=5.95, z=RAIL_CLEAR_Z to y=12.8
+            # -> turn 90 deg East to x=15.8 (strictly South of ESP32 y>=14.0) -> drop to z=10.5
+            # -> turn 90 deg South to y=7.0 -> West to x=9.4 -> drop to z=4.6 -> APRON_W tunnel -> #15!
             nx_aw = notch_by_id["apron-w-south"]  # 15.8
             cl = [
-                (7.2, r_s, 35.0),
-                (nx_aw, r_s, 35.0),
-                (nx_aw, 12.8, 35.0),
+                (float(src_pads[1][0]), float(src_pads[1][1]), RAIL_CLEAR_Z),
+                (float(src_pads[1][0]), 12.8, RAIL_CLEAR_Z),
+                (nx_aw, 12.8, RAIL_CLEAR_Z),
                 (nx_aw, 12.8, 10.5),
                 (nx_aw, 7.0, 10.5),
                 (9.4, 7.0, 10.5),
@@ -779,8 +783,8 @@ def _build_3d_wires(topo: dict, strips: list[dict]) -> list[dict]:
 
         elif (f_idx, t_idx) == (16, 17):
             # #16 (stop-10, East pads 45.65, 44.0, z=41.5) -> drop at x=47.8 (clear of terrace & bogie!) to z=16.5
-            # (above ULN2003 z<=13.6, below GT2 belt z>=26.5 & bogie z>=27.3) -> rise outside #17 West notch (58.0, 40.2)
-            # -> enter notch at x=62.2 (STRICTLY west of #17's 5050 chip x=64.2..69.2!) -> north to #17 North pads (47.45)!
+            # -> rise outside #17 West notch (58.0, 40.2) -> enter notch at x=62.2 (STRICTLY west of #17's 5050 chip!)
+            # -> north to y=48.1 -> east to x=66.7 -> turn 90 deg South into #17 North pads (47.45, matching -Y flow)!
             z_under = 16.5
             cl = [
                 (float(src_pads[1][0]), float(src_pads[1][1]), 36.2),
@@ -790,29 +794,83 @@ def _build_3d_wires(topo: dict, strips: list[dict]) -> list[dict]:
                 (58.0, 40.2, z_under),
                 (58.0, 40.2, 36.6),
                 (62.2, 40.2, 36.6),
-                (62.2, 45.2, 36.6),
-                (float(dst_pads[1][0]), 45.2, 36.6),
+                (62.2, 48.1, 36.6),
+                (float(dst_pads[1][0]), 48.1, 36.6),
             ]
 
         elif (f_idx, t_idx) == (17, 18):
-            # #17 (N9E9 pedestal, South pads 66.7, 32.95) -> #18 (stop-9, North pads 78.8, 38.75):
-            # Exit #17 East 6.0x3.4 notch at y=36.0 (inside 31.6..37.6 notch AND strictly north of #18's 5050 chip y<=34.1!)
-            cl = [
-                (float(src_pads[1][0]), float(src_pads[1][1]), 36.6),
-                (float(src_pads[1][0]), 36.0, 36.6),
-                (float(dst_pads[1][0]), 36.0, 36.6),
-                (float(dst_pads[1][0]), float(dst_pads[1][1]), 36.6),
+            # #17 (N9E9 pedestal, South pads 66.7, 32.95, flowing -Y) -> #18 (stop-9, North pads 78.8, 38.75, flowing -Y):
+            # Clean parallel 90-deg bends through #17 East notch (y=31.6..37.6) and corridor (x=73.7..75.7) with 1.0 mm spacing!
+            z_c = 36.6
+            conductors = [
+                [  # 5V (East pad 69.7 -> 81.8): straight East at 32.95, never crossed by DATA/GND!
+                    [round(src_pads[0][0], 2), round(src_pads[0][1], 2), round(src_pads[0][2], 2)],
+                    [73.7, round(src_pads[0][1], 2), z_c],
+                    [73.7, 41.5, z_c],
+                    [round(dst_pads[0][0], 2), 41.5, z_c],
+                    [round(dst_pads[0][0], 2), round(dst_pads[0][1], 2), round(dst_pads[0][2], 2)],
+                ],
+                [  # DATA (Center pad 66.7 -> 78.8): step South to 32.30 (0.65 mm clear of 5V!)
+                    [round(src_pads[1][0], 2), round(src_pads[1][1], 2), round(src_pads[1][2], 2)],
+                    [round(src_pads[1][0], 2), 32.30, z_c],
+                    [74.7, 32.30, z_c],
+                    [74.7, 40.5, z_c],
+                    [round(dst_pads[1][0], 2), 40.5, z_c],
+                    [round(dst_pads[1][0], 2), round(dst_pads[1][1], 2), round(dst_pads[1][2], 2)],
+                ],
+                [  # GND (West pad 63.7 -> 75.8): step South to 31.70 (inside 31.6..37.6 notch, 0.60 mm clear of DATA!)
+                    [round(src_pads[2][0], 2), round(src_pads[2][1], 2), round(src_pads[2][2], 2)],
+                    [round(src_pads[2][0], 2), 31.70, z_c],
+                    [75.7, 31.70, z_c],
+                    [75.7, round(dst_pads[2][1], 2), z_c],
+                    [round(dst_pads[2][0], 2), round(dst_pads[2][1], 2), round(dst_pads[2][2], 2)],
+                ],
             ]
+            wires_3d.append({
+                "from": f_idx,
+                "to": t_idx,
+                "kind": kind,
+                "layer": rail_layer,
+                "group": "harness",
+                "conductors": conductors,
+            })
+            continue
 
         elif (f_idx, t_idx) == (18, 19):
-            # #18 (stop-9, South pads 78.8, 24.25) -> #19 (MON, West exit 84.2, 39.0):
-            # Step north 1.8 mm to y=26.1 (clear of bogie y<=22.8, clear of #18 5050 chip y>=28.9, above 36.40 PCB!)
-            cl = [
-                (float(src_pads[1][0]), 24.25, 36.65),
-                (float(src_pads[1][0]), 26.1, 36.65),
-                (dst_ex[0], 26.1, 36.65),
-                (dst_ex[0], dst_ex[1], 36.65),
+            # #18 (stop-9, South pads 78.8, 24.25, flowing -Y) -> #19 (MON, West pads 86.75, 39.0, flowing +X):
+            # Clean parallel 90-deg bends strictly North of bogie sled (y>=23.3) with 1.0 mm spacing!
+            z_c = 36.65
+            conductors = [
+                [  # 5V (East pad 81.8 -> North pad 42.0): straight East at 24.25, never crossed by DATA/GND!
+                    [round(src_pads[0][0], 2), round(src_pads[0][1], 2), round(src_pads[0][2], 2)],
+                    [83.2, round(src_pads[0][1], 2), z_c],
+                    [83.2, round(dst_pads[0][1], 2), z_c],
+                    [round(dst_pads[0][0], 2), round(dst_pads[0][1], 2), round(dst_pads[0][2], 2)],
+                ],
+                [  # DATA (Center pad 78.8 -> Center pad 39.0): step South to 23.65 (0.60 mm clear of 5V!)
+                    [round(src_pads[1][0], 2), round(src_pads[1][1], 2), round(src_pads[1][2], 2)],
+                    [round(src_pads[1][0], 2), 23.65, z_c],
+                    [84.2, 23.65, z_c],
+                    [84.2, round(dst_pads[1][1], 2), z_c],
+                    [round(dst_pads[1][0], 2), round(dst_pads[1][1], 2), round(dst_pads[1][2], 2)],
+                ],
+                [  # GND (West pad 75.8 -> South pad 36.0): step South to 23.05 (0.60 mm clear of DATA, > bogie!)
+                    [round(src_pads[2][0], 2), round(src_pads[2][1], 2), round(src_pads[2][2], 2)],
+                    [round(src_pads[2][0], 2), 23.05, z_c],
+                    [85.2, 23.05, z_c],
+                    [85.2, round(dst_pads[2][1], 2), z_c],
+                    [round(dst_pads[2][0], 2), round(dst_pads[2][1], 2), round(dst_pads[2][2], 2)],
+                ],
             ]
+            wires_3d.append({
+                "from": f_idx,
+                "to": t_idx,
+                "kind": kind,
+                "layer": rail_layer,
+                "group": "harness",
+                "conductors": conductors,
+            })
+            continue
 
         else:
             # #19 (MON, East pads 101.25, 39.0) -> #20 (T, West pads 103.75, 49.2): courtyard hop at z=36.65!
