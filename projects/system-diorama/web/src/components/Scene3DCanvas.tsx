@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { getCameraMVP, poseFromTarget, useFreeCamera } from "@/lib/camera";
-import { buildSceneMesh, extractPartBounds, pickPart } from "@/lib/webgl";
+import { buildSceneMesh, createGpuWebGLContext, extractPartBounds, pickPart, type GLContext, type GpuContextInfo } from "@/lib/webgl";
 import type { PartMeta, ScenePart } from "@/lib/types";
 
 interface Scene3DCanvasProps {
@@ -25,10 +25,11 @@ export function Scene3DCanvas({
 }: Scene3DCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const mvpRef = useRef<Float32Array | null>(null);
+  const [gpuInfo, setGpuInfo] = useState<Pick<GpuContextInfo, "version" | "renderer" | "shortLabel" | "isSoftware"> | null>(null);
   const bounds = useMemo(() => extractPartBounds(parts), [parts]);
   const meshRef = useRef<Float32Array | null>(null);
   const glStateRef = useRef<{
-    gl: WebGLRenderingContext;
+    gl: GLContext;
     program: WebGLProgram;
     vbo: WebGLBuffer;
     count: number;
@@ -65,8 +66,15 @@ export function Scene3DCanvas({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const gl = canvas.getContext("webgl", { antialias: true, alpha: false });
-    if (!gl) return;
+    const ctx = createGpuWebGLContext(canvas);
+    if (!ctx) return;
+    const { gl } = ctx;
+    setGpuInfo({
+      version: ctx.version,
+      renderer: ctx.renderer,
+      shortLabel: ctx.shortLabel,
+      isSoftware: ctx.isSoftware,
+    });
 
     const compile = (type: number, source: string) => {
       const sh = gl.createShader(type)!;
@@ -156,6 +164,18 @@ export function Scene3DCanvas({
       <div className="pointer-events-none absolute left-3 top-3 max-w-[calc(100%-130px)] rounded-lg border border-slate-700/70 bg-slate-950/75 px-3 py-1.5 text-xs text-slate-300 backdrop-blur">
         Drag to look · WASD / Arrows move · Space up · Shift down · Scroll forward/back
       </div>
+      {gpuInfo && (
+        <div
+          title={`${gpuInfo.version.toUpperCase()} · ${gpuInfo.renderer}`}
+          className={`pointer-events-none absolute bottom-3 right-3 rounded-lg border px-2.5 py-1 font-mono text-[11px] backdrop-blur ${
+            gpuInfo.isSoftware
+              ? "border-amber-500/50 bg-amber-950/80 text-amber-200"
+              : "border-emerald-500/35 bg-slate-950/80 text-emerald-300"
+          }`}
+        >
+          {gpuInfo.version.toUpperCase()} · {gpuInfo.shortLabel}
+        </div>
+      )}
       <button
         type="button"
         onClick={reset}

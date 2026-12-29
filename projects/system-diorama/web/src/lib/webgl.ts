@@ -266,6 +266,83 @@ export function pickPart(
   return bestMeta;
 }
 
+export type GLContext = WebGL2RenderingContext | WebGLRenderingContext;
+
+export interface GpuContextInfo {
+  gl: GLContext;
+  version: "webgl2" | "webgl";
+  vendor: string;
+  renderer: string;
+  shortLabel: string;
+  isSoftware: boolean;
+}
+
+const SOFTWARE_RENDERER_RE = /swiftshader|llvmpipe|softpipe|software|microsoft basic render|mesa\/offscreen/i;
+
+function summarizeRenderer(renderer: string): string {
+  const cleaned = renderer
+    .replace(/^ANGLE\s*\(([^,]+),\s*/i, "")
+    .replace(/,\s*OpenGL.*$/i, "")
+    .replace(/\)\s*$/i, "")
+    .replace(/Direct3D\d+.*$/i, "")
+    .replace(/vs_\d+_\d+.*$/i, "")
+    .replace(/\(0x[0-9a-f]+\)/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const rtx = cleaned.match(/(?:NVIDIA\s+)?(GeForce\s+(?:RTX|GTX)\s+\d{3,4}(?:\s+(?:Ti|SUPER))?)/i);
+  if (rtx) return rtx[1];
+  const radeon = cleaned.match(/(Radeon\s+(?:RX\s+)?[A-Za-z0-9-]+)/i);
+  if (radeon) return radeon[1];
+  const intel = cleaned.match(/(Intel(?:\(R\))?\s+(?:Arc|Iris|UHD|HD)\s+[A-Za-z0-9\s]+?)(?:\s+Graphics)?$/i);
+  if (intel) return intel[1].replace("(R)", "").trim();
+  return cleaned.length > 28 ? `${cleaned.slice(0, 27)}…` : cleaned || "GPU";
+}
+
+/**
+ * Create a hardware-accelerated WebGL context requesting the discrete/high-performance GPU
+ * (WebGL2 first, with WebGL1 fallback) and report the active GPU renderer info.
+ */
+export function createGpuWebGLContext(canvas: HTMLCanvasElement): GpuContextInfo | null {
+  const attrs: WebGLContextAttributes = {
+    antialias: true,
+    alpha: false,
+    depth: true,
+    powerPreference: "high-performance",
+    failIfMajorPerformanceCaveat: false,
+  };
+
+  let version: "webgl2" | "webgl" = "webgl2";
+  let gl: GLContext | null = canvas.getContext("webgl2", attrs);
+  if (!gl) {
+    version = "webgl";
+    gl = canvas.getContext("webgl", attrs);
+  }
+  if (!gl) return null;
+
+  let vendor = "";
+  let renderer = "";
+  const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+  if (dbg) {
+    vendor = String(gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) ?? "");
+    renderer = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) ?? "");
+  }
+  if (!renderer) {
+    renderer = String(gl.getParameter(gl.RENDERER) ?? "WebGL GPU");
+  }
+  if (!vendor) {
+    vendor = String(gl.getParameter(gl.VENDOR) ?? "");
+  }
+
+  return {
+    gl,
+    version,
+    vendor,
+    renderer,
+    shortLabel: summarizeRenderer(renderer),
+    isSoftware: SOFTWARE_RENDERER_RE.test(renderer),
+  };
+}
+
 export function mulMat4(a: Float32Array, b: Float32Array): Float32Array {
   const o = new Float32Array(16);
   for (let i = 0; i < 4; i++) {

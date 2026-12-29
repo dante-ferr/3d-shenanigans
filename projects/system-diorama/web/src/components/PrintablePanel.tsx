@@ -1,10 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Cpu, Crosshair, Eye, EyeOff, Layers, Paintbrush, Radio, RefreshCw, RotateCcw } from "lucide-react";
-import { getCameraMVP, poseFromTarget, useFreeCamera } from "@/lib/camera";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Cpu, Crosshair, Eye, EyeOff, Layers, Paintbrush, Radio, RefreshCw, RotateCcw, Sparkles, Sun } from "lucide-react";
+import { getCameraMVP, poseFromTarget, useFreeCamera, type FreeCameraState } from "@/lib/camera";
 import { buildOverlayMesh, type PrintableOverlayPayload } from "@/lib/electronicsOverlay";
-import { invertMat4 } from "@/lib/webgl";
+import {
+  buildLedLightUniforms,
+  createPrintableRenderPipeline,
+  MAX_SHADER_LIGHTS,
+  type LedLightUniformData,
+  type PrintableRenderPipeline,
+} from "@/lib/printableShaders";
+import {
+  DEFAULT_PRINTABLE_VIEWER_SETTINGS,
+  loadPrintableViewerSettings,
+  savePrintableViewerSettings,
+  type PrintableViewerCamera,
+  type PrintableViewerSettings,
+} from "@/lib/printableViewerSettings";
+import { createGpuWebGLContext, invertMat4, type GpuContextInfo } from "@/lib/webgl";
 
 interface PrintableFile {
   name: string;
@@ -22,7 +36,7 @@ interface ColorRule {
 
 interface ParsedStl {
   name: string;
-  /** Interleaved [x, y, z, r, g, b] per vertex */
+  /** Interleaved [x, y, z, nx, ny, nz, r, g, b] per vertex */
   verts: Float32Array;
   triCount: number;
   volCm3: number;
@@ -126,25 +140,13 @@ function parseStl(
     if (84 + triCount * 50 === bytes.byteLength) isBinary = true;
   }
 
-  // Three-point directional lighting for crisp 3D clay/sculpture shading
-  const light1 = [0.45, -0.55, 0.70];
-  const light2 = [-0.60, 0.40, 0.45];
-  const shadeNormal = (nx: number, ny: number, nz: number, col: [number, number, number]): [number, number, number] => {
-    const len = Math.hypot(nx, ny, nz) || 1;
-    const x = nx / len, y = ny / len, z = nz / len;
-    const d1 = Math.max(0, x * light1[0] + y * light1[1] + z * light1[2]);
-    const d2 = Math.max(0, x * light2[0] + y * light2[1] + z * light2[2]);
-    const k = Math.min(1.18, 0.34 + 0.62 * d1 + 0.24 * d2);
-    return [col[0] * k, col[1] * k, col[2] * k];
-  };
-
   let minX = Infinity, minY = Infinity, minZ = Infinity;
   let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
 
   if (isBinary) {
     const view = new DataView(buf);
     const triCount = view.getUint32(80, true);
-    const out = new Float32Array(triCount * 18);
+    const out = new Float32Array(triCount * 27);
     let o = 0;
     let vol6 = 0;
     for (let i = 0; i < triCount; i++) {
@@ -156,21 +158,21 @@ function parseStl(
       const az = rawAz + zOffset, bz = rawBz + zOffset, cz = rawCz + zOffset;
       const ux = bx - ax, uy = by - ay, uz = bz - az;
       const vx = cx - ax, vy = cy - ay, vz = cz - az;
-      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-      const nlen = Math.hypot(nx, ny, nz) || 1;
-      const triBase = colorRules.length
+      const rawNx = uy * vz - uz * vy, rawNy = uz * vx - ux * vz, rawNz = ux * vy - uy * vx;
+      const nlen = Math.hypot(rawNx, rawNy, rawNz) || 1;
+      const nx = rawNx / nlen, ny = rawNy / nlen, nz = rawNz / nlen;
+      const [r, g, b] = colorRules.length
         ? pickTriColor(
-            (ax + bx + cx) / 3 - (0.15 * nx) / nlen,
-            (ay + by + cy) / 3 - (0.15 * ny) / nlen,
-            (rawAz + rawBz + rawCz) / 3 - (0.15 * nz) / nlen,
+            (ax + bx + cx) / 3 - 0.15 * nx,
+            (ay + by + cy) / 3 - 0.15 * ny,
+            (rawAz + rawBz + rawCz) / 3 - 0.15 * nz,
             baseColor,
             colorRules,
           )
         : baseColor;
-      const [r, g, b] = shadeNormal(nx, ny, nz, triBase);
-      out[o++] = ax; out[o++] = ay; out[o++] = az; out[o++] = r; out[o++] = g; out[o++] = b;
-      out[o++] = bx; out[o++] = by; out[o++] = bz; out[o++] = r; out[o++] = g; out[o++] = b;
-      out[o++] = cx; out[o++] = cy; out[o++] = cz; out[o++] = r; out[o++] = g; out[o++] = b;
+      out[o++] = ax; out[o++] = ay; out[o++] = az; out[o++] = nx; out[o++] = ny; out[o++] = nz; out[o++] = r; out[o++] = g; out[o++] = b;
+      out[o++] = bx; out[o++] = by; out[o++] = bz; out[o++] = nx; out[o++] = ny; out[o++] = nz; out[o++] = r; out[o++] = g; out[o++] = b;
+      out[o++] = cx; out[o++] = cy; out[o++] = cz; out[o++] = nx; out[o++] = ny; out[o++] = nz; out[o++] = r; out[o++] = g; out[o++] = b;
       minX = Math.min(minX, ax, bx, cx); maxX = Math.max(maxX, ax, bx, cx);
       minY = Math.min(minY, ay, by, cy); maxY = Math.max(maxY, ay, by, cy);
       minZ = Math.min(minZ, az, bz, cz); maxZ = Math.max(maxZ, az, bz, cz);
@@ -197,7 +199,7 @@ function parseStl(
     nums.push(parseFloat(m[1]), parseFloat(m[2]), parseFloat(m[3]));
   }
   const triCount = Math.floor(nums.length / 9);
-  const out = new Float32Array(triCount * 18);
+  const out = new Float32Array(triCount * 27);
   let o = 0;
   let vol6 = 0;
   for (let i = 0; i < triCount; i++) {
@@ -209,21 +211,21 @@ function parseStl(
     const az = rawAz + zOffset, bz = rawBz + zOffset, cz = rawCz + zOffset;
     const ux = bx - ax, uy = by - ay, uz = bz - az;
     const vx = cx - ax, vy = cy - ay, vz = cz - az;
-    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    const nlen = Math.hypot(nx, ny, nz) || 1;
-    const triBase = colorRules.length
+    const rawNx = uy * vz - uz * vy, rawNy = uz * vx - ux * vz, rawNz = ux * vy - uy * vx;
+    const nlen = Math.hypot(rawNx, rawNy, rawNz) || 1;
+    const nx = rawNx / nlen, ny = rawNy / nlen, nz = rawNz / nlen;
+    const [r, g, b] = colorRules.length
       ? pickTriColor(
-          (ax + bx + cx) / 3 - (0.15 * nx) / nlen,
-          (ay + by + cy) / 3 - (0.15 * ny) / nlen,
-          (rawAz + rawBz + rawCz) / 3 - (0.15 * nz) / nlen,
+          (ax + bx + cx) / 3 - 0.15 * nx,
+          (ay + by + cy) / 3 - 0.15 * ny,
+          (rawAz + rawBz + rawCz) / 3 - 0.15 * nz,
           baseColor,
           colorRules,
         )
       : baseColor;
-    const [r, g, b] = shadeNormal(nx, ny, nz, triBase);
-    out[o++] = ax; out[o++] = ay; out[o++] = az; out[o++] = r; out[o++] = g; out[o++] = b;
-    out[o++] = bx; out[o++] = by; out[o++] = bz; out[o++] = r; out[o++] = g; out[o++] = b;
-    out[o++] = cx; out[o++] = cy; out[o++] = cz; out[o++] = r; out[o++] = g; out[o++] = b;
+    out[o++] = ax; out[o++] = ay; out[o++] = az; out[o++] = nx; out[o++] = ny; out[o++] = nz; out[o++] = r; out[o++] = g; out[o++] = b;
+    out[o++] = bx; out[o++] = by; out[o++] = bz; out[o++] = nx; out[o++] = ny; out[o++] = nz; out[o++] = r; out[o++] = g; out[o++] = b;
+    out[o++] = cx; out[o++] = cy; out[o++] = cz; out[o++] = nx; out[o++] = ny; out[o++] = nz; out[o++] = r; out[o++] = g; out[o++] = b;
     minX = Math.min(minX, ax, bx, cx); maxX = Math.max(maxX, ax, bx, cx);
     minY = Math.min(minY, ay, by, cy); maxY = Math.max(maxY, ay, by, cy);
     minZ = Math.min(minZ, az, bz, cz); maxZ = Math.max(maxZ, az, bz, cz);
@@ -310,10 +312,10 @@ function pickStlPart(
     const { part, tMin } = candidates[c];
     if (tMin >= bestT) break;
     const v = part.verts;
-    for (let i = 0; i < v.length; i += 18) {
+    for (let i = 0; i < v.length; i += 27) {
       const ax = v[i], ay = v[i + 1], az = v[i + 2];
-      const e1x = v[i + 6] - ax, e1y = v[i + 7] - ay, e1z = v[i + 8] - az;
-      const e2x = v[i + 12] - ax, e2y = v[i + 13] - ay, e2z = v[i + 14] - az;
+      const e1x = v[i + 9] - ax, e1y = v[i + 10] - ay, e1z = v[i + 11] - az;
+      const e2x = v[i + 18] - ax, e2y = v[i + 19] - ay, e2z = v[i + 20] - az;
       const px = dy * e2z - dz * e2y;
       const py = dz * e2x - dx * e2z;
       const pz = dx * e2y - dy * e2x;
@@ -338,6 +340,22 @@ function pickStlPart(
   return bestName;
 }
 
+function snapshotCamera(cam: FreeCameraState): PrintableViewerCamera {
+  return {
+    pos: [cam.pos[0], cam.pos[1], cam.pos[2]],
+    yaw: cam.yaw,
+    pitch: cam.pitch,
+  };
+}
+
+function applyCamera(cam: FreeCameraState, pose: PrintableViewerCamera): void {
+  cam.pos[0] = pose.pos[0];
+  cam.pos[1] = pose.pos[1];
+  cam.pos[2] = pose.pos[2];
+  cam.yaw = pose.yaw;
+  cam.pitch = pose.pitch;
+}
+
 export function PrintablePanel() {
   const [files, setFiles] = useState<PrintableFile[]>([]);
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
@@ -346,10 +364,19 @@ export function PrintablePanel() {
   const [showElectronics, setShowElectronics] = useState(false);
   const [overlayData, setOverlayData] = useState<PrintableOverlayPayload | null>(null);
   const [painted, setPainted] = useState(true);
+  const [shaderMode, setShaderMode] = useState(DEFAULT_PRINTABLE_VIEWER_SETTINGS.shaderMode);
+  const [ambientIntensity, setAmbientIntensity] = useState(DEFAULT_PRINTABLE_VIEWER_SETTINGS.ambientIntensity);
+  const [ledIntensity, setLedIntensity] = useState(DEFAULT_PRINTABLE_VIEWER_SETTINGS.ledIntensity);
+  const [activeLedStop, setActiveLedStop] = useState(DEFAULT_PRINTABLE_VIEWER_SETTINGS.activeLedStop);
+  const [gpuInfo, setGpuInfo] = useState<Pick<GpuContextInfo, "version" | "renderer" | "shortLabel" | "isSoftware"> | null>(null);
+  const [palettes, setPalettes] = useState<string[]>([]);
+  const [activePalette, setActivePalette] = useState<string>("");
+  const [switchingPalette, setSwitchingPalette] = useState(false);
   const [hoverHighlight, setHoverHighlight] = useState(true);
   const [hoveredPart, setHoveredPart] = useState<string | null>(null);
   const [selectedPart, setSelectedPart] = useState<string | null>(null);
   const [live, setLive] = useState(true);
+  const [settingsReady, setSettingsReady] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<string>("");
   const [parsed, setParsed] = useState<ParsedStl[]>([]);
   const [printPlan, setPrintPlan] = useState<PrintPlan | null>(null);
@@ -359,9 +386,57 @@ export function PrintablePanel() {
   const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fpsBadgeRef = useRef<HTMLSpanElement | null>(null);
   const hasInitCenterRef = useRef(false);
   const mvpRef = useRef<Float32Array | null>(null);
-  const glRef = useRef<{ gl: WebGLRenderingContext; program: WebGLProgram; vbo: WebGLBuffer; count: number } | null>(null);
+  const pipelineRef = useRef<PrintableRenderPipeline | null>(null);
+  const shaderStateRef = useRef<{
+    shaderMode: boolean;
+    ambientIntensity: number;
+    ledIntensity: number;
+    leds: LedLightUniformData;
+  }>({
+    shaderMode: DEFAULT_PRINTABLE_VIEWER_SETTINGS.shaderMode,
+    ambientIntensity: DEFAULT_PRINTABLE_VIEWER_SETTINGS.ambientIntensity,
+    ledIntensity: DEFAULT_PRINTABLE_VIEWER_SETTINGS.ledIntensity,
+    leds: {
+      ledCount: 0,
+      count: 0,
+      positions: new Float32Array(MAX_SHADER_LIGHTS * 4),
+      colors: new Float32Array(MAX_SHADER_LIGHTS * 3),
+      posKey: "0:0:0",
+    },
+  });
+  const settingsRef = useRef<PrintableViewerSettings>({
+    hidden,
+    exploded,
+    boxOnly,
+    showElectronics,
+    painted,
+    shaderMode,
+    ambientIntensity,
+    ledIntensity,
+    activeLedStop,
+    hoverHighlight,
+    live,
+    selectedPart,
+    camera: null,
+  });
+  settingsRef.current = {
+    hidden,
+    exploded,
+    boxOnly,
+    showElectronics,
+    painted,
+    shaderMode,
+    ambientIntensity,
+    ledIntensity,
+    activeLedStop,
+    hoverHighlight,
+    live,
+    selectedPart,
+    camera: settingsRef.current.camera,
+  };
 
   const fetchPrintable = useCallback(async (force = false) => {
     try {
@@ -435,11 +510,52 @@ export function PrintablePanel() {
   }, [exploded, painted]);
 
   useEffect(() => {
-    fetchPrintable(true);
-  }, [fetchPrintable]);
+    let cancelled = false;
+    fetch("/api/printable-palettes", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { palettes?: string[]; activePalette?: string } | null) => {
+        if (cancelled || !data) return;
+        setPalettes(data.palettes ?? []);
+        setActivePalette(data.activePalette ?? "");
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handlePaletteChange = useCallback(
+    async (nextPalette: string) => {
+      if (!nextPalette || switchingPalette) return;
+      setSwitchingPalette(true);
+      try {
+        const res = await fetch("/api/printable-palettes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ palette: nextPalette }),
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as { activePalette?: string };
+        setActivePalette(data.activePalette ?? nextPalette);
+        if (!painted) {
+          setPainted(true);
+        } else {
+          await fetchPrintable(true);
+        }
+      } finally {
+        setSwitchingPalette(false);
+      }
+    },
+    [fetchPrintable, painted, switchingPalette],
+  );
 
   useEffect(() => {
-    if (!showElectronics || overlayData) return;
+    if (!settingsReady) return;
+    fetchPrintable(true);
+  }, [fetchPrintable, settingsReady]);
+
+  useEffect(() => {
+    if ((!showElectronics && !shaderMode) || overlayData) return;
     let cancelled = false;
     fetch("/api/printable-overlay", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
@@ -452,13 +568,13 @@ export function PrintablePanel() {
     return () => {
       cancelled = true;
     };
-  }, [showElectronics, overlayData]);
+  }, [showElectronics, shaderMode, overlayData]);
 
   useEffect(() => {
-    if (!live) return;
+    if (!settingsReady || !live) return;
     const id = setInterval(() => fetchPrintable(false), 2500);
     return () => clearInterval(id);
-  }, [live, fetchPrintable]);
+  }, [live, fetchPrintable, settingsReady]);
 
   useEffect(() => {
     if (!hoverHighlight) {
@@ -493,12 +609,23 @@ export function PrintablePanel() {
     [parsed, hidden, boxOnly],
   );
 
-  // Non-printable visual reference overlay (electronics, 24x WS2812B strips, 3D wires).
+  // Non-printable visual reference overlay (electronics, 21x WS2812B strips, 3D wires).
   // Strictly excluded from filament grams, print time, bounding box, and STL part list.
   const overlayVerts = useMemo(() => {
     if (!showElectronics || !overlayData) return null;
     return buildOverlayMesh(overlayData, { exploded, boxOnly });
   }, [showElectronics, overlayData, exploded, boxOnly]);
+
+  const ledLightUniforms = useMemo(
+    () => buildLedLightUniforms(overlayData?.leds ?? [], { exploded, boxOnly, activeStop: activeLedStop }),
+    [overlayData, exploded, boxOnly, activeLedStop],
+  );
+  shaderStateRef.current = {
+    shaderMode,
+    ambientIntensity,
+    ledIntensity,
+    leds: ledLightUniforms,
+  };
 
   const initialPose = useMemo(() => poseFromTarget([75, 34, 38], 0.55, 0.48, 280), []);
 
@@ -519,6 +646,78 @@ export function PrintablePanel() {
       setHoveredIfChanged(null);
     },
   });
+
+  const persistSettings = useCallback(() => {
+    const next: PrintableViewerSettings = {
+      ...settingsRef.current,
+      camera: snapshotCamera(camRef.current),
+    };
+    settingsRef.current = next;
+    savePrintableViewerSettings(next);
+  }, [camRef]);
+
+  useLayoutEffect(() => {
+    const stored = loadPrintableViewerSettings();
+    if (stored) {
+      setHidden(stored.hidden);
+      setExploded(stored.exploded);
+      setBoxOnly(stored.boxOnly);
+      setShowElectronics(stored.showElectronics);
+      setPainted(stored.painted);
+      setShaderMode(stored.shaderMode);
+      setAmbientIntensity(stored.ambientIntensity);
+      setLedIntensity(stored.ledIntensity);
+      setActiveLedStop(stored.activeLedStop);
+      setHoverHighlight(stored.hoverHighlight);
+      setLive(stored.live);
+      setSelectedPart(stored.selectedPart);
+      settingsRef.current = stored;
+      if (stored.camera) {
+        applyCamera(camRef.current, stored.camera);
+        hasInitCenterRef.current = true;
+      }
+    }
+    setSettingsReady(true);
+  }, [camRef]);
+
+  useEffect(() => {
+    if (!settingsReady) return;
+    persistSettings();
+  }, [
+    settingsReady,
+    persistSettings,
+    hidden,
+    exploded,
+    boxOnly,
+    showElectronics,
+    painted,
+    shaderMode,
+    ambientIntensity,
+    ledIntensity,
+    activeLedStop,
+    hoverHighlight,
+    live,
+    selectedPart,
+  ]);
+
+  useEffect(() => {
+    if (!settingsReady) return;
+    const id = window.setInterval(() => persistSettings(), 400);
+    const onHide = () => persistSettings();
+    window.addEventListener("pagehide", onHide);
+    window.addEventListener("beforeunload", onHide);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener("pagehide", onHide);
+      window.removeEventListener("beforeunload", onHide);
+      persistSettings();
+    };
+  }, [settingsReady, persistSettings]);
+
+  const resetView = useCallback(() => {
+    reset();
+    persistSettings();
+  }, [reset, persistSettings]);
   const totalTris = useMemo(() => visibleParts.reduce((s, p) => s + p.triCount, 0), [visibleParts]);
   const allPartsVisible = visibleParts.length === files.length && files.length > 0;
   const totalGrams = useMemo(() => {
@@ -545,22 +744,16 @@ export function PrintablePanel() {
   }, [visibleParts]);
 
   useEffect(() => {
-    const st = glRef.current;
-    if (!st) return;
+    const pipeline = pipelineRef.current;
+    if (!pipeline) return;
     const stlFloats = visibleParts.reduce((s, p) => s + p.verts.length, 0);
-    const overlayFloats = overlayVerts ? overlayVerts.length : 0;
-    const merged = new Float32Array(stlFloats + overlayFloats);
+    const stlMerged = new Float32Array(stlFloats);
     let offset = 0;
     for (const p of visibleParts) {
-      merged.set(p.verts, offset);
+      stlMerged.set(p.verts, offset);
       offset += p.verts.length;
     }
-    if (overlayVerts) {
-      merged.set(overlayVerts, offset);
-    }
-    st.gl.bindBuffer(st.gl.ARRAY_BUFFER, st.vbo);
-    st.gl.bufferData(st.gl.ARRAY_BUFFER, merged, st.gl.STATIC_DRAW);
-    st.count = (stlFloats + overlayFloats) / 6;
+    pipeline.uploadMesh(stlMerged, overlayVerts);
     if (visibleParts.length > 0) {
       const center: [number, number, number] = [
         (bounds.min[0] + bounds.max[0]) / 2,
@@ -575,41 +768,25 @@ export function PrintablePanel() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const gl = canvas.getContext("webgl", { antialias: true, alpha: false });
-    if (!gl) return;
+    const ctx = createGpuWebGLContext(canvas);
+    if (!ctx) return;
+    const { gl, version } = ctx;
+    setGpuInfo({
+      version,
+      renderer: ctx.renderer,
+      shortLabel: ctx.shortLabel,
+      isSoftware: ctx.isSoftware,
+    });
 
-    const compile = (type: number, source: string) => {
-      const sh = gl.createShader(type)!;
-      gl.shaderSource(sh, source);
-      gl.compileShader(sh);
-      return sh;
-    };
-    const program = gl.createProgram()!;
-    gl.attachShader(
-      program,
-      compile(
-        gl.VERTEX_SHADER,
-        `attribute vec3 aPos; attribute vec3 aColor; uniform mat4 uMVP; varying vec3 vColor;
-         void main() { gl_Position = uMVP * vec4(aPos, 1.0); vColor = aColor; }`,
-      ),
-    );
-    gl.attachShader(
-      program,
-      compile(
-        gl.FRAGMENT_SHADER,
-        `precision mediump float; varying vec3 vColor; void main() { gl_FragColor = vec4(vColor, 1.0); }`,
-      ),
-    );
-    gl.linkProgram(program);
-
-    const vbo = gl.createBuffer()!;
-    glRef.current = { gl, program, vbo, count: 0 };
+    const pipeline = createPrintableRenderPipeline(gl, version === "webgl2");
+    pipelineRef.current = pipeline;
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.max(1, Math.floor(rect.width * dpr));
       canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      pipeline.resize(canvas.width, canvas.height);
     };
     resize();
     const ro = new ResizeObserver(resize);
@@ -617,30 +794,37 @@ export function PrintablePanel() {
 
     let raf = 0;
     let last = performance.now();
+    let fpsAccum = 0;
+    let fpsFrames = 0;
     const draw = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      const rawDt = (now - last) / 1000;
+      const dt = Math.min(0.05, Math.max(0, rawDt));
       last = now;
       step(dt);
 
-      const st = glRef.current;
-      if (st) {
-        gl.viewport(0, 0, canvas.width, canvas.height);
-        gl.clearColor(0.067, 0.082, 0.106, 1);
-        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        if (st.count > 0) {
-          const mvp = getCameraMVP(camRef.current, canvas.width, canvas.height);
-          mvpRef.current = mvp;
-          gl.enable(gl.DEPTH_TEST);
-          gl.useProgram(st.program);
-          gl.uniformMatrix4fv(gl.getUniformLocation(st.program, "uMVP"), false, mvp);
-          gl.bindBuffer(gl.ARRAY_BUFFER, st.vbo);
-          const pos = gl.getAttribLocation(st.program, "aPos");
-          const col = gl.getAttribLocation(st.program, "aColor");
-          gl.enableVertexAttribArray(pos);
-          gl.enableVertexAttribArray(col);
-          gl.vertexAttribPointer(pos, 3, gl.FLOAT, false, 24, 0);
-          gl.vertexAttribPointer(col, 3, gl.FLOAT, false, 24, 12);
-          gl.drawArrays(gl.TRIANGLES, 0, st.count);
+      const p = pipelineRef.current;
+      if (p) {
+        const s = shaderStateRef.current;
+        const cam = camRef.current;
+        const mvp = getCameraMVP(cam, canvas.width, canvas.height);
+        mvpRef.current = mvp;
+        p.render({
+          width: canvas.width,
+          height: canvas.height,
+          mvp,
+          cameraPos: [cam.pos[0], cam.pos[1], cam.pos[2]],
+          shaderMode: s.shaderMode,
+          ambientIntensity: s.ambientIntensity,
+          ledIntensity: s.ledIntensity,
+          leds: s.leds,
+        });
+        fpsAccum += rawDt;
+        fpsFrames += 1;
+        if (fpsAccum >= 0.35 && fpsBadgeRef.current) {
+          const fps = Math.round(fpsFrames / fpsAccum);
+          fpsBadgeRef.current.textContent = s.shaderMode ? `Live Shadows · ${fps} fps` : "";
+          fpsAccum = 0;
+          fpsFrames = 0;
         }
       }
       raf = requestAnimationFrame(draw);
@@ -649,6 +833,8 @@ export function PrintablePanel() {
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      pipeline.dispose();
+      pipelineRef.current = null;
     };
   }, [camRef, step]);
 
@@ -689,6 +875,22 @@ export function PrintablePanel() {
               <Paintbrush className="h-3.5 w-3.5" />
               {painted ? "Painted Preview" : "Raw Clay"}
             </button>
+            {palettes.length > 0 && (
+              <select
+                aria-label="Color palette"
+                value={activePalette}
+                disabled={switchingPalette}
+                onChange={(e) => handlePaletteChange(e.target.value)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-sky-400/70 focus:border-sky-400 focus:outline-none disabled:opacity-50"
+                title="Switch painted preview color palette"
+              >
+                {palettes.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            )}
             <button
               type="button"
               onClick={() => setBoxOnly((b) => !b)}
@@ -698,6 +900,17 @@ export function PrintablePanel() {
               title="Show only the open diorama box, harness, and drive mechanism (hide lid, buildings, arches & car)"
             >
               {boxOnly ? "Box Only" : "Box + City"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShaderMode((s) => !s)}
+              className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+                shaderMode ? "border-amber-400 bg-amber-400/20 text-amber-200" : "border-slate-700 bg-slate-900 text-slate-200 hover:border-slate-500"
+              }`}
+              title="Toggle live GPU deferred shader with ambient SSAO + 21 omnidirectional shadowed WS2812B LEDs"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {shaderMode ? "LED Shader" : "Shader"}
             </button>
             <button
               type="button"
@@ -737,6 +950,55 @@ export function PrintablePanel() {
             </button>
           </div>
         </div>
+
+        {shaderMode && (
+          <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-amber-400/30 bg-slate-900/80 px-3 py-2 text-xs text-slate-200">
+            <label className="flex items-center gap-2">
+              <Sun className="h-3.5 w-3.5 text-sky-300" />
+              <span className="text-slate-400">Ambient</span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={Math.round(ambientIntensity * 100)}
+                onChange={(e) => setAmbientIntensity(Number(e.target.value) / 100)}
+                className="h-1.5 w-24 accent-sky-400"
+              />
+              <span className="w-8 font-mono text-[11px] text-slate-300">{Math.round(ambientIntensity * 100)}%</span>
+            </label>
+            <label className="flex items-center gap-2">
+              <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+              <span className="text-slate-400">LEDs ({ledLightUniforms.ledCount})</span>
+              <input
+                type="range"
+                min={0}
+                max={200}
+                value={Math.round(ledIntensity * 100)}
+                onChange={(e) => setLedIntensity(Number(e.target.value) / 100)}
+                className="h-1.5 w-24 accent-amber-400"
+              />
+              <span className="w-9 font-mono text-[11px] text-slate-300">{Math.round(ledIntensity * 100)}%</span>
+            </label>
+            <div className="flex flex-wrap items-center gap-1">
+              <span className="mr-1 text-slate-400">Focus Stop</span>
+              {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((stop) => (
+                <button
+                  key={stop}
+                  type="button"
+                  onClick={() => setActiveLedStop(stop)}
+                  className={`rounded px-1.5 py-0.5 font-mono text-[11px] transition ${
+                    activeLedStop === stop
+                      ? "bg-amber-400 font-semibold text-slate-950"
+                      : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                  }`}
+                  title={stop === 0 ? "Even warm glow across all stops" : `Focus workspace stop ${stop} LED`}
+                >
+                  {stop === 0 ? "All" : stop}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="relative h-[680px] w-full overflow-hidden rounded-xl border border-slate-800 bg-[#11151b] lg:h-auto lg:min-h-0 lg:flex-1">
           <canvas
@@ -782,13 +1044,35 @@ export function PrintablePanel() {
           )}
           <button
             type="button"
-            onClick={reset}
+            onClick={resetView}
             title="Reset camera (R)"
             className="absolute right-3 top-3 flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/85 px-2.5 py-1.5 text-xs text-slate-200 backdrop-blur hover:border-amber-400/60 hover:text-amber-300"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Reset view
           </button>
+          {gpuInfo && (
+            <div className="pointer-events-none absolute bottom-3 right-3 flex items-center gap-2">
+              {shaderMode && (
+                <span
+                  ref={fpsBadgeRef}
+                  className="rounded-lg border border-amber-400/40 bg-slate-950/85 px-2.5 py-1 font-mono text-[11px] text-amber-200 backdrop-blur"
+                >
+                  Live Shadows
+                </span>
+              )}
+              <div
+                title={`${gpuInfo.version.toUpperCase()} · ${gpuInfo.renderer}`}
+                className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] backdrop-blur ${
+                  gpuInfo.isSoftware
+                    ? "border-amber-500/50 bg-amber-950/80 text-amber-200"
+                    : "border-emerald-500/35 bg-slate-950/80 text-emerald-300"
+                }`}
+              >
+                {gpuInfo.version.toUpperCase()} · {gpuInfo.shortLabel}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

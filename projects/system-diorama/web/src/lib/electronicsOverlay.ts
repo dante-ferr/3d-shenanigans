@@ -77,12 +77,21 @@ function shiftPartZ(part: OverlayElectronicPart, dz: number): ScenePart {
   return { ...part, z: part.z + dz };
 }
 
-function shade(color: ColorRGB, k: number): ColorRGB {
-  return [color[0] * k, color[1] * k, color[2] * k];
-}
-
 function pushTri(out: number[], a: Vec3, b: Vec3, c: Vec3, color: ColorRGB): void {
-  out.push(...a, ...color, ...b, ...color, ...c, ...color);
+  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+  const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+  let nx = uy * vz - uz * vy;
+  let ny = uz * vx - ux * vz;
+  let nz = ux * vy - uy * vx;
+  const len = Math.hypot(nx, ny, nz) || 1;
+  nx /= len;
+  ny /= len;
+  nz /= len;
+  out.push(
+    a[0], a[1], a[2], nx, ny, nz, color[0], color[1], color[2],
+    b[0], b[1], b[2], nx, ny, nz, color[0], color[1], color[2],
+    c[0], c[1], c[2], nx, ny, nz, color[0], color[1], color[2],
+  );
 }
 
 function pushQuad(out: number[], a: Vec3, b: Vec3, c: Vec3, d: Vec3, color: ColorRGB): void {
@@ -101,12 +110,12 @@ function addBoxRaw(
   color: ColorRGB,
 ): void {
   const x0 = x, x1 = x + w, y0 = y, y1 = y + d, z0 = z, z1 = z + h;
-  pushQuad(out, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], shade(color, 1.08));
-  pushQuad(out, [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [x1, y0, z0], shade(color, 0.45));
-  pushQuad(out, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], shade(color, 0.78));
-  pushQuad(out, [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], shade(color, 0.90));
-  pushQuad(out, [x1, y1, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1], shade(color, 0.70));
-  pushQuad(out, [x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], shade(color, 0.84));
+  pushQuad(out, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], color);
+  pushQuad(out, [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [x1, y0, z0], color);
+  pushQuad(out, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], color);
+  pushQuad(out, [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], color);
+  pushQuad(out, [x1, y1, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1], color);
+  pushQuad(out, [x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], color);
 }
 
 /**
@@ -191,8 +200,7 @@ function addTubeSegment(out: number[], a: Vec3, b: Vec3, r: number, color: Color
   }
   for (let i = 0; i < sides; i++) {
     const j = (i + 1) % sides;
-    const k = 0.72 + 0.30 * Math.abs(Math.sin((i / sides) * Math.PI));
-    pushQuad(out, ringA[i], ringA[j], ringB[j], ringB[i], shade(color, k));
+    pushQuad(out, ringA[i], ringA[j], ringB[j], ringB[i], color);
   }
 }
 
@@ -226,8 +234,37 @@ function addConductors(out: number[], wire: OverlayWireEdge, dz: number): void {
 }
 
 /**
- * Build an interleaved Float32Array ([x, y, z, r, g, b] per vertex) for all non-printable
- * visual reference overlays (electronics, 24x WS2812B strips, 3D routed wires).
+ * Expand a 6-float [x, y, z, r, g, b] triangle buffer from buildSceneMesh into
+ * a 9-float [x, y, z, nx, ny, nz, r, g, b] buffer with unit face normals.
+ */
+function withFaceNormals(src: Float32Array): Float32Array {
+  const triCount = Math.floor(src.length / 18);
+  const out = new Float32Array(triCount * 27);
+  let o = 0;
+  for (let t = 0; t < triCount; t++) {
+    const i = t * 18;
+    const ax = src[i], ay = src[i + 1], az = src[i + 2];
+    const bx = src[i + 6], by = src[i + 7], bz = src[i + 8];
+    const cx = src[i + 12], cy = src[i + 13], cz = src[i + 14];
+    const ux = bx - ax, uy = by - ay, uz = bz - az;
+    const vx = cx - ax, vy = cy - ay, vz = cz - az;
+    let nx = uy * vz - uz * vy;
+    let ny = uz * vx - ux * vz;
+    let nz = ux * vy - uy * vx;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    nx /= len;
+    ny /= len;
+    nz /= len;
+    out[o++] = ax; out[o++] = ay; out[o++] = az; out[o++] = nx; out[o++] = ny; out[o++] = nz; out[o++] = src[i + 3]; out[o++] = src[i + 4]; out[o++] = src[i + 5];
+    out[o++] = bx; out[o++] = by; out[o++] = bz; out[o++] = nx; out[o++] = ny; out[o++] = nz; out[o++] = src[i + 9]; out[o++] = src[i + 10]; out[o++] = src[i + 11];
+    out[o++] = cx; out[o++] = cy; out[o++] = cz; out[o++] = nx; out[o++] = ny; out[o++] = nz; out[o++] = src[i + 15]; out[o++] = src[i + 16]; out[o++] = src[i + 17];
+  }
+  return out;
+}
+
+/**
+ * Build an interleaved Float32Array ([x, y, z, nx, ny, nz, r, g, b] per vertex) for all non-printable
+ * visual reference overlays (electronics, 21x WS2812B strips, 3D routed wires).
  */
 export function buildOverlayMesh(
   payload: PrintableOverlayPayload,
@@ -241,7 +278,7 @@ export function buildOverlayMesh(
     if (boxOnly && (part.group === "buildings" || part.group === "car")) continue;
     activeParts.push(shiftPartZ(part, groupZOffset(part.group, exploded)));
   }
-  const elecMesh = buildSceneMesh(activeParts);
+  const elecMesh = withFaceNormals(buildSceneMesh(activeParts));
 
   // 2) 24x exact WS2812B 5050 LED strip segments + 3D routed 3-wire bundles
   const extra: number[] = [];
