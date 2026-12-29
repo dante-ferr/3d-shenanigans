@@ -266,6 +266,7 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
     add_rule("parked-car-2", deck, [19.0, 28.1, z_terr - 0.1], [24.0, 36.3, z_terr + 3.6], PARKED_CAR_2)
     for idx, (bx, by) in enumerate([(84.2, 26.8), (103.8, 26.8), (84.2, 51.2), (103.8, 51.2), (130.5, 72.0)]):
         add_rule(f"bench-{idx+1}", deck, [bx - 2.3, by - 0.9, z_main + 0.05], [bx + 2.3, by + 0.9, z_main + 2.2], BENCH_WOOD)
+    add_rule("bench-se", deck, [147.0 - 0.9, 8.8 - 2.3, z_main + 0.05], [147.0 + 0.9, 8.8 + 2.3, z_main + 2.2], BENCH_WOOD)
 
     planters = [
         (79.4, 28.4, z_main, 2.8, 2.0), (79.4, 49.6, z_main, 2.8, 2.0),
@@ -273,18 +274,19 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
         (4.2, 48.0, z_terr, 3.0, 2.4), (31.2, 48.0, z_terr, 3.0, 2.4),
         (22.2, 5.6, z_terr, 2.8, 2.0), (32.8, 5.6, z_terr, 2.8, 2.0),
         (130.5, 67.2, z_main, 3.6, 2.0),
+        (141.0, 2.8, z_main, 4.6, 2.0),
         (136.5, -16.2, z_main, 2.8, 1.8), (145.5, -16.2, z_main, 2.8, 1.8),
     ]
     for idx, (px, py, pz, pw_p, pd_p) in enumerate(planters):
         add_rule(f"planter-stone-{idx+1}", deck, [px - pw_p / 2 - 0.2, py - pd_p / 2 - 0.2, pz + 0.02], [px + pw_p / 2 + 0.2, py + pd_p / 2 + 0.2, pz + 1.0], PLANTER_STONE)
         add_rule(f"planter-hedge-{idx+1}", deck, [px - pw_p / 2 - 0.1, py - pd_p / 2 - 0.1, pz + 1.0], [px + pw_p / 2 + 0.1, py + pd_p / 2 + 0.1, pz + 2.4], HEDGE_GREEN)
 
-    for idx, (bx, by) in enumerate([(88.6, 25.6), (90.8, 25.6), (97.2, 25.6), (99.4, 25.6), (109.4, 34.5), (109.4, 43.5)]):
+    for idx, (bx, by) in enumerate([(88.6, 25.6), (90.8, 25.6), (97.2, 25.6), (99.4, 25.6), (109.4, 34.5), (109.4, 43.5), (133.6, 8.0), (133.6, 12.5)]):
         add_rule(f"bollard-{idx+1}", deck, [bx - 0.8, by - 0.8, z_main + 0.05], [bx + 0.8, by + 0.8, z_main + 2.1], BOLLARD_STONE)
 
-    # 4 cybernetic telemetry pylons (dark titanium body + muted burnt-orange beacon cap!)
+    # 5 cybernetic telemetry pylons (dark titanium body + muted burnt-orange beacon cap!)
     for idx, (px_p, py_p, ph_p) in enumerate([
-        (53.5, 6.5, 3.8), (52.5, 71.5, 3.8), (130.5, 76.2, 3.6), (120.5, 36.5, 2.9),
+        (53.5, 6.5, 3.8), (52.5, 71.5, 3.8), (130.5, 76.2, 3.6), (120.5, 36.5, 2.9), (134.8, 3.0, 3.4),
     ]):
         cap_z = z_main + (ph_p - 0.72)
         add_rule(f"cyber-pylon-body-{idx+1}", deck, [px_p - 1.25, py_p - 1.25, z_main + 0.02], [px_p + 1.25, py_p + 1.25, cap_z], BOLLARD_STONE)

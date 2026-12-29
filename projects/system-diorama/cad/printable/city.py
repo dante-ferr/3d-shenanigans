@@ -1635,11 +1635,18 @@ def _build_street_props(L) -> tuple[list[str], list[str]]:
     props.append(_prop_planter_hedge(145.5, -16.2, z_main, w=2.8, d=1.8))
     props.append(_prop_balustrade(15.2, -19.1, z_apron, 3.6, along_y=False))
 
-    # 4 chunky cybernetic telemetry pylons in open, 100% car-clear plaza corners
+    # SE corner plaza props (between exit road x<=132, RF x=137..144 y=6..12, and F4 y<=0)
+    props.append(_prop_planter_hedge(141.0, 2.8, z_main, w=4.6, d=2.0))
+    props.append(_prop_park_bench(147.0, 8.8, z_main, rot_z=90.0))
+    for bx, by in [(133.6, 8.0), (133.6, 12.5)]:
+        props.append(_prop_bollard(bx, by, z_main))
+
+    # 5 chunky cybernetic telemetry pylons in open, 100% car-clear plaza corners
     props.append(_prop_cyber_pylon(53.5, 6.5, z_main, height=3.8))
     props.append(_prop_cyber_pylon(52.5, 71.5, z_main, height=3.8))
     props.append(_prop_cyber_pylon(130.5, 76.2, z_main, height=3.6))
     props.append(_prop_cyber_pylon(120.5, 36.5, z_main, height=2.9))
+    props.append(_prop_cyber_pylon(134.8, 3.0, z_main, height=3.4))
 
     # Crosswalk bars run across the front road (along Y), stacked along the road (along X).
     for k in range(-2, 3):
@@ -1741,6 +1748,10 @@ def _build_plaza_circuit_traces(L) -> list[str]:
         [(102.0, 64.2), (107.2, 64.2), (107.2, 68.2)],
         [(134.2, 15.0), (134.2, 22.5), (138.2, 22.5)],
         [(134.2, 54.5), (134.2, 65.5), (135.8, 67.0)],
+        # Open SE corner plaza hub radiating from SE telemetry pylon (134.8, 3.0) around RF (x=137..144, y=6..12)
+        [(134.8, 3.0), (134.8, 10.5), (135.8, 11.5)],
+        [(134.8, 3.0), (137.2, 4.6), (146.2, 4.6), (147.8, 3.0)],
+        [(145.4, 4.6), (145.4, 12.6), (147.5, 12.6)],
         # East high apron terrace front promenade (between F4 y=-14..0 and south balustrade y=-19.1)
         [(141.0, -14.4), (141.0, -16.4), (139.6, -17.8)],
         [(141.0, -16.4), (142.4, -17.8)],
