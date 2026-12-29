@@ -6,7 +6,7 @@ Features:
   engraved assembly codes (1-10, LW, M, T, C, W1, W2, E1-E3, A1-A4), Art-Deco 'SYS-TOWN'
   plaque, and chunky printable street/plaza props (parked mini-cars, benches, planters,
   hedges, bollards, civic steps, cafe kiosk, balustrades). Street markings stay
-  paint-only on the plan; the printed road stays smooth.
+  flat paint on the smooth printed road.
 - 20 modular bldg_*.stl blocks in assembled world coordinates, each with a flat solid
   keyed 1.0 mm base plate, centered LED aperture, matching underside engraved assembly
   code (readable when flipped!), hollow light shafts, internal light-baffle walls, and
@@ -1913,7 +1913,7 @@ def generate_city_deck_scad() -> str:
     road_cuts_list.append(scad_polyhedron(lr_cut_verts, lr_faces))
     cuts.append(scad_color(ROAD_ASPHALT, "union() {\n" + "\n".join(road_cuts_list) + "\n}"))
 
-    # 4. Parking lot recess & wheel stops. Stall lines stay paint-only.
+    # 4. Parking lot recess & wheel stops. Stall lines stay flat paint.
     for lot in L.data.get("parking", []):
         px_l, py_l, pw_l, pd_l = float(lot["x"]), float(lot["y"]), float(lot["w"]), float(lot["d"])
         pz_l = L.walk_z(px_l + pw_l / 2.0)

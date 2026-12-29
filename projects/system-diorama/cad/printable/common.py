@@ -241,6 +241,11 @@ def export_scad_to_stl(scad_source: str, name: str, *, quiet: bool = False) -> d
             f"OpenSCAD produced empty STL for {name}.\nSTDERR:\n{proc.stderr}"
         )
 
+    if name in {"city_deck_main", "city_deck"}:
+        from .road_marks import imprint_flat_road_marks
+
+        tris = imprint_flat_road_marks(tris)
+
     _write_binary_stl(bin_tmp, tris, f"System Diorama - {name} (Bambu Lab A1 mini)")
     if raw_tmp.exists():
         raw_tmp.unlink()

@@ -57,15 +57,17 @@ Proposal (paint reference shown in [plan.svg](concepts/current/drawings/plan.svg
 
 Paint these lines flat in muted warm off-white/cream (for example ivory or
 light warm gray) over the dark road color so they stay readable at desk
-scale without overpowering the architecture.
+scale without overpowering the architecture. The printed deck keeps a
+smooth road and parking surface; the markings have no printed volume.
+The painted 3D preview shows the same flat lines.
 
 - **Dashed cycle centerline**: A single continuous dashed line following the
   cycle centerline (1.75 mm dashes, 1.25 mm gaps, ~0.15 mm stroke weight),
   including smooth dashed curves through **both junctions** (left exit and
   front-right exit) so the closed loop reads continuously.
 - **Monument crosswalk**: A 5-bar zebra crosswalk on the front straight
-  segment directly in front of the clock monument (`cx = 94`), bars ~5.2 mm
-  long across the 7 mm road, ~0.65 mm wide with ~0.65 mm gaps.
+  segment directly in front of the clock monument (`cx = 94`). The bars run
+  parallel to the road, ~6.4 mm long, ~0.60 mm wide, with ~0.50 mm gaps.
 - **Exit stop / yield bars**: Solid transverse bars (~0.3–0.4 mm thick,
   inset ~0.9 mm from each curb) just before each exit joins the cycle:
   - Left exit at `x = 49` (between the terrace ramp end and the cycle edge).

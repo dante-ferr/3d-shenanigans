@@ -175,9 +175,10 @@ class PlanDrawing:
             f'<path d="{c.rounded_rect_d(cl_l, cl_f, cl_r, cl_b, cl_rad)}" '
             f'fill="none" stroke="#e6dfd0" stroke-width="1.2" stroke-dasharray="14 10" opacity="0.75"/>'
         )
-        cw_bars, cw_bar_w, cw_gap = 5, 0.65, 0.65
-        cw_x0 = monument["cx"] - (cw_bars * cw_bar_w + (cw_bars - 1) * cw_gap) / 2
-        cw_y0, cw_h = road["front"] + 0.9, road["width"] - 1.8
+        cw_bars, cw_bar_w, cw_gap, cw_len = 5, 0.60, 0.50, 6.4
+        cw_span = cw_bars * cw_bar_w + (cw_bars - 1) * cw_gap
+        cw_x0 = monument["cx"] - cw_len / 2
+        cw_y0 = road["front"] + (road["width"] - cw_span) / 2
 
         return [
             c.rect(left_sq_x, left_sq_y - 0.2, left_sq_w, left_sq_d + 0.2, "#3a414c", "none", 0),
@@ -187,7 +188,7 @@ class PlanDrawing:
             f'<path d="{top_fillet_arc_d}" fill="none" stroke="#c9a227" stroke-width="1.4"/>',
             f'<path d="{fillet_road_arc_d}" fill="none" stroke="#c9a227" stroke-width="1.4"/>',
             centerline_svg,
-            *[c.rect(cw_x0 + i * (cw_bar_w + cw_gap), cw_y0, cw_bar_w, cw_h, "#ede7d8", "none", 0) for i in range(cw_bars)],
+            *[c.rect(cw_x0, cw_y0 + i * (cw_bar_w + cw_gap), cw_len, cw_bar_w, "#ede7d8", "none", 0) for i in range(cw_bars)],
             c.line(road["left"] - 1.0, left_exit["y"] + 0.9, road["left"] - 1.0, left_exit["y"] + left_exit["d"] - 0.9, "#ede7d8", 2.6),
             c.line(right_exit["x"] + 0.9, fillet_cy, right_exit["x"] + right_exit["w"] - 0.9, fillet_cy, "#ede7d8", 2.6),
             *[mark for lot in L.data.get("parking", []) for mark in c.parking_marks(lot)],

@@ -1,4 +1,5 @@
 {
+  "palette": "cool-tech",
   "rules": [
     {
       "name": "plinth-body",
@@ -438,215 +439,6 @@
       ]
     },
     {
-      "name": "parking-stall-line-1",
-      "file": "city_deck_main.stl",
-      "min": [
-        10.64,
-        29.15,
-        46.4
-      ],
-      "max": [
-        11.36,
-        37.65,
-        46.8
-      ],
-      "color": [
-        0.74,
-        0.8,
-        0.85
-      ]
-    },
-    {
-      "name": "parking-stall-line-2",
-      "file": "city_deck_main.stl",
-      "min": [
-        17.64,
-        29.15,
-        46.4
-      ],
-      "max": [
-        18.36,
-        37.65,
-        46.8
-      ],
-      "color": [
-        0.74,
-        0.8,
-        0.85
-      ]
-    },
-    {
-      "name": "parking-stall-line-3",
-      "file": "city_deck_main.stl",
-      "min": [
-        24.64,
-        29.15,
-        46.4
-      ],
-      "max": [
-        25.36,
-        37.65,
-        46.8
-      ],
-      "color": [
-        0.74,
-        0.8,
-        0.85
-      ]
-    },
-    {
-      "name": "parking-entry-line",
-      "file": "city_deck_main.stl",
-      "min": [
-        4.35,
-        28.45,
-        46.4
-      ],
-      "max": [
-        31.65,
-        29.2,
-        46.8
-      ],
-      "color": [
-        0.74,
-        0.8,
-        0.85
-      ]
-    },
-    {
-      "name": "crosswalk-1",
-      "file": "city_deck_main.stl",
-      "min": [
-        90.48,
-        16.85,
-        40.2
-      ],
-      "max": [
-        91.32,
-        22.15,
-        40.6
-      ],
-      "color": [
-        0.74,
-        0.8,
-        0.85
-      ]
-    },
-    {
-      "name": "crosswalk-2",
-      "file": "city_deck_main.stl",
-      "min": [
-        92.03,
-        16.85,
-        40.2
-      ],
-      "max": [
-        92.87,
-        22.15,
-        40.6
-      ],
-      "color": [
-        0.74,
-        0.8,
-        0.85
-      ]
-    },
-    {
-      "name": "crosswalk-3",
-      "file": "city_deck_main.stl",
-      "min": [
-        93.58,
-        16.85,
-        40.2
-      ],
-      "max": [
-        94.42,
-        22.15,
-        40.6
-      ],
-      "color": [
-        0.74,
-        0.8,
-        0.85
-      ]
-    },
-    {
-      "name": "crosswalk-4",
-      "file": "city_deck_main.stl",
-      "min": [
-        95.13,
-        16.85,
-        40.2
-      ],
-      "max": [
-        95.97,
-        22.15,
-        40.6
-      ],
-      "color": [
-        0.74,
-        0.8,
-        0.85
-      ]
-    },
-    {
-      "name": "crosswalk-5",
-      "file": "city_deck_main.stl",
-      "min": [
-        96.68,
-        16.85,
-        40.2
-      ],
-      "max": [
-        97.52,
-        22.15,
-        40.6
-      ],
-      "color": [
-        0.74,
-        0.8,
-        0.85
-      ]
-    },
-    {
-      "name": "stopbar-left",
-      "file": "city_deck_main.stl",
-      "min": [
-        48.05,
-        16.85,
-        40.2
-      ],
-      "max": [
-        48.9,
-        22.15,
-        40.6
-      ],
-      "color": [
-        0.74,
-        0.8,
-        0.85
-      ]
-    },
-    {
-      "name": "stopbar-right",
-      "file": "city_deck_main.stl",
-      "min": [
-        125.85,
-        7.95,
-        40.2
-      ],
-      "max": [
-        131.15,
-        8.8,
-        40.6
-      ],
-      "color": [
-        0.74,
-        0.8,
-        0.85
-      ]
-    },
-    {
       "name": "parked-car-1",
       "file": "city_deck_main.stl",
       "min": [
@@ -771,6 +563,25 @@
       "max": [
         132.8,
         72.9,
+        42.9
+      ],
+      "color": [
+        0.3,
+        0.42,
+        0.49
+      ]
+    },
+    {
+      "name": "bench-se",
+      "file": "city_deck_main.stl",
+      "min": [
+        146.1,
+        6.5,
+        40.75
+      ],
+      "max": [
+        147.9,
+        11.1,
         42.9
       ],
       "color": [
@@ -1125,6 +936,44 @@
       "name": "planter-stone-10",
       "file": "city_deck_main.stl",
       "min": [
+        138.5,
+        1.6,
+        40.72
+      ],
+      "max": [
+        143.5,
+        4.0,
+        41.7
+      ],
+      "color": [
+        0.6,
+        0.65,
+        0.71
+      ]
+    },
+    {
+      "name": "planter-hedge-10",
+      "file": "city_deck_main.stl",
+      "min": [
+        138.6,
+        1.7,
+        41.7
+      ],
+      "max": [
+        143.4,
+        3.9,
+        43.1
+      ],
+      "color": [
+        0.18,
+        0.42,
+        0.4
+      ]
+    },
+    {
+      "name": "planter-stone-11",
+      "file": "city_deck_main.stl",
+      "min": [
         134.9,
         -17.3,
         40.72
@@ -1141,7 +990,7 @@
       ]
     },
     {
-      "name": "planter-hedge-10",
+      "name": "planter-hedge-11",
       "file": "city_deck_main.stl",
       "min": [
         135.0,
@@ -1160,7 +1009,7 @@
       ]
     },
     {
-      "name": "planter-stone-11",
+      "name": "planter-stone-12",
       "file": "city_deck_main.stl",
       "min": [
         143.9,
@@ -1179,7 +1028,7 @@
       ]
     },
     {
-      "name": "planter-hedge-11",
+      "name": "planter-hedge-12",
       "file": "city_deck_main.stl",
       "min": [
         144.0,
@@ -1303,6 +1152,44 @@
       "max": [
         110.2,
         44.3,
+        42.8
+      ],
+      "color": [
+        0.31,
+        0.36,
+        0.43
+      ]
+    },
+    {
+      "name": "bollard-7",
+      "file": "city_deck_main.stl",
+      "min": [
+        132.8,
+        7.2,
+        40.75
+      ],
+      "max": [
+        134.4,
+        8.8,
+        42.8
+      ],
+      "color": [
+        0.31,
+        0.36,
+        0.43
+      ]
+    },
+    {
+      "name": "bollard-8",
+      "file": "city_deck_main.stl",
+      "min": [
+        132.8,
+        11.7,
+        40.75
+      ],
+      "max": [
+        134.4,
+        13.3,
         42.8
       ],
       "color": [
@@ -1456,6 +1343,44 @@
         121.65,
         37.65,
         43.9
+      ],
+      "color": [
+        0.72,
+        0.41,
+        0.23
+      ]
+    },
+    {
+      "name": "cyber-pylon-body-5",
+      "file": "city_deck_main.stl",
+      "min": [
+        133.55,
+        1.75,
+        40.72
+      ],
+      "max": [
+        136.05,
+        4.25,
+        43.38
+      ],
+      "color": [
+        0.31,
+        0.36,
+        0.43
+      ]
+    },
+    {
+      "name": "cyber-pylon-cap-5",
+      "file": "city_deck_main.stl",
+      "min": [
+        133.65,
+        1.85,
+        43.38
+      ],
+      "max": [
+        135.95,
+        4.15,
+        44.4
       ],
       "color": [
         0.72,
@@ -1714,12 +1639,12 @@
       "name": "deck-label-stop-2",
       "file": "city_deck_main.stl",
       "min": [
-        85.798,
+        88.723,
         69.415,
         38.78
       ],
       "max": [
-        88.122,
+        91.047,
         72.585,
         39.32
       ],
@@ -2094,13 +2019,13 @@
       "name": "deck-label-P8",
       "file": "city_deck_main.stl",
       "min": [
-        123.782,
-        -14.085,
+        123.698,
+        -13.425,
         14.78
       ],
       "max": [
-        128.137,
-        -10.915,
+        126.272,
+        -11.575,
         15.32
       ],
       "color": [
@@ -2126,6 +2051,994 @@
         0.09,
         0.12,
         0.17
+      ]
+    },
+    {
+      "name": "centerline-1",
+      "file": "city_deck_main.stl",
+      "min": [
+        64.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        66.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-2",
+      "file": "city_deck_main.stl",
+      "min": [
+        67.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        69.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-3",
+      "file": "city_deck_main.stl",
+      "min": [
+        70.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        72.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-4",
+      "file": "city_deck_main.stl",
+      "min": [
+        73.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        75.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-5",
+      "file": "city_deck_main.stl",
+      "min": [
+        76.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        78.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-6",
+      "file": "city_deck_main.stl",
+      "min": [
+        79.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        81.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-7",
+      "file": "city_deck_main.stl",
+      "min": [
+        82.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        84.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-8",
+      "file": "city_deck_main.stl",
+      "min": [
+        85.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        87.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-9",
+      "file": "city_deck_main.stl",
+      "min": [
+        97.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        99.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-10",
+      "file": "city_deck_main.stl",
+      "min": [
+        100.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        102.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-11",
+      "file": "city_deck_main.stl",
+      "min": [
+        103.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        105.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-12",
+      "file": "city_deck_main.stl",
+      "min": [
+        106.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        108.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-13",
+      "file": "city_deck_main.stl",
+      "min": [
+        109.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        111.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-14",
+      "file": "city_deck_main.stl",
+      "min": [
+        112.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        114.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-15",
+      "file": "city_deck_main.stl",
+      "min": [
+        64.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        66.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-16",
+      "file": "city_deck_main.stl",
+      "min": [
+        67.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        69.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-17",
+      "file": "city_deck_main.stl",
+      "min": [
+        70.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        72.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-18",
+      "file": "city_deck_main.stl",
+      "min": [
+        73.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        75.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-19",
+      "file": "city_deck_main.stl",
+      "min": [
+        76.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        78.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-20",
+      "file": "city_deck_main.stl",
+      "min": [
+        79.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        81.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-21",
+      "file": "city_deck_main.stl",
+      "min": [
+        82.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        84.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-22",
+      "file": "city_deck_main.stl",
+      "min": [
+        85.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        87.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-23",
+      "file": "city_deck_main.stl",
+      "min": [
+        88.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        90.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-24",
+      "file": "city_deck_main.stl",
+      "min": [
+        91.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        93.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-25",
+      "file": "city_deck_main.stl",
+      "min": [
+        94.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        96.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-26",
+      "file": "city_deck_main.stl",
+      "min": [
+        97.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        99.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-27",
+      "file": "city_deck_main.stl",
+      "min": [
+        100.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        102.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-28",
+      "file": "city_deck_main.stl",
+      "min": [
+        103.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        105.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-29",
+      "file": "city_deck_main.stl",
+      "min": [
+        106.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        108.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-30",
+      "file": "city_deck_main.stl",
+      "min": [
+        109.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        111.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-31",
+      "file": "city_deck_main.stl",
+      "min": [
+        112.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        114.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-32",
+      "file": "city_deck_main.stl",
+      "min": [
+        53.31,
+        30.96,
+        39.95
+      ],
+      "max": [
+        53.69,
+        32.79,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-33",
+      "file": "city_deck_main.stl",
+      "min": [
+        53.31,
+        33.96,
+        39.95
+      ],
+      "max": [
+        53.69,
+        35.79,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-34",
+      "file": "city_deck_main.stl",
+      "min": [
+        53.31,
+        36.96,
+        39.95
+      ],
+      "max": [
+        53.69,
+        38.79,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-35",
+      "file": "city_deck_main.stl",
+      "min": [
+        53.31,
+        39.96,
+        39.95
+      ],
+      "max": [
+        53.69,
+        41.79,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-36",
+      "file": "city_deck_main.stl",
+      "min": [
+        53.31,
+        42.96,
+        39.95
+      ],
+      "max": [
+        53.69,
+        44.79,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-37",
+      "file": "city_deck_main.stl",
+      "min": [
+        128.31,
+        30.96,
+        39.95
+      ],
+      "max": [
+        128.69,
+        32.79,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-38",
+      "file": "city_deck_main.stl",
+      "min": [
+        128.31,
+        33.96,
+        39.95
+      ],
+      "max": [
+        128.69,
+        35.79,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-39",
+      "file": "city_deck_main.stl",
+      "min": [
+        128.31,
+        36.96,
+        39.95
+      ],
+      "max": [
+        128.69,
+        38.79,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-40",
+      "file": "city_deck_main.stl",
+      "min": [
+        128.31,
+        39.96,
+        39.95
+      ],
+      "max": [
+        128.69,
+        41.79,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-41",
+      "file": "city_deck_main.stl",
+      "min": [
+        128.31,
+        42.96,
+        39.95
+      ],
+      "max": [
+        128.69,
+        44.79,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "crosswalk-1",
+      "file": "city_deck_main.stl",
+      "min": [
+        90.76,
+        16.96,
+        39.95
+      ],
+      "max": [
+        97.24,
+        17.64,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "crosswalk-2",
+      "file": "city_deck_main.stl",
+      "min": [
+        90.76,
+        18.06,
+        39.95
+      ],
+      "max": [
+        97.24,
+        18.74,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "crosswalk-3",
+      "file": "city_deck_main.stl",
+      "min": [
+        90.76,
+        19.16,
+        39.95
+      ],
+      "max": [
+        97.24,
+        19.84,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "crosswalk-4",
+      "file": "city_deck_main.stl",
+      "min": [
+        90.76,
+        20.26,
+        39.95
+      ],
+      "max": [
+        97.24,
+        20.94,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "crosswalk-5",
+      "file": "city_deck_main.stl",
+      "min": [
+        90.76,
+        21.36,
+        39.95
+      ],
+      "max": [
+        97.24,
+        22.04,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "stopbar-left",
+      "file": "city_deck_main.stl",
+      "min": [
+        48.76,
+        16.86,
+        39.95
+      ],
+      "max": [
+        49.24,
+        22.14,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "stopbar-right",
+      "file": "city_deck_main.stl",
+      "min": [
+        125.86,
+        7.76,
+        39.95
+      ],
+      "max": [
+        131.14,
+        8.24,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "parking-stall-1",
+      "file": "city_deck_main.stl",
+      "min": [
+        10.785,
+        27.51,
+        46.15
+      ],
+      "max": [
+        11.215,
+        37.49,
+        46.62
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "parking-stall-2",
+      "file": "city_deck_main.stl",
+      "min": [
+        17.785,
+        27.51,
+        46.15
+      ],
+      "max": [
+        18.215,
+        37.49,
+        46.62
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "parking-stall-3",
+      "file": "city_deck_main.stl",
+      "min": [
+        24.785,
+        27.51,
+        46.15
+      ],
+      "max": [
+        25.215,
+        37.49,
+        46.62
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "parking-entry",
+      "file": "city_deck_main.stl",
+      "min": [
+        4.51,
+        37.235,
+        46.15
+      ],
+      "max": [
+        31.49,
+        37.665,
+        46.62
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
       ]
     },
     {
@@ -2528,215 +3441,6 @@
       ]
     },
     {
-      "name": "parking-stall-line-1",
-      "file": "city_deck_apron.stl",
-      "min": [
-        10.64,
-        29.15,
-        46.4
-      ],
-      "max": [
-        11.36,
-        37.65,
-        46.8
-      ],
-      "color": [
-        0.74,
-        0.8,
-        0.85
-      ]
-    },
-    {
-      "name": "parking-stall-line-2",
-      "file": "city_deck_apron.stl",
-      "min": [
-        17.64,
-        29.15,
-        46.4
-      ],
-      "max": [
-        18.36,
-        37.65,
-        46.8
-      ],
-      "color": [
-        0.74,
-        0.8,
-        0.85
-      ]
-    },
-    {
-      "name": "parking-stall-line-3",
-      "file": "city_deck_apron.stl",
-      "min": [
-        24.64,
-        29.15,
-        46.4
-      ],
-      "max": [
-        25.36,
-        37.65,
-        46.8
-      ],
-      "color": [
-        0.74,
-        0.8,
-        0.85
-      ]
-    },
-    {
-      "name": "parking-entry-line",
-      "file": "city_deck_apron.stl",
-      "min": [
-        4.35,
-        28.45,
-        46.4
-      ],
-      "max": [
-        31.65,
-        29.2,
-        46.8
-      ],
-      "color": [
-        0.74,
-        0.8,
-        0.85
-      ]
-    },
-    {
-      "name": "crosswalk-1",
-      "file": "city_deck_apron.stl",
-      "min": [
-        90.48,
-        16.85,
-        40.2
-      ],
-      "max": [
-        91.32,
-        22.15,
-        40.6
-      ],
-      "color": [
-        0.74,
-        0.8,
-        0.85
-      ]
-    },
-    {
-      "name": "crosswalk-2",
-      "file": "city_deck_apron.stl",
-      "min": [
-        92.03,
-        16.85,
-        40.2
-      ],
-      "max": [
-        92.87,
-        22.15,
-        40.6
-      ],
-      "color": [
-        0.74,
-        0.8,
-        0.85
-      ]
-    },
-    {
-      "name": "crosswalk-3",
-      "file": "city_deck_apron.stl",
-      "min": [
-        93.58,
-        16.85,
-        40.2
-      ],
-      "max": [
-        94.42,
-        22.15,
-        40.6
-      ],
-      "color": [
-        0.74,
-        0.8,
-        0.85
-      ]
-    },
-    {
-      "name": "crosswalk-4",
-      "file": "city_deck_apron.stl",
-      "min": [
-        95.13,
-        16.85,
-        40.2
-      ],
-      "max": [
-        95.97,
-        22.15,
-        40.6
-      ],
-      "color": [
-        0.74,
-        0.8,
-        0.85
-      ]
-    },
-    {
-      "name": "crosswalk-5",
-      "file": "city_deck_apron.stl",
-      "min": [
-        96.68,
-        16.85,
-        40.2
-      ],
-      "max": [
-        97.52,
-        22.15,
-        40.6
-      ],
-      "color": [
-        0.74,
-        0.8,
-        0.85
-      ]
-    },
-    {
-      "name": "stopbar-left",
-      "file": "city_deck_apron.stl",
-      "min": [
-        48.05,
-        16.85,
-        40.2
-      ],
-      "max": [
-        48.9,
-        22.15,
-        40.6
-      ],
-      "color": [
-        0.74,
-        0.8,
-        0.85
-      ]
-    },
-    {
-      "name": "stopbar-right",
-      "file": "city_deck_apron.stl",
-      "min": [
-        125.85,
-        7.95,
-        40.2
-      ],
-      "max": [
-        131.15,
-        8.8,
-        40.6
-      ],
-      "color": [
-        0.74,
-        0.8,
-        0.85
-      ]
-    },
-    {
       "name": "parked-car-1",
       "file": "city_deck_apron.stl",
       "min": [
@@ -2861,6 +3565,25 @@
       "max": [
         132.8,
         72.9,
+        42.9
+      ],
+      "color": [
+        0.3,
+        0.42,
+        0.49
+      ]
+    },
+    {
+      "name": "bench-se",
+      "file": "city_deck_apron.stl",
+      "min": [
+        146.1,
+        6.5,
+        40.75
+      ],
+      "max": [
+        147.9,
+        11.1,
         42.9
       ],
       "color": [
@@ -3215,6 +3938,44 @@
       "name": "planter-stone-10",
       "file": "city_deck_apron.stl",
       "min": [
+        138.5,
+        1.6,
+        40.72
+      ],
+      "max": [
+        143.5,
+        4.0,
+        41.7
+      ],
+      "color": [
+        0.6,
+        0.65,
+        0.71
+      ]
+    },
+    {
+      "name": "planter-hedge-10",
+      "file": "city_deck_apron.stl",
+      "min": [
+        138.6,
+        1.7,
+        41.7
+      ],
+      "max": [
+        143.4,
+        3.9,
+        43.1
+      ],
+      "color": [
+        0.18,
+        0.42,
+        0.4
+      ]
+    },
+    {
+      "name": "planter-stone-11",
+      "file": "city_deck_apron.stl",
+      "min": [
         134.9,
         -17.3,
         40.72
@@ -3231,7 +3992,7 @@
       ]
     },
     {
-      "name": "planter-hedge-10",
+      "name": "planter-hedge-11",
       "file": "city_deck_apron.stl",
       "min": [
         135.0,
@@ -3250,7 +4011,7 @@
       ]
     },
     {
-      "name": "planter-stone-11",
+      "name": "planter-stone-12",
       "file": "city_deck_apron.stl",
       "min": [
         143.9,
@@ -3269,7 +4030,7 @@
       ]
     },
     {
-      "name": "planter-hedge-11",
+      "name": "planter-hedge-12",
       "file": "city_deck_apron.stl",
       "min": [
         144.0,
@@ -3393,6 +4154,44 @@
       "max": [
         110.2,
         44.3,
+        42.8
+      ],
+      "color": [
+        0.31,
+        0.36,
+        0.43
+      ]
+    },
+    {
+      "name": "bollard-7",
+      "file": "city_deck_apron.stl",
+      "min": [
+        132.8,
+        7.2,
+        40.75
+      ],
+      "max": [
+        134.4,
+        8.8,
+        42.8
+      ],
+      "color": [
+        0.31,
+        0.36,
+        0.43
+      ]
+    },
+    {
+      "name": "bollard-8",
+      "file": "city_deck_apron.stl",
+      "min": [
+        132.8,
+        11.7,
+        40.75
+      ],
+      "max": [
+        134.4,
+        13.3,
         42.8
       ],
       "color": [
@@ -3546,6 +4345,44 @@
         121.65,
         37.65,
         43.9
+      ],
+      "color": [
+        0.72,
+        0.41,
+        0.23
+      ]
+    },
+    {
+      "name": "cyber-pylon-body-5",
+      "file": "city_deck_apron.stl",
+      "min": [
+        133.55,
+        1.75,
+        40.72
+      ],
+      "max": [
+        136.05,
+        4.25,
+        43.38
+      ],
+      "color": [
+        0.31,
+        0.36,
+        0.43
+      ]
+    },
+    {
+      "name": "cyber-pylon-cap-5",
+      "file": "city_deck_apron.stl",
+      "min": [
+        133.65,
+        1.85,
+        43.38
+      ],
+      "max": [
+        135.95,
+        4.15,
+        44.4
       ],
       "color": [
         0.72,
@@ -3804,12 +4641,12 @@
       "name": "deck-label-stop-2",
       "file": "city_deck_apron.stl",
       "min": [
-        85.798,
+        88.723,
         69.415,
         38.78
       ],
       "max": [
-        88.122,
+        91.047,
         72.585,
         39.32
       ],
@@ -4184,13 +5021,13 @@
       "name": "deck-label-P8",
       "file": "city_deck_apron.stl",
       "min": [
-        123.782,
-        -14.085,
+        123.698,
+        -13.425,
         14.78
       ],
       "max": [
-        128.137,
-        -10.915,
+        126.272,
+        -11.575,
         15.32
       ],
       "color": [
@@ -4216,6 +5053,994 @@
         0.09,
         0.12,
         0.17
+      ]
+    },
+    {
+      "name": "centerline-1",
+      "file": "city_deck_apron.stl",
+      "min": [
+        64.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        66.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-2",
+      "file": "city_deck_apron.stl",
+      "min": [
+        67.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        69.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-3",
+      "file": "city_deck_apron.stl",
+      "min": [
+        70.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        72.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-4",
+      "file": "city_deck_apron.stl",
+      "min": [
+        73.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        75.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-5",
+      "file": "city_deck_apron.stl",
+      "min": [
+        76.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        78.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-6",
+      "file": "city_deck_apron.stl",
+      "min": [
+        79.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        81.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-7",
+      "file": "city_deck_apron.stl",
+      "min": [
+        82.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        84.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-8",
+      "file": "city_deck_apron.stl",
+      "min": [
+        85.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        87.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-9",
+      "file": "city_deck_apron.stl",
+      "min": [
+        97.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        99.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-10",
+      "file": "city_deck_apron.stl",
+      "min": [
+        100.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        102.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-11",
+      "file": "city_deck_apron.stl",
+      "min": [
+        103.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        105.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-12",
+      "file": "city_deck_apron.stl",
+      "min": [
+        106.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        108.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-13",
+      "file": "city_deck_apron.stl",
+      "min": [
+        109.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        111.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-14",
+      "file": "city_deck_apron.stl",
+      "min": [
+        112.96,
+        19.31,
+        39.95
+      ],
+      "max": [
+        114.79,
+        19.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-15",
+      "file": "city_deck_apron.stl",
+      "min": [
+        64.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        66.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-16",
+      "file": "city_deck_apron.stl",
+      "min": [
+        67.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        69.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-17",
+      "file": "city_deck_apron.stl",
+      "min": [
+        70.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        72.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-18",
+      "file": "city_deck_apron.stl",
+      "min": [
+        73.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        75.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-19",
+      "file": "city_deck_apron.stl",
+      "min": [
+        76.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        78.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-20",
+      "file": "city_deck_apron.stl",
+      "min": [
+        79.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        81.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-21",
+      "file": "city_deck_apron.stl",
+      "min": [
+        82.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        84.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-22",
+      "file": "city_deck_apron.stl",
+      "min": [
+        85.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        87.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-23",
+      "file": "city_deck_apron.stl",
+      "min": [
+        88.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        90.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-24",
+      "file": "city_deck_apron.stl",
+      "min": [
+        91.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        93.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-25",
+      "file": "city_deck_apron.stl",
+      "min": [
+        94.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        96.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-26",
+      "file": "city_deck_apron.stl",
+      "min": [
+        97.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        99.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-27",
+      "file": "city_deck_apron.stl",
+      "min": [
+        100.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        102.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-28",
+      "file": "city_deck_apron.stl",
+      "min": [
+        103.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        105.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-29",
+      "file": "city_deck_apron.stl",
+      "min": [
+        106.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        108.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-30",
+      "file": "city_deck_apron.stl",
+      "min": [
+        109.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        111.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-31",
+      "file": "city_deck_apron.stl",
+      "min": [
+        112.96,
+        58.31,
+        39.95
+      ],
+      "max": [
+        114.79,
+        58.69,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-32",
+      "file": "city_deck_apron.stl",
+      "min": [
+        53.31,
+        30.96,
+        39.95
+      ],
+      "max": [
+        53.69,
+        32.79,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-33",
+      "file": "city_deck_apron.stl",
+      "min": [
+        53.31,
+        33.96,
+        39.95
+      ],
+      "max": [
+        53.69,
+        35.79,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-34",
+      "file": "city_deck_apron.stl",
+      "min": [
+        53.31,
+        36.96,
+        39.95
+      ],
+      "max": [
+        53.69,
+        38.79,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-35",
+      "file": "city_deck_apron.stl",
+      "min": [
+        53.31,
+        39.96,
+        39.95
+      ],
+      "max": [
+        53.69,
+        41.79,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-36",
+      "file": "city_deck_apron.stl",
+      "min": [
+        53.31,
+        42.96,
+        39.95
+      ],
+      "max": [
+        53.69,
+        44.79,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-37",
+      "file": "city_deck_apron.stl",
+      "min": [
+        128.31,
+        30.96,
+        39.95
+      ],
+      "max": [
+        128.69,
+        32.79,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-38",
+      "file": "city_deck_apron.stl",
+      "min": [
+        128.31,
+        33.96,
+        39.95
+      ],
+      "max": [
+        128.69,
+        35.79,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-39",
+      "file": "city_deck_apron.stl",
+      "min": [
+        128.31,
+        36.96,
+        39.95
+      ],
+      "max": [
+        128.69,
+        38.79,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-40",
+      "file": "city_deck_apron.stl",
+      "min": [
+        128.31,
+        39.96,
+        39.95
+      ],
+      "max": [
+        128.69,
+        41.79,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "centerline-41",
+      "file": "city_deck_apron.stl",
+      "min": [
+        128.31,
+        42.96,
+        39.95
+      ],
+      "max": [
+        128.69,
+        44.79,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "crosswalk-1",
+      "file": "city_deck_apron.stl",
+      "min": [
+        90.76,
+        16.96,
+        39.95
+      ],
+      "max": [
+        97.24,
+        17.64,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "crosswalk-2",
+      "file": "city_deck_apron.stl",
+      "min": [
+        90.76,
+        18.06,
+        39.95
+      ],
+      "max": [
+        97.24,
+        18.74,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "crosswalk-3",
+      "file": "city_deck_apron.stl",
+      "min": [
+        90.76,
+        19.16,
+        39.95
+      ],
+      "max": [
+        97.24,
+        19.84,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "crosswalk-4",
+      "file": "city_deck_apron.stl",
+      "min": [
+        90.76,
+        20.26,
+        39.95
+      ],
+      "max": [
+        97.24,
+        20.94,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "crosswalk-5",
+      "file": "city_deck_apron.stl",
+      "min": [
+        90.76,
+        21.36,
+        39.95
+      ],
+      "max": [
+        97.24,
+        22.04,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "stopbar-left",
+      "file": "city_deck_apron.stl",
+      "min": [
+        48.76,
+        16.86,
+        39.95
+      ],
+      "max": [
+        49.24,
+        22.14,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "stopbar-right",
+      "file": "city_deck_apron.stl",
+      "min": [
+        125.86,
+        7.76,
+        39.95
+      ],
+      "max": [
+        131.14,
+        8.24,
+        40.42
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "parking-stall-1",
+      "file": "city_deck_apron.stl",
+      "min": [
+        10.785,
+        27.51,
+        46.15
+      ],
+      "max": [
+        11.215,
+        37.49,
+        46.62
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "parking-stall-2",
+      "file": "city_deck_apron.stl",
+      "min": [
+        17.785,
+        27.51,
+        46.15
+      ],
+      "max": [
+        18.215,
+        37.49,
+        46.62
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "parking-stall-3",
+      "file": "city_deck_apron.stl",
+      "min": [
+        24.785,
+        27.51,
+        46.15
+      ],
+      "max": [
+        25.215,
+        37.49,
+        46.62
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
+      ]
+    },
+    {
+      "name": "parking-entry",
+      "file": "city_deck_apron.stl",
+      "min": [
+        4.51,
+        37.235,
+        46.15
+      ],
+      "max": [
+        31.49,
+        37.665,
+        46.62
+      ],
+      "color": [
+        0.9,
+        0.88,
+        0.82
       ]
     },
     {
@@ -4469,12 +6294,12 @@
       "name": "stop-2-label-2",
       "file": "bldg_stop2_w2.stl",
       "min": [
-        85.798,
+        88.723,
         69.415,
         39.88
       ],
       "max": [
-        88.122,
+        91.047,
         72.585,
         40.42
       ],
@@ -5875,13 +7700,13 @@
       "name": "P8-label-A3",
       "file": "bldg_apron_p7p8.stl",
       "min": [
-        123.782,
-        -14.085,
+        123.698,
+        -13.425,
         15.88
       ],
       "max": [
-        128.137,
-        -10.915,
+        126.272,
+        -11.575,
         16.42
       ],
       "color": [

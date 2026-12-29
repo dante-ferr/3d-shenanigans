@@ -12,63 +12,643 @@ import os
 from pathlib import Path
 
 from .common import PRINT_DIR, load_context
+from .road_marks import road_mark_specs
 
 RGB = tuple[float, float, float]
 
 # ---------------------------------------------------------------------------
-# Cool, slightly tech-y architectural solid-color palette (zero warm brown/olive/purple)
+# Named palette presets (switch via ACTIVE_PALETTE or DIORAMA_PALETTE env var)
 # ---------------------------------------------------------------------------
-PLINTH_CHARCOAL: RGB = (0.13, 0.16, 0.21)    # Deep carbon-slate (#212936)
-DISPLAY_BEZEL: RGB = (0.18, 0.22, 0.28)      # Brushed gunmetal-slate
-SIDEWALK_STONE: RGB = (0.52, 0.56, 0.61)     # Cool architectural pewter-concrete
-ROAD_ASPHALT: RGB = (0.19, 0.22, 0.27)       # Deep cool graphite asphalt
-PARKING_ASPHALT: RGB = (0.27, 0.31, 0.37)    # Cool slate asphalt
-ROAD_MARKING: RGB = (0.74, 0.80, 0.85)       # Crisp arctic-ice gray
+ACTIVE_PALETTE: str = "copenhagen-nyhavn"
 
-MONUMENT_STONE: RGB = (0.67, 0.72, 0.77)     # Crisp cool limestone-titanium
-MONUMENT_ROOF: RGB = (0.72, 0.41, 0.23)      # Muted burnt-orange / terracotta-amber accent
+PALETTES: dict[str, dict[str, RGB]] = {
+    # Original baseline: cool, slightly tech-y architectural solid-color palette
+    "cool-tech": {
+        "PLINTH_CHARCOAL": (0.13, 0.16, 0.21),
+        "DISPLAY_BEZEL": (0.18, 0.22, 0.28),
+        "SIDEWALK_STONE": (0.52, 0.56, 0.61),
+        "ROAD_ASPHALT": (0.19, 0.22, 0.27),
+        "PARKING_ASPHALT": (0.27, 0.31, 0.37),
+        "MONUMENT_STONE": (0.67, 0.72, 0.77),
+        "MONUMENT_ROOF": (0.72, 0.41, 0.23),
+        "SYS_TOWN_BRASS": (0.28, 0.33, 0.40),
+        "CAR_IVORY": (0.74, 0.42, 0.23),
+        "CAR_TIRES": (0.15, 0.17, 0.21),
+        "ARCH_STONE": (0.49, 0.55, 0.62),
+        "ARCH_ROOF": (0.18, 0.25, 0.36),
+        "BENCH_WOOD": (0.30, 0.42, 0.49),
+        "PLANTER_STONE": (0.60, 0.65, 0.71),
+        "HEDGE_GREEN": (0.18, 0.42, 0.40),
+        "BOLLARD_STONE": (0.31, 0.36, 0.43),
+        "KIOSK_WALL": (0.58, 0.64, 0.70),
+        "KIOSK_AWNING": (0.70, 0.40, 0.23),
+        "PARKED_CAR_1": (0.68, 0.39, 0.23),
+        "PARKED_CAR_2": (0.32, 0.40, 0.58),
+        "PULLEY_BRASS": (0.34, 0.64, 0.76),
+        "ROLLER_STEEL": (0.68, 0.73, 0.79),
+        "BOGIE_RED": (0.24, 0.48, 0.58),
+        "HARNESS_TEAL": (0.20, 0.62, 0.66),
+        "LABEL_DECK_INK": (0.09, 0.12, 0.17),
+        "LABEL_BLDG_INK": (0.90, 0.70, 0.34),
+        "W_STEEL_BLUE": (0.28, 0.42, 0.56),
+        "W_SLATE_TEAL": (0.23, 0.45, 0.49),
+        "W_ARCTIC_STONE": (0.63, 0.68, 0.74),
+        "W_PEWTER": (0.46, 0.52, 0.59),
+        "W_INDIGO_SLATE": (0.29, 0.36, 0.52),
+        "W_CYAN_GRAY": (0.37, 0.52, 0.57),
+        "W_ICE_BLUE": (0.48, 0.58, 0.68),
+        "W_CIVIC_TITANIUM": (0.41, 0.47, 0.55),
+        "R_GUNMETAL": (0.19, 0.23, 0.29),
+        "R_NAVY": (0.17, 0.25, 0.38),
+        "R_DARK_TEAL": (0.16, 0.35, 0.40),
+        "R_CHARCOAL_BLUE": (0.24, 0.29, 0.36),
+    },
+    # Palette #1 (saved): Warm European Old-Town (muted storybook plaster, terracotta, sage & ochre)
+    "warm-old-town": {
+        "PLINTH_CHARCOAL": (0.14, 0.13, 0.12),
+        "DISPLAY_BEZEL": (0.20, 0.19, 0.18),
+        "SIDEWALK_STONE": (0.61, 0.58, 0.53),
+        "ROAD_ASPHALT": (0.19, 0.19, 0.20),
+        "PARKING_ASPHALT": (0.28, 0.27, 0.27),
+        "MONUMENT_STONE": (0.78, 0.74, 0.67),
+        "MONUMENT_ROOF": (0.66, 0.34, 0.24),
+        "SYS_TOWN_BRASS": (0.72, 0.57, 0.32),
+        "CAR_IVORY": (0.64, 0.20, 0.22),
+        "CAR_TIRES": (0.14, 0.14, 0.15),
+        "ARCH_STONE": (0.68, 0.64, 0.57),
+        "ARCH_ROOF": (0.26, 0.42, 0.38),
+        "BENCH_WOOD": (0.44, 0.30, 0.20),
+        "PLANTER_STONE": (0.70, 0.66, 0.60),
+        "HEDGE_GREEN": (0.25, 0.39, 0.26),
+        "BOLLARD_STONE": (0.28, 0.27, 0.26),
+        "KIOSK_WALL": (0.76, 0.71, 0.63),
+        "KIOSK_AWNING": (0.65, 0.29, 0.24),
+        "PARKED_CAR_1": (0.78, 0.74, 0.64),
+        "PARKED_CAR_2": (0.28, 0.38, 0.46),
+        "PULLEY_BRASS": (0.74, 0.58, 0.28),
+        "ROLLER_STEEL": (0.68, 0.70, 0.72),
+        "BOGIE_RED": (0.64, 0.26, 0.22),
+        "HARNESS_TEAL": (0.24, 0.52, 0.48),
+        "LABEL_DECK_INK": (0.10, 0.09, 0.09),
+        "LABEL_BLDG_INK": (0.90, 0.70, 0.34),
+        "W_STEEL_BLUE": (0.40, 0.49, 0.56),
+        "W_SLATE_TEAL": (0.45, 0.54, 0.46),
+        "W_ARCTIC_STONE": (0.76, 0.72, 0.65),
+        "W_PEWTER": (0.58, 0.53, 0.50),
+        "W_INDIGO_SLATE": (0.66, 0.46, 0.43),
+        "W_CYAN_GRAY": (0.74, 0.63, 0.43),
+        "W_ICE_BLUE": (0.70, 0.67, 0.60),
+        "W_CIVIC_TITANIUM": (0.54, 0.51, 0.47),
+        "R_GUNMETAL": (0.25, 0.22, 0.21),
+        "R_NAVY": (0.62, 0.35, 0.26),
+        "R_DARK_TEAL": (0.29, 0.45, 0.41),
+        "R_CHARCOAL_BLUE": (0.31, 0.36, 0.42),
+    },
+    # Palette #2: Midnight Noir (deep moody dark stone, oxblood, petrol & brushed brass)
+    "midnight-noir": {
+        "PLINTH_CHARCOAL": (0.09, 0.10, 0.12),
+        "DISPLAY_BEZEL": (0.14, 0.15, 0.18),
+        "SIDEWALK_STONE": (0.38, 0.40, 0.44),
+        "ROAD_ASPHALT": (0.13, 0.14, 0.16),
+        "PARKING_ASPHALT": (0.20, 0.21, 0.24),
+        "MONUMENT_STONE": (0.66, 0.65, 0.62),
+        "MONUMENT_ROOF": (0.22, 0.39, 0.37),
+        "SYS_TOWN_BRASS": (0.78, 0.63, 0.34),
+        "CAR_IVORY": (0.86, 0.84, 0.78),
+        "CAR_TIRES": (0.11, 0.11, 0.13),
+        "ARCH_STONE": (0.42, 0.44, 0.48),
+        "ARCH_ROOF": (0.16, 0.20, 0.26),
+        "BENCH_WOOD": (0.34, 0.24, 0.18),
+        "PLANTER_STONE": (0.48, 0.49, 0.52),
+        "HEDGE_GREEN": (0.16, 0.31, 0.24),
+        "BOLLARD_STONE": (0.22, 0.23, 0.26),
+        "KIOSK_WALL": (0.50, 0.49, 0.47),
+        "KIOSK_AWNING": (0.52, 0.20, 0.22),
+        "PARKED_CAR_1": (0.56, 0.20, 0.22),
+        "PARKED_CAR_2": (0.22, 0.32, 0.42),
+        "PULLEY_BRASS": (0.78, 0.63, 0.34),
+        "ROLLER_STEEL": (0.64, 0.66, 0.70),
+        "BOGIE_RED": (0.56, 0.22, 0.22),
+        "HARNESS_TEAL": (0.20, 0.48, 0.46),
+        "LABEL_DECK_INK": (0.07, 0.08, 0.10),
+        "LABEL_BLDG_INK": (0.90, 0.70, 0.34),
+        "W_STEEL_BLUE": (0.23, 0.30, 0.38),      # Deep midnight slate
+        "W_SLATE_TEAL": (0.20, 0.34, 0.34),      # Moody petrol-teal
+        "W_ARCTIC_STONE": (0.54, 0.52, 0.49),    # Smoked limestone
+        "W_PEWTER": (0.36, 0.34, 0.38),          # Charcoal-plum stone
+        "W_INDIGO_SLATE": (0.44, 0.23, 0.25),    # Dark oxblood brick
+        "W_CYAN_GRAY": (0.46, 0.40, 0.32),       # Weathered bronze-taupe
+        "W_ICE_BLUE": (0.34, 0.38, 0.43),        # Stormy pewter-blue
+        "W_CIVIC_TITANIUM": (0.29, 0.31, 0.35),  # Dark civic granite
+        "R_GUNMETAL": (0.14, 0.15, 0.18),        # Wet obsidian slate
+        "R_NAVY": (0.16, 0.21, 0.30),            # Deep night indigo
+        "R_DARK_TEAL": (0.17, 0.32, 0.31),       # Tarnished verdigris copper
+        "R_CHARCOAL_BLUE": (0.26, 0.19, 0.18),   # Dark burnt umber
+    },
+    # Palette #3: Copenhagen Nyhavn (Nordic harbor facades, oxidized copper & dark slate roofs)
+    "copenhagen-nyhavn": {
+        "PLINTH_CHARCOAL": (0.11, 0.13, 0.17),
+        "DISPLAY_BEZEL": (0.16, 0.19, 0.24),
+        "SIDEWALK_STONE": (0.67, 0.69, 0.71),
+        "ROAD_ASPHALT": (0.18, 0.20, 0.23),
+        "PARKING_ASPHALT": (0.26, 0.28, 0.32),
+        "MONUMENT_STONE": (0.82, 0.81, 0.78),
+        "MONUMENT_ROOF": (0.24, 0.50, 0.45),
+        "SYS_TOWN_BRASS": (0.79, 0.64, 0.34),
+        "CAR_IVORY": (0.16, 0.38, 0.28),         # Classic British racing green coupe
+        "CAR_TIRES": (0.13, 0.14, 0.16),
+        "ARCH_STONE": (0.74, 0.73, 0.70),
+        "ARCH_ROOF": (0.21, 0.25, 0.31),
+        "BENCH_WOOD": (0.52, 0.36, 0.23),
+        "PLANTER_STONE": (0.75, 0.76, 0.77),
+        "HEDGE_GREEN": (0.22, 0.43, 0.30),
+        "BOLLARD_STONE": (0.24, 0.27, 0.31),
+        "KIOSK_WALL": (0.82, 0.80, 0.75),
+        "KIOSK_AWNING": (0.72, 0.34, 0.29),
+        "PARKED_CAR_1": (0.78, 0.64, 0.32),      # Mustard-yellow coupe
+        "PARKED_CAR_2": (0.68, 0.32, 0.28),      # Coral-red coupe
+        "PULLEY_BRASS": (0.79, 0.64, 0.34),
+        "ROLLER_STEEL": (0.70, 0.73, 0.76),
+        "BOGIE_RED": (0.72, 0.34, 0.29),
+        "HARNESS_TEAL": (0.24, 0.52, 0.48),
+        "LABEL_DECK_INK": (0.09, 0.11, 0.15),
+        "LABEL_BLDG_INK": (0.90, 0.70, 0.34),
+        "W_STEEL_BLUE": (0.31, 0.48, 0.61),      # Nordic fjord blue
+        "W_SLATE_TEAL": (0.44, 0.58, 0.52),      # Eucalyptus sage
+        "W_ARCTIC_STONE": (0.83, 0.80, 0.75),    # Crisp chalk cream
+        "W_PEWTER": (0.54, 0.50, 0.56),          # Muted heather-slate
+        "W_INDIGO_SLATE": (0.73, 0.39, 0.34),    # Nyhavn coral-terracotta
+        "W_CYAN_GRAY": (0.80, 0.65, 0.36),       # Warm harbor ochre-yellow
+        "W_ICE_BLUE": (0.55, 0.67, 0.74),        # Pale coastal sky blue
+        "W_CIVIC_TITANIUM": (0.58, 0.61, 0.65),  # Clean Nordic granite
+        "R_GUNMETAL": (0.18, 0.20, 0.24),        # Deep charcoal slate
+        "R_NAVY": (0.21, 0.26, 0.35),            # Nordic harbor navy
+        "R_DARK_TEAL": (0.24, 0.48, 0.44),       # Oxidized copper patina
+        "R_CHARCOAL_BLUE": (0.48, 0.27, 0.23),   # Matte Nordic red-tile
+    },
+    # Palette #4: Kyoto Cedar (shou sugi ban charcoal, warm hinoki/cedar, indigo & vermilion)
+    "kyoto-cedar": {
+        "PLINTH_CHARCOAL": (0.11, 0.10, 0.10),
+        "DISPLAY_BEZEL": (0.16, 0.15, 0.15),
+        "SIDEWALK_STONE": (0.58, 0.56, 0.52),
+        "ROAD_ASPHALT": (0.18, 0.18, 0.19),
+        "PARKING_ASPHALT": (0.26, 0.26, 0.27),
+        "MONUMENT_STONE": (0.80, 0.77, 0.70),
+        "MONUMENT_ROOF": (0.68, 0.24, 0.18),     # Torii vermilion accent
+        "SYS_TOWN_BRASS": (0.76, 0.62, 0.34),
+        "CAR_IVORY": (0.70, 0.22, 0.17),         # Vermilion coupe
+        "CAR_TIRES": (0.12, 0.12, 0.13),
+        "ARCH_STONE": (0.56, 0.46, 0.36),        # Aged cedar bridge
+        "ARCH_ROOF": (0.19, 0.21, 0.24),         # Kawara dark clay tile
+        "BENCH_WOOD": (0.48, 0.32, 0.20),
+        "PLANTER_STONE": (0.62, 0.60, 0.56),
+        "HEDGE_GREEN": (0.24, 0.38, 0.22),       # Kyoto moss green
+        "BOLLARD_STONE": (0.24, 0.23, 0.22),
+        "KIOSK_WALL": (0.78, 0.73, 0.64),
+        "KIOSK_AWNING": (0.20, 0.28, 0.42),      # Indigo noren awning
+        "PARKED_CAR_1": (0.82, 0.79, 0.72),
+        "PARKED_CAR_2": (0.22, 0.30, 0.42),
+        "PULLEY_BRASS": (0.76, 0.62, 0.34),
+        "ROLLER_STEEL": (0.66, 0.68, 0.70),
+        "BOGIE_RED": (0.68, 0.24, 0.18),
+        "HARNESS_TEAL": (0.25, 0.44, 0.38),
+        "LABEL_DECK_INK": (0.08, 0.08, 0.08),
+        "LABEL_BLDG_INK": (0.90, 0.70, 0.34),
+        "W_STEEL_BLUE": (0.26, 0.34, 0.45),      # Japanese indigo plaster
+        "W_SLATE_TEAL": (0.38, 0.46, 0.36),      # Matcha moss plaster
+        "W_ARCTIC_STONE": (0.82, 0.79, 0.72),    # Shoji warm white plaster
+        "W_PEWTER": (0.42, 0.34, 0.28),          # Aged dark cedar
+        "W_INDIGO_SLATE": (0.58, 0.42, 0.30),    # Warm hinoki timber
+        "W_CYAN_GRAY": (0.72, 0.65, 0.52),       # Tatami sand plaster
+        "W_ICE_BLUE": (0.64, 0.62, 0.57),        # Soft granite plaster
+        "W_CIVIC_TITANIUM": (0.34, 0.32, 0.31),  # Charred timber civic hall
+        "R_GUNMETAL": (0.17, 0.18, 0.20),        # Dark kawara tile
+        "R_NAVY": (0.20, 0.24, 0.31),            # Deep indigo tile
+        "R_DARK_TEAL": (0.24, 0.36, 0.33),       # Patinated bronze tile
+        "R_CHARCOAL_BLUE": (0.26, 0.22, 0.20),   # Dark cedar shingle
+    },
+    # Palette #5: Lisbon Azulejo (sunlit Portuguese tiles, cobalt, lemon-ochre & terracotta)
+    "lisbon-azulejo": {
+        "PLINTH_CHARCOAL": (0.14, 0.15, 0.18),
+        "DISPLAY_BEZEL": (0.20, 0.22, 0.26),
+        "SIDEWALK_STONE": (0.76, 0.74, 0.69),    # Calçada portuguesa limestone
+        "ROAD_ASPHALT": (0.22, 0.23, 0.25),
+        "PARKING_ASPHALT": (0.30, 0.31, 0.34),
+        "MONUMENT_STONE": (0.86, 0.84, 0.78),
+        "MONUMENT_ROOF": (0.74, 0.36, 0.23),     # Bright Lisbon clay tile
+        "SYS_TOWN_BRASS": (0.82, 0.67, 0.30),
+        "CAR_IVORY": (0.84, 0.66, 0.22),         # Iconic Lisbon tram yellow coupe
+        "CAR_TIRES": (0.14, 0.14, 0.16),
+        "ARCH_STONE": (0.80, 0.78, 0.73),
+        "ARCH_ROOF": (0.70, 0.35, 0.23),
+        "BENCH_WOOD": (0.50, 0.34, 0.22),
+        "PLANTER_STONE": (0.78, 0.76, 0.72),
+        "HEDGE_GREEN": (0.26, 0.46, 0.30),
+        "BOLLARD_STONE": (0.26, 0.28, 0.32),
+        "KIOSK_WALL": (0.86, 0.85, 0.80),
+        "KIOSK_AWNING": (0.20, 0.42, 0.68),      # Azulejo cobalt awning
+        "PARKED_CAR_1": (0.76, 0.36, 0.32),
+        "PARKED_CAR_2": (0.24, 0.48, 0.68),
+        "PULLEY_BRASS": (0.82, 0.67, 0.30),
+        "ROLLER_STEEL": (0.70, 0.72, 0.75),
+        "BOGIE_RED": (0.74, 0.36, 0.23),
+        "HARNESS_TEAL": (0.20, 0.50, 0.66),
+        "LABEL_DECK_INK": (0.10, 0.11, 0.14),
+        "LABEL_BLDG_INK": (0.90, 0.70, 0.34),
+        "W_STEEL_BLUE": (0.26, 0.47, 0.69),      # Azulejo cobalt blue
+        "W_SLATE_TEAL": (0.48, 0.69, 0.64),      # Coastal seafoam tile
+        "W_ARCTIC_STONE": (0.88, 0.86, 0.81),    # Crisp whitewash
+        "W_PEWTER": (0.80, 0.58, 0.56),          # Alfama dusty rose
+        "W_INDIGO_SLATE": (0.80, 0.46, 0.38),    # Sun-baked coral plaster
+        "W_CYAN_GRAY": (0.86, 0.72, 0.38),       # Sunlit lemon-ochre
+        "W_ICE_BLUE": (0.56, 0.72, 0.82),        # Pale azulejo sky
+        "W_CIVIC_TITANIUM": (0.74, 0.71, 0.65),  # Warm civic limestone
+        "R_GUNMETAL": (0.64, 0.33, 0.23),        # Classic terracotta tile
+        "R_NAVY": (0.74, 0.40, 0.25),            # Sun-bright clay tile
+        "R_DARK_TEAL": (0.56, 0.30, 0.22),       # Weathered rust tile
+        "R_CHARCOAL_BLUE": (0.30, 0.38, 0.48),   # Occasional slate roof
+    },
+    # Palette #6: Grand Budapest Pastel (storybook cinema dusty rose, mint, buttercream & plum)
+    "wes-grand-budapest": {
+        "PLINTH_CHARCOAL": (0.20, 0.13, 0.18),   # Deep aubergine-plum plinth
+        "DISPLAY_BEZEL": (0.26, 0.18, 0.24),
+        "SIDEWALK_STONE": (0.76, 0.71, 0.68),    # Soft blush-stone pavement
+        "ROAD_ASPHALT": (0.24, 0.22, 0.26),
+        "PARKING_ASPHALT": (0.33, 0.30, 0.35),
+        "MONUMENT_STONE": (0.88, 0.76, 0.74),    # Dusty pink-cream monument
+        "MONUMENT_ROOF": (0.36, 0.20, 0.34),     # Royal plum roof
+        "SYS_TOWN_BRASS": (0.84, 0.68, 0.36),
+        "CAR_IVORY": (0.78, 0.26, 0.34),         # Crimson-rose vintage coupe
+        "CAR_TIRES": (0.16, 0.14, 0.17),
+        "ARCH_STONE": (0.84, 0.78, 0.72),
+        "ARCH_ROOF": (0.34, 0.52, 0.50),         # Patina mint-teal
+        "BENCH_WOOD": (0.54, 0.34, 0.28),
+        "PLANTER_STONE": (0.82, 0.77, 0.74),
+        "HEDGE_GREEN": (0.30, 0.50, 0.40),
+        "BOLLARD_STONE": (0.34, 0.25, 0.32),
+        "KIOSK_WALL": (0.88, 0.80, 0.78),
+        "KIOSK_AWNING": (0.46, 0.22, 0.36),
+        "PARKED_CAR_1": (0.48, 0.72, 0.66),      # Mint coupe
+        "PARKED_CAR_2": (0.86, 0.74, 0.42),      # Buttercream coupe
+        "PULLEY_BRASS": (0.84, 0.68, 0.36),
+        "ROLLER_STEEL": (0.74, 0.72, 0.76),
+        "BOGIE_RED": (0.76, 0.32, 0.38),
+        "HARNESS_TEAL": (0.38, 0.64, 0.60),
+        "LABEL_DECK_INK": (0.14, 0.09, 0.13),
+        "LABEL_BLDG_INK": (0.92, 0.74, 0.38),
+        "W_STEEL_BLUE": (0.56, 0.68, 0.78),      # Powder sky blue
+        "W_SLATE_TEAL": (0.58, 0.74, 0.68),      # Pistachio mint
+        "W_ARCTIC_STONE": (0.88, 0.83, 0.74),    # Warm buttercream
+        "W_PEWTER": (0.68, 0.60, 0.70),          # Soft lavender-taupe
+        "W_INDIGO_SLATE": (0.84, 0.62, 0.64),    # Signature Budapest dusty rose
+        "W_CYAN_GRAY": (0.86, 0.73, 0.52),       # Apricot cream
+        "W_ICE_BLUE": (0.84, 0.76, 0.78),        # Pale ballet blush
+        "W_CIVIC_TITANIUM": (0.76, 0.64, 0.68),  # Civic rose-mauve
+        "R_GUNMETAL": (0.36, 0.20, 0.32),        # Deep burgundy-plum
+        "R_NAVY": (0.28, 0.36, 0.48),            # Storybook slate blue
+        "R_DARK_TEAL": (0.28, 0.48, 0.48),       # Muted teal roof
+        "R_CHARCOAL_BLUE": (0.58, 0.28, 0.32),   # Vintage claret roof
+    },
+    # Palette #7: Paris Haussmann (cream limestone facades, pale zinc & slate mansard roofs)
+    "paris-haussmann": {
+        "PLINTH_CHARCOAL": (0.13, 0.13, 0.14),
+        "DISPLAY_BEZEL": (0.19, 0.19, 0.21),
+        "SIDEWALK_STONE": (0.62, 0.61, 0.58),
+        "ROAD_ASPHALT": (0.20, 0.21, 0.22),
+        "PARKING_ASPHALT": (0.28, 0.29, 0.31),
+        "MONUMENT_STONE": (0.84, 0.81, 0.74),    # Dressed Lutetian limestone
+        "MONUMENT_ROOF": (0.44, 0.50, 0.55),     # Iconic Parisian zinc roof
+        "SYS_TOWN_BRASS": (0.75, 0.62, 0.36),
+        "CAR_IVORY": (0.16, 0.24, 0.38),         # Classic French midnight-navy coupe
+        "CAR_TIRES": (0.13, 0.13, 0.14),
+        "ARCH_STONE": (0.78, 0.75, 0.68),
+        "ARCH_ROOF": (0.42, 0.48, 0.53),
+        "BENCH_WOOD": (0.20, 0.34, 0.26),        # Classic Parisian park-green bench
+        "PLANTER_STONE": (0.76, 0.73, 0.67),
+        "HEDGE_GREEN": (0.22, 0.38, 0.26),
+        "BOLLARD_STONE": (0.20, 0.25, 0.23),     # Morris-column dark green-iron
+        "KIOSK_WALL": (0.20, 0.32, 0.27),        # Classic green Parisian news kiosk
+        "KIOSK_AWNING": (0.64, 0.22, 0.22),      # Bistro awning red
+        "PARKED_CAR_1": (0.82, 0.79, 0.72),
+        "PARKED_CAR_2": (0.58, 0.20, 0.22),
+        "PULLEY_BRASS": (0.75, 0.62, 0.36),
+        "ROLLER_STEEL": (0.68, 0.70, 0.73),
+        "BOGIE_RED": (0.62, 0.24, 0.24),
+        "HARNESS_TEAL": (0.26, 0.46, 0.44),
+        "LABEL_DECK_INK": (0.09, 0.09, 0.10),
+        "LABEL_BLDG_INK": (0.90, 0.70, 0.34),
+        "W_STEEL_BLUE": (0.74, 0.71, 0.65),      # Cool Parisian limestone
+        "W_SLATE_TEAL": (0.78, 0.75, 0.68),      # Warm buff stone
+        "W_ARCTIC_STONE": (0.84, 0.81, 0.75),    # Pale cream ashlar
+        "W_PEWTER": (0.69, 0.66, 0.61),          # Weathered stone
+        "W_INDIGO_SLATE": (0.76, 0.70, 0.64),    # Soft blush sandstone
+        "W_CYAN_GRAY": (0.81, 0.76, 0.66),       # Warm honey limestone
+        "W_ICE_BLUE": (0.72, 0.71, 0.69),        # Pale dove stone
+        "W_CIVIC_TITANIUM": (0.65, 0.63, 0.59),  # Civic granite-limestone
+        "R_GUNMETAL": (0.23, 0.26, 0.31),        # Dark Angers slate
+        "R_NAVY": (0.44, 0.50, 0.55),            # Pale weathered zinc
+        "R_DARK_TEAL": (0.35, 0.43, 0.48),       # Blue-gray zinc
+        "R_CHARCOAL_BLUE": (0.29, 0.33, 0.38),   # Medium slate mansard
+    },
+    # Palette #8: Cyber Amber 2049 (dark industrial concrete, rust-iron & warm amber accents)
+    "cyber-amber-2049": {
+        "PLINTH_CHARCOAL": (0.08, 0.08, 0.09),
+        "DISPLAY_BEZEL": (0.14, 0.14, 0.15),
+        "SIDEWALK_STONE": (0.34, 0.34, 0.33),
+        "ROAD_ASPHALT": (0.12, 0.12, 0.13),
+        "PARKING_ASPHALT": (0.19, 0.19, 0.20),
+        "MONUMENT_STONE": (0.46, 0.44, 0.41),
+        "MONUMENT_ROOF": (0.84, 0.46, 0.14),     # Glowing amber-orange crown
+        "SYS_TOWN_BRASS": (0.88, 0.52, 0.16),    # Amber industrial signage
+        "CAR_IVORY": (0.90, 0.54, 0.16),         # High-vis amber spinner coupe
+        "CAR_TIRES": (0.10, 0.10, 0.11),
+        "ARCH_STONE": (0.36, 0.36, 0.35),
+        "ARCH_ROOF": (0.22, 0.20, 0.19),
+        "BENCH_WOOD": (0.38, 0.28, 0.20),
+        "PLANTER_STONE": (0.42, 0.41, 0.39),
+        "HEDGE_GREEN": (0.24, 0.32, 0.22),       # Muted industrial moss
+        "BOLLARD_STONE": (0.20, 0.20, 0.21),
+        "KIOSK_WALL": (0.38, 0.38, 0.37),
+        "KIOSK_AWNING": (0.82, 0.44, 0.14),
+        "PARKED_CAR_1": (0.76, 0.42, 0.16),
+        "PARKED_CAR_2": (0.44, 0.46, 0.48),
+        "PULLEY_BRASS": (0.88, 0.52, 0.16),
+        "ROLLER_STEEL": (0.60, 0.62, 0.64),
+        "BOGIE_RED": (0.84, 0.46, 0.14),
+        "HARNESS_TEAL": (0.80, 0.48, 0.18),
+        "LABEL_DECK_INK": (0.06, 0.06, 0.07),
+        "LABEL_BLDG_INK": (0.94, 0.62, 0.22),
+        "W_STEEL_BLUE": (0.30, 0.32, 0.34),      # Smoked steel concrete
+        "W_SLATE_TEAL": (0.32, 0.35, 0.31),      # Olive-drab bunker concrete
+        "W_ARCTIC_STONE": (0.48, 0.46, 0.42),    # Dusty warm concrete
+        "W_PEWTER": (0.38, 0.36, 0.35),          # Weathered gunmetal
+        "W_INDIGO_SLATE": (0.46, 0.28, 0.21),    # Corten rust iron
+        "W_CYAN_GRAY": (0.44, 0.38, 0.30),       # Oxidized bronze panel
+        "W_ICE_BLUE": (0.36, 0.39, 0.40),        # Industrial zinc
+        "W_CIVIC_TITANIUM": (0.26, 0.27, 0.28),  # Dark monolith tower
+        "R_GUNMETAL": (0.16, 0.16, 0.17),        # Charcoal steel roof
+        "R_NAVY": (0.24, 0.22, 0.21),            # Dark iron roof
+        "R_DARK_TEAL": (0.56, 0.30, 0.16),       # Rusted copper roof
+        "R_CHARCOAL_BLUE": (0.20, 0.21, 0.23),   # Matte carbon roof
+    },
+    # Palette #9: Amalfi Coastal (Mediterranean sun-baked sand, cerulean, lemon & peach)
+    "amalfi-coastal": {
+        "PLINTH_CHARCOAL": (0.14, 0.18, 0.24),   # Deep Mediterranean navy plinth
+        "DISPLAY_BEZEL": (0.19, 0.24, 0.31),
+        "SIDEWALK_STONE": (0.78, 0.74, 0.65),    # Sunlit travertine
+        "ROAD_ASPHALT": (0.23, 0.24, 0.26),
+        "PARKING_ASPHALT": (0.32, 0.33, 0.35),
+        "MONUMENT_STONE": (0.89, 0.86, 0.78),
+        "MONUMENT_ROOF": (0.20, 0.48, 0.68),     # Cerulean dome/tile accent
+        "SYS_TOWN_BRASS": (0.86, 0.71, 0.32),
+        "CAR_IVORY": (0.88, 0.74, 0.26),         # Amalfi lemon coupe
+        "CAR_TIRES": (0.15, 0.15, 0.17),
+        "ARCH_STONE": (0.82, 0.78, 0.70),
+        "ARCH_ROOF": (0.74, 0.40, 0.26),
+        "BENCH_WOOD": (0.56, 0.39, 0.25),
+        "PLANTER_STONE": (0.84, 0.80, 0.73),
+        "HEDGE_GREEN": (0.30, 0.44, 0.25),       # Olive grove green
+        "BOLLARD_STONE": (0.30, 0.34, 0.38),
+        "KIOSK_WALL": (0.90, 0.87, 0.80),
+        "KIOSK_AWNING": (0.84, 0.68, 0.24),      # Lemon-striped awning
+        "PARKED_CAR_1": (0.22, 0.52, 0.72),      # Sea-blue coupe
+        "PARKED_CAR_2": (0.80, 0.42, 0.32),      # Terracotta coupe
+        "PULLEY_BRASS": (0.86, 0.71, 0.32),
+        "ROLLER_STEEL": (0.72, 0.74, 0.76),
+        "BOGIE_RED": (0.76, 0.40, 0.28),
+        "HARNESS_TEAL": (0.22, 0.54, 0.70),
+        "LABEL_DECK_INK": (0.10, 0.13, 0.18),
+        "LABEL_BLDG_INK": (0.92, 0.74, 0.34),
+        "W_STEEL_BLUE": (0.32, 0.56, 0.72),      # Tyrrhenian cerulean
+        "W_SLATE_TEAL": (0.50, 0.64, 0.52),      # Olive-sage plaster
+        "W_ARCTIC_STONE": (0.90, 0.87, 0.81),    # Bright lime whitewash
+        "W_PEWTER": (0.84, 0.66, 0.56),          # Warm coastal peach
+        "W_INDIGO_SLATE": (0.82, 0.49, 0.38),    # Positano terracotta-coral
+        "W_CYAN_GRAY": (0.88, 0.76, 0.44),       # Lemon-cream stucco
+        "W_ICE_BLUE": (0.84, 0.78, 0.66),        # Warm sand stucco
+        "W_CIVIC_TITANIUM": (0.76, 0.72, 0.64),  # Limestone civic facade
+        "R_GUNMETAL": (0.68, 0.38, 0.25),        # Warm clay tile
+        "R_NAVY": (0.22, 0.44, 0.62),            # Glazed majolica blue
+        "R_DARK_TEAL": (0.28, 0.52, 0.48),       # Glazed majolica green
+        "R_CHARCOAL_BLUE": (0.76, 0.46, 0.28),   # Sun-baked ochre tile
+    },
+    # Palette #10: Botanical Forest (mossy stone, sage, olive, bark & dark pine roofs)
+    "botanical-forest": {
+        "PLINTH_CHARCOAL": (0.11, 0.14, 0.12),   # Deep pine-charcoal plinth
+        "DISPLAY_BEZEL": (0.16, 0.20, 0.18),
+        "SIDEWALK_STONE": (0.54, 0.56, 0.51),    # Mossy flagstone
+        "ROAD_ASPHALT": (0.18, 0.20, 0.19),
+        "PARKING_ASPHALT": (0.26, 0.28, 0.27),
+        "MONUMENT_STONE": (0.74, 0.73, 0.66),    # Birch-cream stone
+        "MONUMENT_ROOF": (0.20, 0.36, 0.28),     # Deep pine-green roof
+        "SYS_TOWN_BRASS": (0.74, 0.56, 0.30),    # Burnished copper-brass
+        "CAR_IVORY": (0.76, 0.44, 0.22),         # Autumn copper coupe
+        "CAR_TIRES": (0.13, 0.14, 0.13),
+        "ARCH_STONE": (0.60, 0.59, 0.53),
+        "ARCH_ROOF": (0.24, 0.36, 0.29),
+        "BENCH_WOOD": (0.46, 0.32, 0.20),
+        "PLANTER_STONE": (0.64, 0.63, 0.57),
+        "HEDGE_GREEN": (0.22, 0.44, 0.26),       # Lush fern green
+        "BOLLARD_STONE": (0.24, 0.27, 0.24),
+        "KIOSK_WALL": (0.72, 0.70, 0.62),
+        "KIOSK_AWNING": (0.24, 0.42, 0.30),
+        "PARKED_CAR_1": (0.76, 0.72, 0.60),
+        "PARKED_CAR_2": (0.58, 0.34, 0.24),
+        "PULLEY_BRASS": (0.74, 0.56, 0.30),
+        "ROLLER_STEEL": (0.65, 0.68, 0.66),
+        "BOGIE_RED": (0.70, 0.40, 0.22),
+        "HARNESS_TEAL": (0.24, 0.48, 0.36),
+        "LABEL_DECK_INK": (0.08, 0.10, 0.09),
+        "LABEL_BLDG_INK": (0.90, 0.70, 0.34),
+        "W_STEEL_BLUE": (0.36, 0.48, 0.44),      # Lichen blue-green
+        "W_SLATE_TEAL": (0.44, 0.54, 0.40),      # Botanical sage
+        "W_ARCTIC_STONE": (0.78, 0.76, 0.68),    # Birch-bark cream
+        "W_PEWTER": (0.52, 0.46, 0.39),          # Warm bark taupe
+        "W_INDIGO_SLATE": (0.60, 0.40, 0.32),    # Woodland clay brick
+        "W_CYAN_GRAY": (0.66, 0.62, 0.44),       # Golden moss ochre
+        "W_ICE_BLUE": (0.58, 0.63, 0.54),        # Soft eucalyptus
+        "W_CIVIC_TITANIUM": (0.44, 0.46, 0.41),  # Mossy civic stone
+        "R_GUNMETAL": (0.18, 0.24, 0.20),        # Deep evergreen slate
+        "R_NAVY": (0.24, 0.36, 0.28),            # Forest pine roof
+        "R_DARK_TEAL": (0.28, 0.22, 0.18),       # Dark walnut shingle
+        "R_CHARCOAL_BLUE": (0.46, 0.28, 0.20),   # Autumn russet tile
+    },
+    # Palette #11: Monochrome Gallery (architectural grayscale maquette + bold vermilion hero accent)
+    "monochrome-gallery": {
+        "PLINTH_CHARCOAL": (0.10, 0.10, 0.11),
+        "DISPLAY_BEZEL": (0.16, 0.16, 0.17),
+        "SIDEWALK_STONE": (0.66, 0.66, 0.66),
+        "ROAD_ASPHALT": (0.18, 0.18, 0.19),
+        "PARKING_ASPHALT": (0.28, 0.28, 0.29),
+        "MONUMENT_STONE": (0.86, 0.86, 0.85),
+        "MONUMENT_ROOF": (0.78, 0.20, 0.18),     # Single bold gallery vermilion accent
+        "SYS_TOWN_BRASS": (0.78, 0.78, 0.78),    # Brushed aluminum lettering
+        "CAR_IVORY": (0.82, 0.18, 0.17),         # Hero vermilion red coupe
+        "CAR_TIRES": (0.12, 0.12, 0.13),
+        "ARCH_STONE": (0.74, 0.74, 0.74),
+        "ARCH_ROOF": (0.26, 0.26, 0.28),
+        "BENCH_WOOD": (0.36, 0.36, 0.37),
+        "PLANTER_STONE": (0.76, 0.76, 0.76),
+        "HEDGE_GREEN": (0.32, 0.34, 0.33),       # Architectural graphite foliage
+        "BOLLARD_STONE": (0.24, 0.24, 0.25),
+        "KIOSK_WALL": (0.78, 0.78, 0.78),
+        "KIOSK_AWNING": (0.76, 0.20, 0.18),      # Matching vermilion awning
+        "PARKED_CAR_1": (0.86, 0.86, 0.86),
+        "PARKED_CAR_2": (0.36, 0.36, 0.38),
+        "PULLEY_BRASS": (0.78, 0.20, 0.18),
+        "ROLLER_STEEL": (0.72, 0.72, 0.74),
+        "BOGIE_RED": (0.80, 0.20, 0.18),
+        "HARNESS_TEAL": (0.50, 0.50, 0.52),
+        "LABEL_DECK_INK": (0.08, 0.08, 0.09),
+        "LABEL_BLDG_INK": (0.90, 0.70, 0.34),
+        "W_STEEL_BLUE": (0.52, 0.52, 0.54),      # Mid architectural concrete
+        "W_SLATE_TEAL": (0.62, 0.62, 0.63),      # Light concrete
+        "W_ARCTIC_STONE": (0.84, 0.84, 0.83),    # Alabaster maquette white
+        "W_PEWTER": (0.44, 0.44, 0.46),          # Dark pewter stone
+        "W_INDIGO_SLATE": (0.56, 0.55, 0.55),    # Warm graphite
+        "W_CYAN_GRAY": (0.72, 0.72, 0.71),       # Dove gray
+        "W_ICE_BLUE": (0.78, 0.78, 0.78),        # Pale chalk gray
+        "W_CIVIC_TITANIUM": (0.38, 0.38, 0.40),  # Civic dark basalt
+        "R_GUNMETAL": (0.20, 0.20, 0.21),        # Deep obsidian roof
+        "R_NAVY": (0.28, 0.28, 0.30),            # Dark slate roof
+        "R_DARK_TEAL": (0.34, 0.34, 0.35),       # Charcoal roof
+        "R_CHARCOAL_BLUE": (0.24, 0.24, 0.25),   # Matte graphite roof
+    },
+    # Palette #12: Art Deco Gilded (1920s obsidian, deep emerald, navy, champagne & gold)
+    "art-deco-gilded": {
+        "PLINTH_CHARCOAL": (0.08, 0.08, 0.09),   # Lacquered jet-black plinth
+        "DISPLAY_BEZEL": (0.16, 0.14, 0.11),     # Dark antique bronze bezel
+        "SIDEWALK_STONE": (0.46, 0.45, 0.42),    # Smoked terrazzo stone
+        "ROAD_ASPHALT": (0.13, 0.13, 0.15),
+        "PARKING_ASPHALT": (0.20, 0.20, 0.22),
+        "MONUMENT_STONE": (0.82, 0.77, 0.65),    # Champagne limestone
+        "MONUMENT_ROOF": (0.82, 0.66, 0.30),     # Gilded Art Deco gold crown
+        "SYS_TOWN_BRASS": (0.86, 0.70, 0.32),    # Polished Deco gold
+        "CAR_IVORY": (0.85, 0.72, 0.38),         # Champagne-gold coupe
+        "CAR_TIRES": (0.10, 0.10, 0.11),
+        "ARCH_STONE": (0.64, 0.60, 0.52),
+        "ARCH_ROOF": (0.74, 0.58, 0.26),         # Gilded bronze roof
+        "BENCH_WOOD": (0.42, 0.28, 0.18),
+        "PLANTER_STONE": (0.68, 0.64, 0.56),
+        "HEDGE_GREEN": (0.14, 0.34, 0.26),       # Deep emerald topiary
+        "BOLLARD_STONE": (0.26, 0.22, 0.16),     # Cast bronze bollard
+        "KIOSK_WALL": (0.74, 0.69, 0.58),
+        "KIOSK_AWNING": (0.14, 0.34, 0.28),
+        "PARKED_CAR_1": (0.14, 0.36, 0.30),      # Emerald coupe
+        "PARKED_CAR_2": (0.50, 0.16, 0.20),      # Ruby-burgundy coupe
+        "PULLEY_BRASS": (0.86, 0.70, 0.32),
+        "ROLLER_STEEL": (0.72, 0.70, 0.64),
+        "BOGIE_RED": (0.58, 0.18, 0.22),
+        "HARNESS_TEAL": (0.16, 0.44, 0.38),
+        "LABEL_DECK_INK": (0.06, 0.06, 0.07),
+        "LABEL_BLDG_INK": (0.92, 0.76, 0.36),
+        "W_STEEL_BLUE": (0.18, 0.26, 0.38),      # Deco midnight navy
+        "W_SLATE_TEAL": (0.16, 0.36, 0.32),      # Deep Gatsby emerald
+        "W_ARCTIC_STONE": (0.78, 0.73, 0.62),    # Warm champagne stone
+        "W_PEWTER": (0.34, 0.33, 0.35),          # Smoked Deco onyx
+        "W_INDIGO_SLATE": (0.44, 0.19, 0.23),    # Velvet claret
+        "W_CYAN_GRAY": (0.64, 0.56, 0.42),       # Brushed warm brass-stone
+        "W_ICE_BLUE": (0.52, 0.55, 0.58),        # Silver-pewter Deco
+        "W_CIVIC_TITANIUM": (0.24, 0.24, 0.26),  # Chrysler obsidian stone
+        "R_GUNMETAL": (0.14, 0.14, 0.16),        # Jet slate
+        "R_NAVY": (0.68, 0.54, 0.26),            # Burnished Deco gold roof
+        "R_DARK_TEAL": (0.14, 0.30, 0.28),       # Deep emerald roof
+        "R_CHARCOAL_BLUE": (0.30, 0.24, 0.18),   # Dark antique bronze
+    },
+    # Palette #13: Desert Adobe (Santa Fe terracotta, sandstone, desert sage & turquoise)
+    "desert-adobe": {
+        "PLINTH_CHARCOAL": (0.16, 0.12, 0.10),   # Deep roasted espresso plinth
+        "DISPLAY_BEZEL": (0.22, 0.17, 0.14),
+        "SIDEWALK_STONE": (0.74, 0.66, 0.55),    # Sun-baked sandstone
+        "ROAD_ASPHALT": (0.23, 0.21, 0.20),
+        "PARKING_ASPHALT": (0.32, 0.29, 0.27),
+        "MONUMENT_STONE": (0.84, 0.76, 0.64),    # Warm desert sandstone
+        "MONUMENT_ROOF": (0.22, 0.56, 0.56),     # Santa Fe turquoise accent
+        "SYS_TOWN_BRASS": (0.80, 0.56, 0.30),    # Desert copper lettering
+        "CAR_IVORY": (0.20, 0.58, 0.58),         # Vintage turquoise coupe
+        "CAR_TIRES": (0.15, 0.14, 0.13),
+        "ARCH_STONE": (0.76, 0.63, 0.51),
+        "ARCH_ROOF": (0.52, 0.28, 0.20),
+        "BENCH_WOOD": (0.48, 0.32, 0.20),
+        "PLANTER_STONE": (0.78, 0.68, 0.56),
+        "HEDGE_GREEN": (0.34, 0.46, 0.34),       # Dusty desert agave-sage
+        "BOLLARD_STONE": (0.32, 0.25, 0.21),
+        "KIOSK_WALL": (0.82, 0.73, 0.61),
+        "KIOSK_AWNING": (0.22, 0.54, 0.54),
+        "PARKED_CAR_1": (0.84, 0.76, 0.62),
+        "PARKED_CAR_2": (0.68, 0.34, 0.24),
+        "PULLEY_BRASS": (0.80, 0.56, 0.30),
+        "ROLLER_STEEL": (0.70, 0.68, 0.65),
+        "BOGIE_RED": (0.68, 0.34, 0.24),
+        "HARNESS_TEAL": (0.22, 0.56, 0.56),
+        "LABEL_DECK_INK": (0.11, 0.08, 0.07),
+        "LABEL_BLDG_INK": (0.90, 0.70, 0.34),
+        "W_STEEL_BLUE": (0.32, 0.54, 0.55),      # Dusty turquoise stucco
+        "W_SLATE_TEAL": (0.50, 0.58, 0.48),      # Desert sagebrush
+        "W_ARCTIC_STONE": (0.85, 0.78, 0.67),    # Warm adobe cream
+        "W_PEWTER": (0.68, 0.56, 0.48),          # Mesa sandstone
+        "W_INDIGO_SLATE": (0.74, 0.44, 0.33),    # Red-rock terracotta
+        "W_CYAN_GRAY": (0.82, 0.64, 0.42),       # Canyon ochre
+        "W_ICE_BLUE": (0.78, 0.62, 0.52),        # Dusty sunset peach
+        "W_CIVIC_TITANIUM": (0.62, 0.48, 0.39),  # Civic adobe earth
+        "R_GUNMETAL": (0.34, 0.24, 0.19),        # Dark timber-earth roof
+        "R_NAVY": (0.58, 0.30, 0.21),            # Baked canyon clay
+        "R_DARK_TEAL": (0.24, 0.48, 0.48),       # Patina turquoise roof
+        "R_CHARCOAL_BLUE": (0.44, 0.29, 0.22),   # Roasted cedar roof
+    },
+}
 
-SYS_TOWN_BRASS: RGB = (0.28, 0.33, 0.40)     # Subtle tone-on-tone cool medium-dark gunmetal over plinth
-CAR_IVORY: RGB = (0.74, 0.42, 0.23)          # Muted burnt-orange / terracotta-amber hero vintage car
-CAR_TIRES: RGB = (0.15, 0.17, 0.21)
-ARCH_STONE: RGB = (0.49, 0.55, 0.62)         # Cool pewter bridge stone
-ARCH_ROOF: RGB = (0.18, 0.25, 0.36)          # Deep slate navy
+_SELECTED_NAME = os.environ.get("DIORAMA_PALETTE", ACTIVE_PALETTE)
+if _SELECTED_NAME not in PALETTES:
+    raise ValueError(f"Unknown palette {_SELECTED_NAME!r}. Available: {', '.join(PALETTES)}")
+_P = PALETTES[_SELECTED_NAME]
 
-# Street & plaza props palette (cool architectural tones + subtle burnt-orange accents)
-BENCH_WOOD: RGB = (0.30, 0.42, 0.49)         # Cool steel-slate bench
-PLANTER_STONE: RGB = (0.60, 0.65, 0.71)      # Cool concrete planter / balustrade / steps
-HEDGE_GREEN: RGB = (0.18, 0.42, 0.40)        # Cool pine-teal topiary hedge
-BOLLARD_STONE: RGB = (0.31, 0.36, 0.43)      # Dark brushed titanium
-KIOSK_WALL: RGB = (0.58, 0.64, 0.70)         # Arctic stone kiosk
-KIOSK_AWNING: RGB = (0.70, 0.40, 0.23)       # Subtle muted burnt-orange kiosk awning accent
-PARKED_CAR_1: RGB = (0.68, 0.39, 0.23)       # Subtle terracotta-amber parked coupe accent
-PARKED_CAR_2: RGB = (0.32, 0.40, 0.58)       # Cobalt-indigo coupe
+PLINTH_CHARCOAL: RGB = _P["PLINTH_CHARCOAL"]
+DISPLAY_BEZEL: RGB = _P["DISPLAY_BEZEL"]
+SIDEWALK_STONE: RGB = _P["SIDEWALK_STONE"]
+ROAD_ASPHALT: RGB = _P["ROAD_ASPHALT"]
+PARKING_ASPHALT: RGB = _P["PARKING_ASPHALT"]
+ROAD_MARKING: RGB = (0.90, 0.88, 0.82)
 
-# Internal hardware accents (visible in exploded view)
-PULLEY_BRASS: RGB = (0.34, 0.64, 0.76)       # Anodized cyber-cyan pulley
-ROLLER_STEEL: RGB = (0.68, 0.73, 0.79)       # Brushed steel rollers
-BOGIE_RED: RGB = (0.24, 0.48, 0.58)          # Cool slate-teal bogie
-HARNESS_TEAL: RGB = (0.20, 0.62, 0.66)       # Crisp cyber-teal under-deck LED wire harness & standoffs
+MONUMENT_STONE: RGB = _P["MONUMENT_STONE"]
+MONUMENT_ROOF: RGB = _P["MONUMENT_ROOF"]
 
-# Engraved assembly label colors (high contrast on socket floors & building undersides)
-LABEL_DECK_INK: RGB = (0.09, 0.12, 0.17)     # Crisp deep carbon-ink inside recessed socket floors
-LABEL_BLDG_INK: RGB = (0.90, 0.70, 0.34)     # High-contrast warm amber-gold inside building peg undersides
+SYS_TOWN_BRASS: RGB = _P["SYS_TOWN_BRASS"]
+CAR_IVORY: RGB = _P["CAR_IVORY"]
+CAR_TIRES: RGB = _P["CAR_TIRES"]
+ARCH_STONE: RGB = _P["ARCH_STONE"]
+ARCH_ROOF: RGB = _P["ARCH_ROOF"]
 
-# Cool, slightly tech-y architectural building wall colors (contrasted across neighbors)
-W_STEEL_BLUE: RGB = (0.28, 0.42, 0.56)       # Cool steel blue
-W_SLATE_TEAL: RGB = (0.23, 0.45, 0.49)       # Crisp slate teal
-W_ARCTIC_STONE: RGB = (0.63, 0.68, 0.74)     # Cool silver-limestone
-W_PEWTER: RGB = (0.46, 0.52, 0.59)           # Brushed pewter
-W_INDIGO_SLATE: RGB = (0.29, 0.36, 0.52)     # Midnight indigo-slate
-W_CYAN_GRAY: RGB = (0.37, 0.52, 0.57)        # Muted cyber cyan-gray
-W_ICE_BLUE: RGB = (0.48, 0.58, 0.68)         # Pale glacier blue
-W_CIVIC_TITANIUM: RGB = (0.41, 0.47, 0.55)   # LW civic titanium-slate
+BENCH_WOOD: RGB = _P["BENCH_WOOD"]
+PLANTER_STONE: RGB = _P["PLANTER_STONE"]
+HEDGE_GREEN: RGB = _P["HEDGE_GREEN"]
+BOLLARD_STONE: RGB = _P["BOLLARD_STONE"]
+KIOSK_WALL: RGB = _P["KIOSK_WALL"]
+KIOSK_AWNING: RGB = _P["KIOSK_AWNING"]
+PARKED_CAR_1: RGB = _P["PARKED_CAR_1"]
+PARKED_CAR_2: RGB = _P["PARKED_CAR_2"]
 
-# Cool dark architectural roof colors
-R_GUNMETAL: RGB = (0.19, 0.23, 0.29)         # Deep gunmetal
-R_NAVY: RGB = (0.17, 0.25, 0.38)             # Deep slate navy
-R_DARK_TEAL: RGB = (0.16, 0.35, 0.40)        # Dark oxidized teal
-R_CHARCOAL_BLUE: RGB = (0.24, 0.29, 0.36)    # Cool blue-charcoal
+PULLEY_BRASS: RGB = _P["PULLEY_BRASS"]
+ROLLER_STEEL: RGB = _P["ROLLER_STEEL"]
+BOGIE_RED: RGB = _P["BOGIE_RED"]
+HARNESS_TEAL: RGB = _P["HARNESS_TEAL"]
+
+LABEL_DECK_INK: RGB = _P["LABEL_DECK_INK"]
+LABEL_BLDG_INK: RGB = _P["LABEL_BLDG_INK"]
+
+W_STEEL_BLUE: RGB = _P["W_STEEL_BLUE"]
+W_SLATE_TEAL: RGB = _P["W_SLATE_TEAL"]
+W_ARCTIC_STONE: RGB = _P["W_ARCTIC_STONE"]
+W_PEWTER: RGB = _P["W_PEWTER"]
+W_INDIGO_SLATE: RGB = _P["W_INDIGO_SLATE"]
+W_CYAN_GRAY: RGB = _P["W_CYAN_GRAY"]
+W_ICE_BLUE: RGB = _P["W_ICE_BLUE"]
+W_CIVIC_TITANIUM: RGB = _P["W_CIVIC_TITANIUM"]
+
+R_GUNMETAL: RGB = _P["R_GUNMETAL"]
+R_NAVY: RGB = _P["R_NAVY"]
+R_DARK_TEAL: RGB = _P["R_DARK_TEAL"]
+R_CHARCOAL_BLUE: RGB = _P["R_CHARCOAL_BLUE"]
 
 # Keep legacy aliases exported cleanly if referenced
 CLOCK_DIAL: RGB = MONUMENT_STONE
@@ -225,42 +805,16 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
     # Sloped lower apron ramp road (x=89..122, y=-7..0, z=16.3..40.3): placed AFTER deck-sidewalks-ground!
     add_rule("road-apron-ramp", deck, [low_x - 0.02, -6.99, 16.15], [curve_x + 0.02, -0.02, 40.50], ROAD_ASPHALT)
 
-    # Parking lot + crisp white stall divider lines & entry bar (accounts for 0.15 mm inward normal nudge!)
+    # Parking lot asphalt. Stall lines are painted after the lot so they stay visible.
     for lot in L.data.get("parking", []):
         px_l, py_l, pw_l, pd_l = float(lot["x"]), float(lot["y"]), float(lot["w"]), float(lot["d"])
         pz = L.walk_z(px_l + pw_l / 2.0)
-        stalls = int(lot.get("stalls", 4))
         add_rule("parking-lot", deck, [px_l + 0.05, py_l + 0.05, pz - 0.85], [px_l + pw_l - 0.05, py_l + pd_l - 0.05, pz + 0.8], PARKING_ASPHALT)
-        stall_w = pw_l / stalls
-        z_lot = pz - 0.20
-        for k in range(1, stalls):
-            add_rule(
-                f"parking-stall-line-{k}",
-                deck,
-                [px_l + k * stall_w - 0.36, py_l + 2.15, z_lot - 0.10],
-                [px_l + k * stall_w + 0.36, py_l + pd_l - 0.35, z_lot + 0.30],
-                ROAD_MARKING,
-            )
-        add_rule(
-            "parking-entry-line",
-            deck,
-            [px_l + 0.35, py_l + 1.45, z_lot - 0.10],
-            [px_l + pw_l - 0.35, py_l + 2.20, z_lot + 0.30],
-            ROAD_MARKING,
-        )
 
     # Street & plaza props on city_deck.stl
     z_main = float(L.plinth["h"]) + L.curb
-    z_road = float(L.plinth["h"]) + L.road_h
     z_terr = z_main + float(L.left_terrace["rise"])
     z_apron = float(L.apron["h"]) + L.curb
-
-    # Plain white crosswalk & exit stop bars sitting 0.20 mm above the road.
-    for k in range(-2, 3):
-        cx_bar = 94.0 + k * 1.55
-        add_rule(f"crosswalk-{k+3}", deck, [cx_bar - 0.42, 16.85, z_road - 0.10], [cx_bar + 0.42, 22.15, z_road + 0.30], ROAD_MARKING)
-    add_rule("stopbar-left", deck, [48.05, 16.85, z_road - 0.10], [48.90, 22.15, z_road + 0.30], ROAD_MARKING)
-    add_rule("stopbar-right", deck, [125.85, 7.95, z_road - 0.10], [131.15, 8.80, z_road + 0.30], ROAD_MARKING)
 
     add_rule("parked-car-1", deck, [5.0, 27.9, z_terr - 0.1], [10.0, 36.1, z_terr + 3.6], PARKED_CAR_1)
     add_rule("parked-car-2", deck, [19.0, 28.1, z_terr - 0.1], [24.0, 36.3, z_terr + 3.6], PARKED_CAR_2)
@@ -338,6 +892,16 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
             lx1, ly1 = max(p[0] for p in pts), max(p[1] for p in pts)
         z_sock = b.z_base - SOCKET_DEPTH
         add_rule(f"deck-label-{bid}", deck, [lx0, ly0, z_sock - 0.72], [lx1, ly1, z_sock - 0.18], LABEL_DECK_INK)
+
+    # Flat painted road markings. Last-match so split faces keep the mark color.
+    for mark in road_mark_specs():
+        add_rule(
+            mark.name,
+            deck,
+            [mark.x0 - 0.04, mark.y0 - 0.04, mark.z - 0.35],
+            [mark.x1 + 0.04, mark.y1 + 0.04, mark.z + 0.12],
+            ROAD_MARKING,
+        )
 
     rules.extend([{**rule, "file": "city_deck_apron.stl"} for rule in list(rules) if rule.get("file") == deck])
 
@@ -423,7 +987,7 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
                 CAR_TIRES,
             )
 
-    payload = json.dumps({"rules": rules}, indent=2) + "\n"
+    payload = json.dumps({"palette": _SELECTED_NAME, "rules": rules}, indent=2) + "\n"
     tmp_path = target.parent / f".{target.name}.tmp"
     tmp_path.write_text(payload, encoding="utf-8")
     os.replace(tmp_path, target)

@@ -8,7 +8,7 @@ PIPELINE := $(ROOT)docs/concepts/pipeline
 
 .DEFAULT_GOAL := help
 
-.PHONY: help serve pipeline rebuild plan photos prompts scene hardware-fit
+.PHONY: help serve pipeline rebuild plan photos prompts scene hardware-fit colors
 
 help:
 	@echo "System diorama"
@@ -20,6 +20,7 @@ help:
 	@echo "  make prompts       Write artist prompts"
 	@echo "  make hardware-fit  Check clearances and render hollow-plinth hardware views"
 	@echo "  make scene         Print the current 3D scene as JSON"
+	@echo "  make colors        Regenerate print/preview_colors.json from cad/printable/palette.py"
 	@echo
 	@echo "Stop the live server when you finish."
 
@@ -43,3 +44,6 @@ hardware-fit:
 
 scene:
 	@cd $(ROOT)cad && $(PYTHON) model.py
+
+colors:
+	@cd $(ROOT) && $(if $(PALETTE),DIORAMA_PALETTE=$(PALETTE) ,)$(PYTHON) -c "from cad.printable.palette import _SELECTED_NAME, generate_preview_colors_json; p = generate_preview_colors_json(); print(f'[{_SELECTED_NAME}] {p}')"
