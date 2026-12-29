@@ -1,10 +1,11 @@
-"""Non-printable 3D electronics, 24x WS2812B LED strip segments & 3D routed wire overlay data.
+"""Non-printable 3D electronics, 21x WS2812B LED strip segments & 3D routed wire overlay data.
 
 Derives 100% of dimensions and coordinates directly from:
   - cad/diorama/hardware.py (HardwareBuilder & drive geometry)
   - cad/printable/plinth.py (actual pins-up ESP32, ULN2003, Hall KY-003, bezel placement)
-  - cad/printable/city.py (_city_building_specs, _led_collar_spec, LED_CHAIN_BY_BID)
-  - cad/printable/mechanical.py (HARNESS_SUPPORTS, HARNESS_RAILS, led_wiring_topology)
+  - cad/printable/city.py (DECK_STRIP_PLACEMENTS, LED_CHAIN_BY_BID, ASSEMBLY_CODES)
+  - cad/printable/mechanical.py (HARNESS_SUPPORTS, HARNESS_RAILS, HARNESS_RAIL_NOTCHES, led_wiring_topology)
+  - cad/printable/system_wires.py (40 non-LED interconnect wires)
 
 Consumed by /api/printable-overlay for the Printable 3D Viewer's "Electronics & Wires"
 visual reference overlay. Never included in STL exports or filament/print-time totals.
@@ -19,14 +20,18 @@ from diorama.geometry import box, cyl, panel_mesh, tube
 
 from .city import (
     ASSEMBLY_CODES,
+    DECK_STRIP_PLACEMENTS,
     LED_CHAIN_BY_BID,
-    LED_STRIP_L,
     _city_building_specs,
-    _led_collar_spec,
-    rotate_xy,
 )
 from .common import load_context
-from .mechanical import HARNESS_RAIL_W, HARNESS_RAILS, HARNESS_SUPPORTS, led_wiring_topology
+from .mechanical import (
+    HARNESS_RAIL_NOTCHES,
+    HARNESS_RAIL_W,
+    HARNESS_RAILS,
+    HARNESS_SUPPORTS,
+    led_wiring_topology,
+)
 from .system_wires import build_system_wires
 
 # Real 60-LED/m 5050 WS2812B cut strip dimensions (mm)
@@ -38,7 +43,7 @@ STRIP_PAD_END = STRIP_L / 2.0 - 1.1  # 7.25 mm from center
 
 # Realistic 28 AWG silicone hookup wire gauge & ribbon spacing (mm)
 WIRE_RADIUS = 0.32
-WIRE_LANE_PITCH = 1.10  # 3 lanes at -1.10, 0.0, +1.10 -> 2.84 mm span inside 5.0 mm channel
+WIRE_LANE_PITCH = 1.05  # 3 lanes at -1.05, 0.0, +1.05 -> 2.74 mm span inside 5.0 mm channel
 RAIL_Z_BOT = 32.5
 RAIL_FLOOR_TOP = 33.5
 RAIL_WALL_TOP = 35.7
@@ -211,56 +216,28 @@ def _build_purchased_electronics() -> list[dict]:
 
 
 def _build_led_strips() -> list[dict]:
-    """Return exact 3D placement & orientation of all 24 WS2812B 5050 strip segments (16.7 x 10.0 x 1.0 mm)."""
-    L, _hw, _drive = load_context()
-    specs = _city_building_specs(L)
-    support_by_idx = {s["idx"]: s for s in HARNESS_SUPPORTS}
+    """Return exact 3D placement & orientation of all 21 WS2812B 5050 strip segments (16.7 x 10.0 x 1.0 mm).
 
-    # Cavity-safe orientation overrides for perimeter deck strips so none ever poke through
-    # outer plinth walls (y=2 / y=78 / x=148) or into the bogie road loop:
-    force_along_x: dict[int, bool] = {
-        0: True,   # LE (north terrace wall)
-        9: False,  # stop-5 (east wall)
-        13: True,  # E7 (south wall, clear of bogie & front wall)
-        15: True,  # stop-8 (south wall, clear of bogie)
-        16: True,  # W8 (south terrace wall, clear of front wall)
-    }
-    # Slight Z stagger (+1.05 mm into deck recess) where adjacent deck strips sit < 16.7 mm apart in XY
-    z_stagger: dict[int, float] = {
-        4: 1.05,   # BM beside stop-2 (#3)
-        8: 1.05,   # W4 beside stop-4 (#7)
-        14: 1.05,  # stop-7 beside E7 (#13)
-    }
+    Derives 100% of coordinates directly from city.py's DECK_STRIP_PLACEMENTS (15 deck strips)
+    and mechanical.py's HARNESS_SUPPORTS (6 harness-mounted strips).
+    """
+    L, _hw, _drive = load_context()
+    specs_by_bid = {b.bid: b for b in _city_building_specs(L)}
+    support_by_idx = {s["idx"]: s for s in HARNESS_SUPPORTS}
 
     strips: list[dict] = []
 
-    m = L.monument
-    strips.append({
-        "idx": LED_CHAIN_BY_BID["MON"][0],
-        "bid": "MON",
-        "fwName": "MON",
-        "code": "M",
-        "x": round(float(m["cx"]), 2),
-        "y": round(float(m["cy"]), 2),
-        "z": 38.2,
-        "along_x": True,
-        "rot_deg": 0.0,
-        "mount": "deck",
-        "zone": "courtyard",
-        "group": "deck",
-    })
-
-    for b in specs:
-        if b.bid not in LED_CHAIN_BY_BID:
-            continue
-        led = _led_collar_spec(b.bid, b.x, b.y, b.w, b.d, b.z_base, b.z_deck_bot, rot_deg=b.rot_deg)
-        if not led:
-            continue
-        idx, fw_name = LED_CHAIN_BY_BID[b.bid]
+    for bid, (idx, fw_name) in sorted(LED_CHAIN_BY_BID.items(), key=lambda kv: kv[1][0]):
         sup = support_by_idx.get(idx)
-        zone = "apron" if b.z_base < 25.0 else ("terrace" if b.z_base > 44.0 else ("courtyard" if b.bid in ("T", "N9") else "main"))
+        b = specs_by_bid.get(bid)
+        if bid == "MON":
+            zone = "courtyard"
+        elif b is not None:
+            zone = "apron" if b.z_base < 25.0 else ("terrace" if b.z_base > 44.0 else ("courtyard" if bid in ("T", "N9", "stop-9") else "main"))
+        else:
+            zone = "main"
 
-        if sup:
+        if sup is not None:
             lx, ly = float(sup["cx"]), float(sup["cy"])
             along_x = bool(sup["along_x"])
             if sup["kind"] == "tray":
@@ -272,37 +249,16 @@ def _build_led_strips() -> list[dict]:
             group = "harness"
             mount = sup["kind"]
         else:
-            lx, ly = rotate_xy(float(led["lx"]), float(led["ly"]), b.x + b.w / 2.0, b.y + b.d / 2.0, b.rot_deg)
-            if (b.z_base - b.z_deck_bot) > 5.0:
-                along_x = force_along_x.get(idx, bool(led["strip_along_x"]) and (lx + LED_STRIP_L / 2.0 <= 46.5))
-                lz = b.z_deck_bot + 3.2 - 1.0
-            elif (b.z_base - b.z_deck_bot) < 1.8:
-                along_x = force_along_x.get(idx, bool(led["strip_along_x"]))
-                lz = b.z_deck_bot - 1.1 - 1.0
-            else:
-                along_x = force_along_x.get(idx, bool(led["strip_along_x"]))
-                lz = b.z_deck_bot - 1.0
-
-            lz += z_stagger.get(idx, 0.0)
-
-            half_x = (STRIP_L if along_x else STRIP_W) / 2.0
-            half_y = (STRIP_W if along_x else STRIP_L) / 2.0
-            if zone != "apron":
-                lx = min(max(lx, 2.3 + half_x), 147.7 - half_x)
-                ly = min(max(ly, 2.3 + half_y), 77.7 - half_y)
-            # Keep #23 (T) strictly clear of the bogie sled's NE corner curve
-            if idx == 23:
-                lx = min(lx, 110.0)
-                ly = min(ly, 49.0)
-
+            px, py, pz, along_x = DECK_STRIP_PLACEMENTS[bid]
+            lx, ly, lz = float(px), float(py), float(pz)
             group = "deck"
             mount = "deck"
 
         strips.append({
             "idx": idx,
-            "bid": b.bid,
+            "bid": bid,
             "fwName": fw_name,
-            "code": ASSEMBLY_CODES.get(b.bid, fw_name),
+            "code": ASSEMBLY_CODES.get(bid, fw_name),
             "x": round(lx, 2),
             "y": round(ly, 2),
             "z": round(lz, 2),
@@ -337,11 +293,7 @@ def _ribbon_expand(
     dst_pads: list[tuple[float, float, float]],
     pitch: float = WIRE_LANE_PITCH,
 ) -> list[list[list[float]]]:
-    """Expand an axis-aligned 3D centerline into 3 strictly-parallel mitered conductors (5V, DATA, GND).
-
-    Uses consistent handedness across every 90-degree corner, keeps vertical risers strictly plumb,
-    and preserves lane ordering across 180-degree Z-overpass reversals so strands NEVER cross or z-fight.
-    """
+    """Expand an axis-aligned 3D centerline into 3 strictly-parallel mitered conductors (5V, DATA, GND)."""
     n_pts = len(centerline)
     pdx = src_pads[2][0] - src_pads[0][0]
     pdy = src_pads[2][1] - src_pads[0][1]
@@ -443,17 +395,15 @@ def _ribbon_expand(
 
 
 def _build_3d_wires(topo: dict, strips: list[dict]) -> list[dict]:
-    """Build exact per-conductor 3D wire polylines (5V, DIN/DOUT, GND) soldered to real strip pads.
+    """Build exact per-conductor 3D wire polylines (5V, DIN/DOUT, GND) for the 21-LED chain.
 
     - Monotone 1-pass spatial chain: EVERY perimeter rail carries at most 1 bundle (layer 0, 3 wires)
-      with ZERO South-rail backtracking at APRON_E (tun_x=101.0) and APRON_W (tun_x=11.0)!
-    - Connects directly to the 3 gold solder pads (-3.0, 0.0, +3.0 mm pitch at +/-7.25 mm strip ends)
-    - Clears open-top U-channel walls (z=36.15 > 35.7) when entering/exiting rails
-    - Routes #19->#20 underpass at z=16.5 mm (above ULN2003 z<=13.6, below GT2 belt z>=26.5 & bogie z>=27.3)
+    - Routes cleanly through the 6 HARNESS_RAIL_NOTCHES (5.5 mm side-exit notches on led_harness.stl)
+      and enlarged baffle entrances (#2, #7, #17) with ZERO rail-wall, lid-wall, plinth-wall, or bogie clips!
     """
     strip_by_idx = {s["idx"]: s for s in strips}
+    notch_by_id = {n["id"]: float(n["center"]) for n in HARNESS_RAIL_NOTCHES}
 
-    # Perimeter rail channel centerlines (5.0 mm clear channel inside 7.0 mm rails)
     r_w = HARNESS_RAILS[0]["x"] + HARNESS_RAIL_W / 2.0  # 8.1
     r_s = HARNESS_RAILS[1]["y"] + HARNESS_RAIL_W / 2.0  # 8.1
     r_e = HARNESS_RAILS[2]["x"] + HARNESS_RAIL_W / 2.0  # 141.9
@@ -471,7 +421,7 @@ def _build_3d_wires(topo: dict, strips: list[dict]) -> list[dict]:
         occupied[rail_name].append((lo, hi, layer))
         return layer, z_rail_layers[layer]
 
-    # Deterministic IN/OUT ends (+1 or -1 along strip axis) flowing monotonically along the 24-LED chain
+    # Deterministic IN/OUT ends (+1 or -1 along strip axis) flowing monotonically along the 21-LED chain
     in_sign_by_idx: dict[int, int] = {}
     out_sign_by_idx: dict[int, int] = {}
     esp = topo["esp32"]
@@ -507,8 +457,9 @@ def _build_3d_wires(topo: dict, strips: list[dict]) -> list[dict]:
         dst_strip = strip_by_idx[t_idx]
 
         if f_idx == -1:
-            src_pads = [(27.5 + (k - 1) * WIRE_LANE_PITCH, float(esp["dinY"]), 10.2) for k in range(3)]
-            src_ex = (27.5, float(esp["dinY"]), 11.2)
+            nx_esp = notch_by_id["esp32-north"]  # 27.5
+            src_pads = [(nx_esp + (k - 1) * WIRE_LANE_PITCH, float(esp["dinY"]), 10.2) for k in range(3)]
+            src_ex = (nx_esp, float(esp["dinY"]), 11.2)
         else:
             src_strip = strip_by_idx[f_idx]
             src_pads = _strip_end_pads(src_strip, out_sign_by_idx[f_idx])
@@ -521,221 +472,241 @@ def _build_3d_wires(topo: dict, strips: list[dict]) -> list[dict]:
         cl: list[tuple[float, float, float]] = []
 
         if f_idx == -1:
-            # ESP32 -> #0 (LE): rise vertically outside north-w rail to RAIL_CLEAR_Z, cross OVER rail wall to #0!
+            # ESP32 -> #0 (LE, 38.4, 70.5, z=41.5): rise at x=27.5 to z=34.1 -> straight THROUGH esp32-north notch
+            # into North-W rail (y=71.9) -> rise inside channel to RAIL_CLEAR_Z -> #0 West pads (31.15, 70.5)!
+            nx_esp = notch_by_id["esp32-north"]  # 27.5
+            rail_layer, z_r = alloc_rail_layer("north", nx_esp, float(dst_pads[1][0]))
             cl = [
                 src_ex,
-                (src_ex[0], src_ex[1], RAIL_CLEAR_Z),
-                (src_ex[0], dst_ex[1], RAIL_CLEAR_Z),
-                (dst_ex[0], dst_ex[1], RAIL_CLEAR_Z),
-                dst_ex,
+                (nx_esp, src_ex[1], z_r),
+                (nx_esp, r_n, z_r),
+                (float(dst_pads[1][0]), r_n, z_r),
+                (float(dst_pads[1][0]), r_n, 38.5),
             ]
 
-        elif kind == "underpass":
-            # #19 (stop-10) -> #20 (N9E9): drop west of belt to z=16.5 mm (above ULN2003, below GT2 belt & bogie),
-            # rise outside pedestal to #20's enlarged 6.0 x 3.4 mm West entrance (x=59.9, y=40.2)!
+        elif (f_idx, t_idx) == (0, 1):
+            # #0 (LE, East pads 45.65, 70.5) -> #1 (stop-1, West pads 60.55, 72.5):
+            # Drop inside North-W channel (y=71.9) -> east along North rail -> rise to #1!
+            rail_layer, z_r = alloc_rail_layer("north", float(src_pads[1][0]), float(dst_pads[1][0]))
+            cl = [
+                (float(src_pads[1][0]), r_n, 38.5),
+                (float(src_pads[1][0]), r_n, z_r),
+                (float(dst_pads[1][0]), r_n, z_r),
+                (float(dst_pads[1][0]), r_n, RAIL_CLEAR_Z),
+            ]
+
+        elif (f_idx, t_idx) == (1, 2):
+            # #1 (stop-1, East pads 75.05) -> #2 (B1W2 tray, West pads 80.05): straight through #2 West 8.0x3.4 notch!
+            cl = [
+                (float(src_pads[1][0]), float(src_pads[1][1]), 35.1),
+                (float(src_pads[1][0]), float(dst_pads[1][1]), 35.1),
+                (float(dst_pads[1][0]), float(dst_pads[1][1]), 35.1),
+            ]
+
+        elif (f_idx, t_idx) == (2, 3):
+            # #2 (B1W2 tray, East pads 94.55, 69.0) -> #3 (stop-3, West pads 112.75, 70.0):
+            # Exit #2 East 8.0x3.4 notch at y=r_n=71.9 (cleanly inside north-e channel y=69.4..74.4!) -> east to #3!
+            rail_layer, z_r = alloc_rail_layer("north", 97.5, float(dst_pads[1][0]))
+            cl = [
+                (95.5, r_n, 35.0),
+                (97.5, r_n, 35.0),
+                (97.5, r_n, z_r),
+                (float(dst_pads[1][0]), r_n, z_r),
+                (float(dst_pads[1][0]), r_n, RAIL_CLEAR_Z),
+            ]
+
+        elif (f_idx, t_idx) == (3, 4):
+            # #3 (stop-3, East pads 127.25) -> #4 (BR, West pads 130.25): clean 3 mm direct bridge at z=36.55!
+            cl = [
+                (float(src_pads[1][0]), float(src_pads[1][1]), 36.55),
+                (float(dst_pads[1][0]), float(dst_pads[1][1]), 36.55),
+            ]
+
+        elif (f_idx, t_idx) == (4, 5):
+            # #4 (BR, East pads 144.75, 70.9) -> #5 (stop-4, North pads 140.8, 62.85):
+            # Drop into NE rail corner (141.9, 71.9) -> south along East rail -> #5 North pads!
+            rail_layer, z_r = alloc_rail_layer("east", r_n, float(dst_pads[1][1]))
+            cl = [
+                (r_e, float(src_pads[1][1]), RAIL_CLEAR_Z),
+                (r_e, float(src_pads[1][1]), z_r),
+                (r_e, float(dst_pads[1][1]), z_r),
+                (r_e, float(dst_pads[1][1]), RAIL_CLEAR_Z),
+                (float(dst_pads[1][0]), float(dst_pads[1][1]), RAIL_CLEAR_Z),
+            ]
+
+        elif (f_idx, t_idx) == (5, 6):
+            # #5 (stop-4, South pads 140.8, 48.35) -> #6 (stop-5, North pads 140.8, 45.65): clean 2.7 mm direct bridge!
+            cl = [
+                (float(src_pads[1][0]), float(src_pads[1][1]), 36.55),
+                (float(dst_pads[1][0]), float(dst_pads[1][1]), 36.55),
+            ]
+
+        elif (f_idx, t_idx) == (6, 7):
+            # #6 (stop-5, South pads 140.8, 31.15) -> #7 (S5RF tray, North pads 139.2, 26.55):
+            # Stay at x=r_e=141.9 all the way into #7 tray (y=27.6 <= 28.9) -> clean turn to #7 North pads!
+            cl = [
+                (r_e, float(src_pads[1][1]), RAIL_CLEAR_Z),
+                (r_e, float(src_pads[1][1]), 35.1),
+                (r_e, 27.6, 35.1),
+            ]
+
+        elif (f_idx, t_idx) == (7, 8):
+            # #7 (S5RF tray, South pads 139.2, 12.05) -> #8 (stop-6, East pads 124.05, 10.7):
+            # Exit #7 South 8.0x3.4 notch to y=7.3 (south of #7 corner post y=8.7!) -> West along South rail -> #8!
+            rail_layer, z_r = alloc_rail_layer("south", r_e, float(dst_pads[1][0]))
+            cl = [
+                (float(src_pads[1][0]), 10.0, 35.0),
+                (float(src_pads[1][0]), 7.3, 35.0),
+                (float(src_pads[1][0]), 7.3, z_r),
+                (float(dst_pads[1][0]), 7.3, z_r),
+                (float(dst_pads[1][0]), 7.3, RAIL_CLEAR_Z),
+                (float(dst_pads[1][0]), float(dst_pads[1][1]), RAIL_CLEAR_Z),
+            ]
+
+        elif (f_idx, t_idx) == (8, 9):
+            # #8 (stop-6, West pads 109.55, 10.7) -> hop over south_n at RAIL_CLEAR_Z into South rail -> west to
+            # apron-e-south notch (x=101.0) -> exit THROUGH notch at x=102.3 -> drop at y=13.8 -> APRON_E tunnel (z=4.6) -> #9!
+            tx = notch_by_id["apron-e-south"] + 1.3  # 102.3 (inside 98.25..103.75 notch & 96..106 tunnel!)
+            rail_layer, z_r = alloc_rail_layer("south", float(src_pads[1][0]), tx)
+            # Approach #9 East pads (128.75, -11.0) cleanly from north at z=11.45 inside x < 131.6!
+            cl = [
+                (float(src_pads[1][0]), float(src_pads[1][1]), RAIL_CLEAR_Z),
+                (float(src_pads[1][0]), r_s, RAIL_CLEAR_Z),
+                (float(src_pads[1][0]), r_s, z_r),
+                (tx, r_s, z_r),
+                (tx, 13.8, z_r),
+                (tx, 13.8, 4.6),
+                (tx, -3.2, 4.6),
+                (float(dst_pads[1][0]), -3.2, 4.6),
+                (float(dst_pads[1][0]), -3.2, 11.45),
+                (float(dst_pads[1][0]), -6.5, 11.45),
+            ]
+
+        elif (f_idx, t_idx) == (9, 10):
+            # #9 (APRON_E2, West pads 114.25, -11.0) -> #10 (APRON_E1, East pads 106.25, -11.0):
+            # Direct horizontal 3-wire span inside east apron cavity (zero walls in between!)
+            cl = [
+                (float(src_pads[1][0]), float(src_pads[1][1]), 11.45),
+                (float(dst_pads[1][0]), float(dst_pads[1][1]), 11.45),
+            ]
+
+        elif (f_idx, t_idx) == (10, 11):
+            # #10 (APRON_E1, West pads 91.75, -11.0) -> exit West clear of cradle to src_ex -> north to y=-2.8 -> drop to z=6.2
+            # -> APRON_E tunnel at x=98.5 (aligned straight with #11 East pads 98.5!) -> rise at y=13.0 -> #11!
+            tx = float(dst_pads[1][0])  # 98.5 (inside 96..106 tunnel & 98.25..103.75 notch!)
+            cl = [
+                (src_ex[0], float(src_pads[1][1]), 11.45),
+                (src_ex[0], -2.8, 11.45),
+                (src_ex[0], -2.8, 6.2),
+                (tx, -2.8, 6.2),
+                (tx, 13.0, 6.2),
+                (tx, 13.0, RAIL_CLEAR_Z),
+            ]
+
+        elif (f_idx, t_idx) in ((11, 12), (12, 13), (13, 14)):
+            # South rail sweep: #11 (stop-7) -> #12 (stop-8) -> #13 (W8) -> #14 (B)
+            rail_layer, z_r = alloc_rail_layer("south", float(src_pads[1][0]), float(dst_pads[1][0]))
+            cl = []
+            if abs(float(src_pads[1][1]) - r_s) > 1.2:
+                cl.extend([
+                    (float(src_pads[1][0]), float(src_pads[1][1]), RAIL_CLEAR_Z),
+                    (float(src_pads[1][0]), r_s, RAIL_CLEAR_Z),
+                ])
+            cl.extend([
+                (float(src_pads[1][0]), r_s, z_r),
+                (float(dst_pads[1][0]), r_s, z_r),
+            ])
+            if abs(float(dst_pads[1][1]) - r_s) > 1.2:
+                cl.extend([
+                    (float(dst_pads[1][0]), r_s, RAIL_CLEAR_Z),
+                    (float(dst_pads[1][0]), float(dst_pads[1][1]), RAIL_CLEAR_Z),
+                ])
+
+        elif (f_idx, t_idx) == (14, 15):
+            # #14 (B, West pads 5.95, 8.0) -> enter South rail at x=7.2 (clear of west_w wall x<=5.6!)
+            # -> east to apron-w-south notch (x=15.8) -> exit THROUGH notch -> drop to z=10.5 -> y=7.0 -> x=9.4 -> z=4.6 -> #15!
+            nx_aw = notch_by_id["apron-w-south"]  # 15.8
+            cl = [
+                (7.2, r_s, 35.0),
+                (nx_aw, r_s, 35.0),
+                (nx_aw, 12.8, 35.0),
+                (nx_aw, 12.8, 10.5),
+                (nx_aw, 7.0, 10.5),
+                (9.4, 7.0, 10.5),
+                (9.4, 7.0, 4.6),
+                (9.4, -2.6, 4.6),
+                (float(dst_pads[1][0]), -2.6, 4.6),
+                (float(dst_pads[1][0]), -2.6, 11.45),
+                (float(dst_pads[1][0]), -6.0, 11.45),
+            ]
+
+        elif (f_idx, t_idx) == (15, 16):
+            # #15 (APRON_W, East pads 18.25, -10.5) -> north clear of cradle wall at x=18.25 (inside x<20.0 wall!) to y=-2.8
+            # -> drop to z=6.2 -> APRON_W tunnel (x=12.8) -> y=9.4 -> z=11.4 -> y=15.8 -> enter West rail THROUGH apron-w-west
+            # notch (y=15.8) -> ride empty West rail north to courtyard-underpass notch (y=44.0) -> exit THROUGH notch -> #16!
+            ny_aw = notch_by_id["apron-w-west"]          # 15.8
+            ny_cu = notch_by_id["courtyard-underpass"]   # 44.0
+            rail_layer, z_rw = alloc_rail_layer("west", ny_aw, ny_cu)
+            cl = [
+                (float(src_pads[1][0]), -6.0, 11.45),
+                (float(src_pads[1][0]), -2.8, 11.45),
+                (float(src_pads[1][0]), -2.8, 6.2),
+                (12.8, -2.8, 6.2),
+                (12.8, 9.4, 6.2),
+                (12.8, 9.4, 11.4),
+                (12.8, ny_aw, 11.4),
+                (12.8, ny_aw, z_rw),
+                (r_w, ny_aw, z_rw),
+                (r_w, ny_cu, z_rw),
+                (float(dst_pads[1][0]), ny_cu, z_rw),
+                (float(dst_pads[1][0]), float(dst_pads[1][1]), dst_ex[2]),
+            ]
+
+        elif (f_idx, t_idx) == (16, 17):
+            # #16 (stop-10, East pads 45.65, 44.0, z=41.5) -> drop at x=47.5 (clear of terrace & bogie!) to z=16.5
+            # (above ULN2003 z<=13.6, below GT2 belt z>=26.5 & bogie z>=27.3) -> rise outside #17 West notch (58.0, 40.2)!
             z_under = 16.5
             cl = [
-                src_ex,
-                (src_ex[0], src_ex[1], z_under),
-                (src_ex[0], 40.2, z_under),
+                (float(src_pads[1][0]), float(src_pads[1][1]), 36.2),
+                (47.8, float(src_pads[1][1]), 36.2),
+                (47.8, float(src_pads[1][1]), z_under),
+                (47.8, 40.2, z_under),
                 (58.0, 40.2, z_under),
                 (58.0, 40.2, 36.6),
                 (float(dst_strip["x"]), 40.2, 36.6),
                 (float(dst_strip["x"]), float(dst_pads[1][1]), 36.6),
             ]
 
-        elif kind == "apron":
-            # Monotone 1-pass apron routing — ZERO South-rail backtracking!
-            #   APRON_E tunnel (x=96..106): #11(115.3) -> straight west on South rail to tun_x=101.0 -> down tunnel;
-            #                               #12(APRON_E) -> up tunnel at tun_x=101.0 -> west to #13(98.5)!
-            #   APRON_W tunnel (x=7..15):   #17(12.7) -> straight to tun_x=11.0 -> down tunnel;
-            #                               #18(APRON_W) -> up tunnel at tun_x=11.0 -> West rail (x=8.1) -> #19!
-            is_east_apron = (t_idx == 12 or f_idx == 12)
-            going_into_apron = (dst_strip["zone"] == "apron")
-            tun_x = 101.0 if is_east_apron else 11.0
-            # Separate incoming vs outgoing tunnel Z (4.6 vs 6.2) and apron-cavity Y (-2.8 vs -4.4)
-            # plus slight X lane offset inside the 10 mm / 8 mm tunnel so vertical risers stay >= 3.0 mm apart!
-            #   APRON_E (tun_x=101.0): #11(East) -> tx=102.8 down; #12 -> tx=99.2 up to #13(West)
-            #   APRON_W (tun_x=11.0):  #17 West pads(5.46) -> tx=9.2 down; #18 -> tx=12.8 up -> West rail (8.1)!
-            if is_east_apron:
-                tx = (tun_x + 2.2) if going_into_apron else (tun_x - 0.5)
-            else:
-                tx = (tun_x - 1.8) if going_into_apron else (tun_x + 1.8)
-            tun_z = 4.6 if going_into_apron else 6.2
-            y_ap = -2.8 if going_into_apron else -4.4
-            z_hop_ap = 36.05 if going_into_apron else 36.70
+        elif (f_idx, t_idx) == (17, 18):
+            # #17 (N9E9 pedestal, South pads 66.7, 32.95, z=36.25) -> #18 (stop-9, North pads 78.8, 38.75, z=37.03):
+            # Exit #17 East 6.0x3.4 notch (y=34.6, x=73.5) at z=36.6 -> straight to #18 North pads!
+            cl = [
+                (float(src_pads[1][0]), float(src_pads[1][1]), 36.6),
+                (float(src_pads[1][0]), 34.6, 36.6),
+                (float(dst_pads[1][0]), 34.6, 36.6),
+                (float(dst_pads[1][0]), float(dst_pads[1][1]), 36.6),
+            ]
 
-            if going_into_apron and is_east_apron:
-                # #11 (115.31) -> hop over South rail north wall directly at tx=103.2 -> y=13.2 (clear of backing wall!)
-                # -> drop to tun_z=4.6 -> south under South rail through APRON_E tunnel -> #12!
-                cl = [
-                    (tx, float(src_pads[1][1]), z_hop_ap),
-                    (tx, 13.2, z_hop_ap),
-                    (tx, 13.2, tun_z),
-                    (tx, y_ap, tun_z),
-                    (dst_ex[0], y_ap, tun_z),
-                    (dst_ex[0], dst_ex[1], tun_z),
-                    dst_ex,
-                ]
-            elif not going_into_apron and is_east_apron:
-                # #12 (APRON_E) -> north through APRON_E tunnel at tx=100.5, tun_z=6.2 -> under South rail to y=13.2
-                # -> rise inside cavity (clear of backing wall & South rail!) to z_hop_ap -> straight to #13!
-                cl = [
-                    src_ex,
-                    (src_ex[0], src_ex[1], tun_z),
-                    (src_ex[0], y_ap, tun_z),
-                    (tx, y_ap, tun_z),
-                    (tx, 13.2, tun_z),
-                    (tx, 13.2, z_hop_ap),
-                    (tx, float(dst_pads[1][1]), z_hop_ap),
-                    (float(dst_pads[1][0]), float(dst_pads[1][1]), z_hop_ap),
-                ]
-            elif going_into_apron and not is_east_apron:
-                # #17 West pads (5.46) -> hop to y=12.8 -> drop to z=10.5 (above ESP32 cradle wall z<=9.2)
-                # -> south to y=8.0 -> drop to tun_z=4.6 -> APRON_W tunnel -> rise inside x=3.75..18.25 cavity to #18 pads!
-                cl = [
-                    (tx, float(src_pads[1][1]), z_hop_ap),
-                    (tx, 12.8, z_hop_ap),
-                    (tx, 12.8, 10.5),
-                    (tx, 8.0, 10.5),
-                    (tx, 8.0, tun_z),
-                    (tx, y_ap, tun_z),
-                    (float(dst_pads[1][0]), y_ap, tun_z),
-                    (float(dst_pads[1][0]), y_ap, 11.45),
-                    (float(dst_pads[1][0]), float(dst_pads[1][1]), 11.45),
-                ]
-            else:
-                # #18 (APRON_W) -> leave pads north inside cavity (x=18.25 < 20.0 wall!) -> APRON_W tunnel at tx=12.8, tun_z=6.2
-                # -> y=8.0 -> rise to z=11.4 (above ESP32 cradle wall) -> north to y=13.6 -> empty West rail (8.1) -> #19!
-                rail_layer, z_rw = alloc_rail_layer("west", 14.5, dst_ex[1])
-                cl = [
-                    (float(src_pads[1][0]), float(src_pads[1][1]), 11.45),
-                    (float(src_pads[1][0]), y_ap, 11.45),
-                    (float(src_pads[1][0]), y_ap, tun_z),
-                    (tx, y_ap, tun_z),
-                    (tx, 8.0, tun_z),
-                    (tx, 8.0, 11.4),
-                    (tx, 13.6, 11.4),
-                    (tx, 13.6, z_hop_ap),
-                    (r_w, 13.6, z_hop_ap),
-                    (r_w, 13.6, z_rw),
-                    (r_w, dst_ex[1], z_rw),
-                    (r_w, dst_ex[1], z_hop_ap),
-                    (dst_ex[0], dst_ex[1], z_hop_ap),
-                    dst_ex,
-                ]
-
-        elif kind == "courtyard":
-            z_cy = 36.1
-            if f_idx == 20:
-                # #20 South pads (66.7, 32.95, z=36.25) -> #21 West pads (66.0, 31.0, z=37.08): direct 2 mm solder bridge
-                cl = []
-            elif (f_idx, t_idx) == (21, 22):
-                cl = [
-                    (82.5, float(src_pads[1][1]), 36.55),
-                    (82.5, float(dst_pads[1][1]), 36.55),
-                    (84.8, float(dst_pads[1][1]), 36.55),
-                ]
-            else:
-                cl = [
-                    src_ex,
-                    (src_ex[0], src_ex[1], z_cy),
-                    (dst_ex[0], src_ex[1], z_cy),
-                    (dst_ex[0], dst_ex[1], z_cy),
-                    dst_ex,
-                ]
-
-        elif (f_idx, t_idx) in ((1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (7, 8), (8, 9), (9, 10), (13, 14), (14, 15)):
-            if (f_idx, t_idx) == (1, 2):
-                cl = [
-                    (76.8, float(src_pads[1][1]), 36.6),
-                    (76.8, float(dst_pads[1][1]), 34.95),
-                    (78.6, float(dst_pads[1][1]), 34.95),
-                ]
-            elif (f_idx, t_idx) == (2, 3):
-                cl = [
-                    (96.8, float(src_pads[1][1]), 34.95),
-                    (96.8, float(src_pads[1][1]), 36.05),
-                    (82.8, float(src_pads[1][1]), 36.05),
-                    (82.8, float(dst_pads[1][1]), 36.05),
-                    (82.8, float(dst_pads[1][1]), 36.85),
-                ]
-            elif (f_idx, t_idx) == (9, 10):
-                cl = [
-                    (float(src_pads[1][0]), float(src_pads[1][1]), 36.5),
-                    (float(dst_pads[1][0]), float(dst_pads[1][1]), 35.15),
-                ]
-            elif (f_idx, t_idx) in ((4, 5), (5, 6), (8, 9), (14, 15)):
-                cl = [
-                    (float(src_pads[1][0]), float(src_pads[1][1]), 36.55),
-                    (float(dst_pads[1][0]), float(dst_pads[1][1]), 36.55),
-                ]
-            else:
-                # Direct neighbor bridges (#3->#4, #7->#8, #13->#14)
-                z_br = 36.75 if (f_idx, t_idx) != (13, 14) else 35.95
-                cl = [
-                    (float(src_pads[1][0]), float(src_pads[1][1]), z_br),
-                    (float(dst_pads[1][0]), float(dst_pads[1][1]), z_br),
-                ]
+        elif (f_idx, t_idx) == (18, 19):
+            # #18 (stop-9, South pads 78.8, 24.25) -> #19 (MON, West pads 86.75, 39.0):
+            # Wait: #18 is along_y at (78.8, 31.5), so North pads are (78.8, 38.75) and South pads are (78.8, 24.25)!
+            # Route cleanly inside courtyard at z=36.0 (strictly clear of bogie y>=26.0)!
+            cl = [
+                (float(src_pads[1][0]), float(src_pads[1][1]), 36.0),
+                (84.2, float(src_pads[1][1]), 36.0),
+                (84.2, float(dst_pads[1][1]), 36.0),
+                (float(dst_pads[1][0]), float(dst_pads[1][1]), 36.0),
+            ]
 
         else:
-            # Standard perimeter rail run
-            pts2d = edge["points"]
-            rail_pts = pts2d[1:-1] if len(pts2d) >= 3 else pts2d
-            x_mid = sum(p[0] for p in rail_pts) / len(rail_pts)
-            y_mid = sum(p[1] for p in rail_pts) / len(rail_pts)
-            d_rails = {
-                "north": abs(y_mid - r_n),
-                "east": abs(x_mid - r_e),
-                "south": abs(y_mid - r_s),
-                "west": abs(x_mid - r_w),
-            }
-            main_rail = min(d_rails, key=lambda rn: d_rails[rn])
-            if main_rail in ("north", "south"):
-                rail_layer, z_r = alloc_rail_layer(main_rail, src_ex[0], dst_ex[0])
-            else:
-                rail_layer, z_r = alloc_rail_layer(main_rail, src_ex[1], dst_ex[1])
-
-            if f_idx == 6 and t_idx == 7:
-                # Keep NE corner exit strictly inside East plinth cavity (x <= 146.5, clear of x=148..150 wall!)
-                cl = [
-                    (r_e, r_n, RAIL_CLEAR_Z),
-                    (r_e, r_n, z_r),
-                    (r_e, dst_ex[1], z_r),
-                    (r_e, dst_ex[1], RAIL_CLEAR_Z),
-                    (dst_ex[0], dst_ex[1], RAIL_CLEAR_Z),
-                    dst_ex,
-                ]
-            elif f_idx == 10 and t_idx == 11:
-                cl = [
-                    (float(src_pads[1][0]), 10.2, 34.95),
-                    (float(src_pads[1][0]), r_s, 34.95),
-                    (float(src_pads[1][0]), r_s, z_r),
-                    (dst_ex[0], r_s, z_r),
-                    (dst_ex[0], r_s, RAIL_CLEAR_Z),
-                    dst_ex,
-                ]
-            elif main_rail in ("north", "south"):
-                ry = r_n if main_rail == "north" else r_s
-                cl = [src_ex]
-                if abs(src_ex[1] - ry) >= 1.6:
-                    cl.extend([(src_ex[0], src_ex[1], RAIL_CLEAR_Z), (src_ex[0], ry, RAIL_CLEAR_Z)])
-                cl.extend([(src_ex[0], ry, z_r), (dst_ex[0], ry, z_r)])
-                if abs(dst_ex[1] - ry) >= 1.6:
-                    cl.extend([(dst_ex[0], ry, RAIL_CLEAR_Z), (dst_ex[0], dst_ex[1], RAIL_CLEAR_Z)])
-                cl.append(dst_ex)
-            else:
-                rx = r_e if main_rail == "east" else r_w
-                cl = [src_ex]
-                if abs(src_ex[0] - rx) >= 1.6:
-                    cl.extend([(src_ex[0], src_ex[1], RAIL_CLEAR_Z), (rx, src_ex[1], RAIL_CLEAR_Z)])
-                cl.extend([(rx, src_ex[1], z_r), (rx, dst_ex[1], z_r)])
-                if abs(dst_ex[0] - rx) >= 1.6:
-                    cl.extend([(rx, dst_ex[1], RAIL_CLEAR_Z), (dst_ex[0], dst_ex[1], RAIL_CLEAR_Z)])
-                cl.append(dst_ex)
+            # #19 (MON, East pads 101.25, 39.0) -> #20 (T, West pads 103.75, 49.2): courtyard L-hop at z=36.0!
+            cl = [
+                (float(src_pads[1][0]), float(src_pads[1][1]), 36.0),
+                (float(dst_pads[1][0]), float(src_pads[1][1]), 36.0),
+                (float(dst_pads[1][0]), float(dst_pads[1][1]), 36.0),
+            ]
 
         if not cl:
-            # Direct short pad-to-pad solder bridge (untwisted)
             conductors = [
                 [
                     [round(src_pads[k][0], 2), round(src_pads[k][1], 2), round(src_pads[k][2], 2)],
@@ -744,15 +715,37 @@ def _build_3d_wires(topo: dict, strips: list[dict]) -> list[dict]:
                 for k in range(3)
             ]
         else:
-            # Align first/last centerline segment with src_pads / dst_pads for untwisted fan-out
-            if f_idx != -1 and len(cl) >= 2:
-                if not (abs(cl[0][0] - src_pads[1][0]) < 0.05 and abs(cl[0][1] - src_pads[1][1]) < 0.05):
+            # Only prepend/append pad-center if separated by > 1.5 mm and not a north-approaching apron pad fan-out
+            if f_idx not in (-1, 15) and len(cl) >= 2:
+                if math.hypot(cl[0][0] - src_pads[1][0], cl[0][1] - src_pads[1][1]) > 1.5:
                     cl = [(float(src_pads[1][0]), float(src_pads[1][1]), cl[0][2])] + cl
-            if len(cl) >= 2:
-                if not (abs(cl[-1][0] - dst_pads[1][0]) < 0.05 and abs(cl[-1][1] - dst_pads[1][1]) < 0.05):
+            if t_idx not in (9, 15) and len(cl) >= 2:
+                if math.hypot(cl[-1][0] - dst_pads[1][0], cl[-1][1] - dst_pads[1][1]) > 1.5:
                     cl = cl + [(float(dst_pads[1][0]), float(dst_pads[1][1]), cl[-1][2])]
 
             conductors = _ribbon_expand(cl, src_pads, dst_pads)
+
+            # For north-approaching apron pad fan-outs (#9, #15), keep each conductor at its own X
+            # down to its own pad Y (-14/-11/-8) before stepping 90 deg onto the pad (3.0 mm separation!).
+            if t_idx in (9, 15):
+                for k in range(3):
+                    prev_x = conductors[k][-2][0]
+                    pad_y = conductors[k][-1][1]
+                    z_top = conductors[k][-2][2]
+                    if abs(prev_x - conductors[k][-1][0]) > 0.2:
+                        conductors[k].insert(-1, [prev_x, pad_y, z_top])
+                # Arch DATA slightly above GND's north pad (-8.0) so they never touch
+                conductors[1][-2][2] = round(conductors[1][-2][2] + 0.65, 2)
+                conductors[1].insert(-1, [conductors[1][-1][0], conductors[1][-1][1], conductors[1][-2][2]])
+            if f_idx == 15:
+                for k in range(3):
+                    next_x = conductors[k][1][0]
+                    pad_y = conductors[k][0][1]
+                    z_top = conductors[k][1][2]
+                    if abs(next_x - conductors[k][0][0]) > 0.2:
+                        conductors[k].insert(1, [next_x, pad_y, z_top])
+                conductors[1][1][2] = round(conductors[1][1][2] + 0.65, 2)
+                conductors[1].insert(1, [conductors[1][0][0], conductors[1][0][1], conductors[1][1][2]])
 
         wires_3d.append({
             "from": f_idx,
@@ -767,7 +760,7 @@ def _build_3d_wires(topo: dict, strips: list[dict]) -> list[dict]:
 
 
 def printable_electronics_overlay() -> dict:
-    """Return full non-printable 3D electronics, 24x WS2812B strips & 3D routed wires payload."""
+    """Return full non-printable 3D electronics, 21x WS2812B strips, LED wires & system wires payload."""
     topo = led_wiring_topology()
     strips = _build_led_strips()
     wires = _build_3d_wires(topo, strips)

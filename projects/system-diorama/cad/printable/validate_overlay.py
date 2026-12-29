@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "cad"))
 
 from cad.printable.common import load_context
-from cad.printable.mechanical import HARNESS_RAILS, HARNESS_SUPPORTS
+from cad.printable.mechanical import HARNESS_RAIL_NOTCHES, HARNESS_RAILS, HARNESS_SUPPORTS
 from cad.printable.overlay import (
     RAIL_WALL_TOP,
     RAIL_Z_BOT,
@@ -263,10 +263,15 @@ def main() -> int:
             if d_road < 2.2 and 26.5 - WIRE_RADIUS < pz < 32.5 + WIRE_RADIUS:
                 bogie_hits.add(f"{tag} clips GT2 belt at ({px:.1f},{py:.1f},{pz:.1f})")
 
-            # Harness rail side walls (z=32.5..35.7)
+            # Harness rail side walls (z=32.5..35.7), excluding tray clearings & 5.5 mm HARNESS_RAIL_NOTCHES
             if RAIL_Z_BOT < pz < RAIL_WALL_TOP:
                 in_tray = any(tx0 <= px <= tx1 and ty0 <= py <= ty1 for tx0, ty0, tx1, ty1 in tray_boxes)
-                if not in_tray:
+                in_notch = any(
+                    (n["rail"] in ("north-w", "south") and abs(px - float(n["center"])) <= float(n["width"]) / 2.0 + 0.1)
+                    or (n["rail"] == "west" and abs(py - float(n["center"])) <= float(n["width"]) / 2.0 + 0.1)
+                    for n in HARNESS_RAIL_NOTCHES
+                )
+                if not in_tray and not in_notch:
                     for rname, rx0, ry0, rx1, ry1 in rail_walls:
                         if rx0 < px < rx1 and ry0 < py < ry1:
                             rail_hits.add(f"{tag} clips rail wall {rname} at ({px:.1f},{py:.1f},{pz:.1f})")
@@ -347,8 +352,8 @@ def main() -> int:
         print(f"\nOverlay validation FAILED ({len(errors)} issue(s))")
         return 1
 
-    print("  [PASS] 24/24 WS2812B strips: 0 strip-vs-strip, 0 wall-clips, 0 bogie-clips")
-    print(f"  [PASS] {len(all_segs)}/{len(all_segs)} 3D wire segments: 0 bogie/belt clips, 0 rail-wall clips, 0 PCB piercings, 0 wire overlaps")
+    print(f"  [PASS] {len(strips)}/{len(strips)} WS2812B strips: 0 strip-vs-strip, 0 wall-clips, 0 bogie-clips, 0 real-STL collisions")
+    print(f"  [PASS] {len(all_segs)}/{len(all_segs)} 3D wire segments: 0 bogie/belt clips, 0 rail-wall clips, 0 PCB piercings, 0 wire overlaps, 0 real-STL collisions")
     print("\nALL OVERLAY CLEARANCE CHECKS PASSED!")
     return 0
 
