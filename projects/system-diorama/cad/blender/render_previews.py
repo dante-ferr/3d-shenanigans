@@ -176,7 +176,7 @@ def main() -> int:
         rules_by_file.setdefault(r["file"], []).append(r)
 
     mat = _make_painted_material()
-    asm_files = ["plinth_base.stl", "city_deck.stl", "car.stl", "arches.stl"] + [f"{g}.stl" for g in BUILDING_GROUPS]
+    asm_files = ["plinth_base.stl", "city_deck_main.stl", "city_deck_apron.stl", "car.stl", "arches.stl"] + [f"{g}.stl" for g in BUILDING_GROUPS]
 
     for fname in asm_files:
         p = PRINT_DIR / fname

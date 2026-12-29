@@ -37,6 +37,7 @@ from .common import (
     reset_scene,
     selective_micro_bevel,
 )
+from .pcb_rooftops import ENABLE_PCB_ROOFTOPS, add_pcb_rooftop_details
 from printable.city import BUILDING_GROUPS, SHARED_LIGHT_PASSAGES, BuildingSpec, _faces_touching
 
 # Buildings that wear standing-seam ribs vs stepped shingle/tile courses (varied across neighbors!)
@@ -564,6 +565,8 @@ def _add_lw_details(lw: dict, z_base: float, hw, adds: list[bpy.types.Object], c
 
     # 1) Mansard dormers with pitched hoods & recessed panes + standing-seam ribs (from roof helper!)
     _add_roof_details(lw_spec, body_h, roof_h, adds, cuts)
+    if ENABLE_PCB_ROOFTOPS:
+        add_pcb_rooftop_details("LW", x, y, w, d, h, z_base, "lw", adds, cuts)
 
     # 2) Chunky civic cornice dentil brackets under LW's grand mansard eave on S, W, N faces
     z_eave = z_base + body_h
@@ -676,6 +679,8 @@ def build_building_group(group_name: str) -> dict:
         n_adds, n_cuts = len(adds), len(cuts)
 
         _add_roof_details(b, body_h, roof_h, adds, cuts)
+        if ENABLE_PCB_ROOFTOPS:
+            add_pcb_rooftop_details(b.bid, b.x, b.y, b.w, b.d, b.h, b.z_base, b.roof, adds, cuts)
         _add_facade_details(b, touch, body_h, adds)
 
         # Re-clear arch pocket if this building hosts an arch tenon socket
