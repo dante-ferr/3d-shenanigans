@@ -37,7 +37,7 @@ from .common import (
     reset_scene,
     selective_micro_bevel,
 )
-from printable.city import BUILDING_GROUPS, BuildingSpec, _faces_touching
+from printable.city import BUILDING_GROUPS, SHARED_LIGHT_PASSAGES, BuildingSpec, _faces_touching
 
 # Buildings that wear standing-seam ribs vs stepped shingle/tile courses (varied across neighbors!)
 STANDING_SEAM_BIDS = {
@@ -644,6 +644,10 @@ def build_building_group(group_name: str) -> dict:
                 ax0, ay0, az0, ax1, ay1, az1 = ARCH_POCKETS_BY_BID[bid]
                 if ax0 - 0.4 <= mid.x <= ax1 + 0.4 and ay0 - 0.4 <= mid.y <= ay1 + 0.4 and az0 - 0.4 <= mid.z <= az1 + 0.4:
                     return False
+        if group_name in SHARED_LIGHT_PASSAGES:
+            px0, py0, pz0, px1, py1, pz1 = SHARED_LIGHT_PASSAGES[group_name]
+            if px0 - 0.4 <= mid.x <= px1 + 0.4 and py0 - 0.4 <= mid.y <= py1 + 0.4 and pz0 - 0.4 <= mid.z <= pz1 + 0.4:
+                return False
         return True
 
     # 1) Selective architectural micro-bevel on sharp exterior edges strictly above z_protect!
@@ -686,6 +690,11 @@ def build_building_group(group_name: str) -> dict:
                 b.y + b.d / 2.0,
                 b.rot_deg,
             )
+
+    # Re-clear shared-light internal wall passage on overlapping pairs (e.g. stop-7+E7, stop-4+W4)
+    if group_name in SHARED_LIGHT_PASSAGES:
+        px0, py0, pz0, px1, py1, pz1 = SHARED_LIGHT_PASSAGES[group_name]
+        cuts.append(make_box_obj(f"{group_name}_shared_light_passage", px0, py0, pz0, px1, py1, pz1))
 
     # 3) MANIFOLD boolean union of all sculpted ornaments, then MANIFOLD difference of cuts (dormer panes, OLED/arch recuts)
     if adds:

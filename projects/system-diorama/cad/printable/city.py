@@ -124,34 +124,63 @@ ASSEMBLY_CODES: dict[str, str] = {
     "F4": "A4",
 }
 
-# Exact 24-LED WS2812B 1-pass spatial daisy-chain order matching firmware/diorama/diorama.ino LED_NAMES[24]!
+# Exact 21-LED WS2812B 1-pass spatial daisy-chain order matching firmware/diorama/diorama.ino LED_NAMES[21]!
 # Sweeps once clockwise around the perimeter (max 1 three-wire bundle per rail!) then 1 underpass into courtyard.
+# Shared-light pairs: B1W2 tray lights Stop 2 + W2; stop-4 lights Stop 4 + W4; stop-7 lights Stop 7 + E7.
+# E1 (BM) is unlit. East apron is split into APRON_E2 (P7+P8) -> APRON_E1 (P4+P5) along the E->W sweep.
 # Maps building bid -> (chain_index, fw_name)
 LED_CHAIN_BY_BID: dict[str, tuple[int, str]] = {
     "LE": (0, "LE"),
     "stop-1": (1, "1"),
     "W2": (2, "B1W2"),
-    "stop-2": (3, "2"),
-    "BM": (4, "BM"),
-    "stop-3": (5, "3"),
-    "BR": (6, "BR"),
-    "stop-4": (7, "4"),
-    "W4": (8, "W4"),
-    "stop-5": (9, "5"),
-    "S5": (10, "S5RF"),
-    "stop-6": (11, "6"),
-    "P4": (12, "APRON_E"),
-    "E7": (13, "E7"),
-    "stop-7": (14, "7"),
-    "stop-8": (15, "8"),
-    "W8": (16, "W8"),
-    "B": (17, "B"),
-    "P1": (18, "APRON_W"),
-    "stop-10": (19, "10"),
-    "N9": (20, "N9E9"),
-    "stop-9": (21, "9"),
-    "MON": (22, "MON"),
-    "T": (23, "T"),
+    "stop-3": (3, "3"),
+    "BR": (4, "BR"),
+    "stop-4": (5, "4"),
+    "stop-5": (6, "5"),
+    "S5": (7, "S5RF"),
+    "stop-6": (8, "6"),
+    "P8": (9, "APRON_E2"),
+    "P4": (10, "APRON_E1"),
+    "stop-7": (11, "7"),
+    "stop-8": (12, "8"),
+    "W8": (13, "W8"),
+    "B": (14, "B"),
+    "P1": (15, "APRON_W"),
+    "stop-10": (16, "10"),
+    "N9": (17, "N9E9"),
+    "stop-9": (18, "9"),
+    "MON": (19, "MON"),
+    "T": (20, "T"),
+}
+
+# Shared-light internal wall passages (x0, y0, z0, x1, y1, z1) cut across touching building pairs
+# so 1 single LED cleanly illuminates both buildings (also re-cut in cad/blender/sculpt_buildings.py!).
+SHARED_LIGHT_PASSAGES: dict[str, tuple[float, float, float, float, float, float]] = {
+    "bldg_stop7_e7": (93.0, 6.45, 40.75, 97.2, 12.55, 44.00),    # 6.10 x 3.25 mm passage (full E7 interior height!)
+    "bldg_stop4_w4": (139.0, 45.50, 40.75, 143.2, 50.50, 48.25),  # 5.00 x 7.50 mm passage between stop-4 & W4
+}
+
+# Exact world-space 16.7 x 10.0 x 1.0 mm WS2812B strip placement for all 15 deck-mounted LEDs:
+# bid -> (cx, cy, z_bot, along_x). Used BOTH to carve underside pockets/rails in city_deck_main.stl
+# and to verify 0.000 mm^3 collision against city_deck_main, city_deck_apron, plinth_base, and led_harness.
+DECK_STRIP_PLACEMENTS: dict[str, tuple[float, float, float, bool]] = {
+    # 4 left-terrace underside pockets (cut z=38.90..42.65 -> strip seats cleanly at z=41.50..42.50!)
+    "LE": (38.4, 70.5, 41.50, True),
+    "W8": (38.4, 8.0, 41.50, True),
+    "B": (13.2, 8.0, 41.50, True),
+    "stop-10": (38.4, 44.0, 41.50, True),
+    # 11 main-deck & courtyard underside mounts (strictly below z=38.20 bosses -> z=37.15..38.15, clear of all skirts!)
+    "stop-1": (67.8, 72.5, 37.15, True),
+    "stop-3": (120.0, 70.0, 37.15, True),
+    "BR": (137.5, 70.9, 37.15, True),
+    "stop-4": (140.8, 55.6, 37.15, False),
+    "stop-5": (140.8, 38.4, 37.15, False),
+    "stop-6": (116.8, 10.7, 37.15, True),
+    "stop-7": (91.25, 10.7, 37.15, True),
+    "stop-8": (70.0, 10.7, 37.15, True),
+    "stop-9": (78.8, 31.5, 37.15, False),
+    "MON": (94.0, 39.0, 37.15, True),
+    "T": (111.0, 49.2, 37.15, True),
 }
 
 # WS2812B 5050 LED strip segment mount dimensions (60 LEDs/m: 10.0 x 16.7 mm cut PCB, 5.0 x 5.0 mm chip)
@@ -712,38 +741,38 @@ def _under_deck_cavity_scad(z_bot: float, z_h: float = 2.2) -> str:
 
 
 def _axis_aligned_strip_mounts(
-    led: dict, lx: float, ly: float, z_base: float, z_deck_bot: float, boss: str, boss_z_bot: float,
+    bid: str, led: dict, lx: float, ly: float, z_base: float, z_deck_bot: float, boss: str, boss_z_bot: float,
 ) -> tuple[str, list[str]]:
-    """Keep 5050 strip rails / terrace pocket axis-aligned around a world LED center."""
+    """Keep 5050 strip rails / terrace pocket axis-aligned around the exact DECK_STRIP_PLACEMENTS center."""
     extra_cuts: list[str] = []
-    sw_st = LED_STRIP_L if led["strip_along_x"] else LED_STRIP_W
-    sd_st = LED_STRIP_W if led["strip_along_x"] else LED_STRIP_L
+    placement = DECK_STRIP_PLACEMENTS.get(bid)
+    if placement is not None:
+        sx, sy, _sz, along_x = placement
+    else:
+        sx, sy, along_x = lx, ly, bool(led["strip_along_x"])
+
+    sw_st = LED_STRIP_L if along_x else LED_STRIP_W
+    sd_st = LED_STRIP_W if along_x else LED_STRIP_L
     if (z_base - z_deck_bot) > 5.0:
-        t_along_x = led["strip_along_x"] and (lx + LED_STRIP_L / 2.0 <= 46.5)
-        tw = LED_STRIP_L if t_along_x else LED_STRIP_W
-        td = LED_STRIP_W if t_along_x else LED_STRIP_L
-        tx0 = max(lx - tw / 2.0, 4.2)
-        tx1 = min(lx + tw / 2.0, 46.5)
-        ty0 = max(ly - td / 2.0, 4.2)
-        ty1 = min(ly + td / 2.0, 75.8)
-        # Keep stop-10's terrace LED pocket >= 1.0 mm south of the stop-10/LE staircase alley (y=50.5)!
-        if tx0 < 48.05 and tx1 > 38.95 and ty1 > 49.5 and ty0 < 54.45:
-            ty1 = min(ty1, 49.5)
-        extra_cuts.append(scad_box(tx0, ty0, z_deck_bot - 0.4, max(tx1 - tx0, 5.0), max(ty1 - ty0, 5.0), 3.6))
+        # Full-size 17.5 x 10.5 mm underside terrace pocket (z=38.90..42.65) so real 16.7 x 10.0 x 1.0 mm
+        # WS2812B strips seat at z=41.50..42.50 with 0.000 mm^3 interference and >= 1.25 mm clear of 10-LE stairs!
+        tx0 = sx - sw_st / 2.0
+        ty0 = sy - sd_st / 2.0
+        extra_cuts.append(scad_box(tx0, ty0, z_deck_bot - 0.4, sw_st, sd_st, 3.75))
         return boss, extra_cuts
 
     def _strip_rails(z_bot_r: float) -> list[str]:
-        if led["strip_along_x"]:
-            rx0, rx1 = max(lx - sw_st / 2.0, 4.5), min(lx + sw_st / 2.0, 145.5)
+        if along_x:
+            rx0, rx1 = max(sx - sw_st / 2.0, 4.5), min(sx + sw_st / 2.0, 145.5)
             return [
-                scad_box(rx0, ly - sd_st / 2.0, z_bot_r - 0.08, max(rx1 - rx0, 1.0), 0.70, 0.48),
-                scad_box(rx0, ly + sd_st / 2.0 - 0.70, z_bot_r - 0.08, max(rx1 - rx0, 1.0), 0.70, 0.48),
+                scad_box(rx0, sy - sd_st / 2.0, z_bot_r - 0.08, max(rx1 - rx0, 1.0), 0.70, 0.48),
+                scad_box(rx0, sy + sd_st / 2.0 - 0.70, z_bot_r - 0.08, max(rx1 - rx0, 1.0), 0.70, 0.48),
             ]
-        ry0 = max(ly - sd_st / 2.0, 4.5 if z_base > 25.0 else -18.5)
-        ry1 = min(ly + sd_st / 2.0, 75.5 if z_base > 25.0 else -2.5)
+        ry0 = max(sy - sd_st / 2.0, 4.5 if z_base > 25.0 else -18.5)
+        ry1 = min(sy + sd_st / 2.0, 75.5 if z_base > 25.0 else -2.5)
         return [
-            scad_box(lx - sw_st / 2.0, ry0, z_bot_r - 0.08, 0.70, max(ry1 - ry0, 1.0), 0.48),
-            scad_box(lx + sw_st / 2.0 - 0.70, ry0, z_bot_r - 0.08, 0.70, max(ry1 - ry0, 1.0), 0.48),
+            scad_box(sx - sw_st / 2.0, ry0, z_bot_r - 0.08, 0.70, max(ry1 - ry0, 1.0), 0.48),
+            scad_box(sx + sw_st / 2.0 - 0.70, ry0, z_bot_r - 0.08, 0.70, max(ry1 - ry0, 1.0), 0.48),
         ]
 
     if boss:
@@ -815,7 +844,7 @@ def _build_deck_socket(
         # Clean square 5050 LED uplight aperture from underside of city_deck straight up into building!
         cuts.append(scad_box(lx - cs / 2.0, ly - cs / 2.0, boss_z_bot - 0.5, cs, cs, (z_base - boss_z_bot) + 1.0))
         if not rotated:
-            boss, rail_cuts = _axis_aligned_strip_mounts(led, lx, ly, z_base, z_deck_bot, boss, boss_z_bot)
+            boss, rail_cuts = _axis_aligned_strip_mounts(bid, led, lx, ly, z_base, z_deck_bot, boss, boss_z_bot)
             cuts.extend(rail_cuts)
 
         # Carve daisy-chain LED index (0..23) on the UNDERSIDE of city_deck.stl right beside the 5.2 mm hole!
@@ -886,7 +915,7 @@ def _build_deck_socket(
         if led:
             wlx, wly = rotate_xy(led["lx"], led["ly"], cx, cy, rot_deg)
             boss, world_mounts = _axis_aligned_strip_mounts(
-                led, wlx, wly, z_base, z_deck_bot, boss, boss_z_bot,
+                bid, led, wlx, wly, z_base, z_deck_bot, boss, boss_z_bot,
             )
             cuts.extend(world_mounts)
 
@@ -1900,12 +1929,12 @@ def generate_city_deck_scad() -> str:
     ]
     cuts.append(scad_color(PLINTH_CHARCOAL, "union() {\n" + "\n".join(lw_sock_cuts) + "\n}"))
 
-    # 5b. Monument keyed socket + engraved 'M' code + LED #11 upward 5.2 ID x 7.6 OD collar & underside '11'
+    # 5b. Monument keyed socket + engraved 'M' code + LED #19 upward 5.2 ID x 7.6 OD collar & underside index
     m = L.monument
     mcx, mcy = float(m["cx"]), float(m["cy"])
     mpw, mpd = float(m["platform_w"]), float(m["platform_d"])
     mon_boss_z = deck_bot - 1.1
-    mon_idx_2d = _assembly_code_2d("11", 0.0, 0.0, char_h=2.5, stroke=0.62)
+    mon_idx_2d = _assembly_code_2d(str(LED_CHAIN_BY_BID["MON"][0]), 0.0, 0.0, char_h=2.5, stroke=0.62)
     mon_idx_cut = (
         f"translate([{fmt(mcx)}, {fmt(mcy + 5.2)}, {fmt(mon_boss_z - 0.05)}]) "
         f"mirror([1, 0, 0]) linear_extrude(height=0.50) {mon_idx_2d}"
@@ -2088,13 +2117,19 @@ def generate_building_block_scad(group_name: str) -> str:
                 )
             )
 
+    body_union = "union() {\n" + "\n".join(f"  {p}" for p in parts) + "\n}"
+    if group_name in SHARED_LIGHT_PASSAGES:
+        px0, py0, pz0, px1, py1, pz1 = SHARED_LIGHT_PASSAGES[group_name]
+        passage_cut = scad_box(px0, py0, pz0, px1 - px0, py1 - py0, pz1 - pz0)
+        body_expr = f"difference() {{\n  {body_union}\n  {passage_cut}\n}}"
+    else:
+        body_expr = body_union
+
     return "\n".join([
         f"// System Diorama - Modular Keyed Building Block: {group_name} ({', '.join(members)})",
         "// World coordinates match layout.toml. Prints flat upright on its keyed base with ZERO supports.",
         "$fn = 32;",
         "",
-        "union() {",
-        *[f"  {p}" for p in parts],
-        "}",
+        body_expr,
         "",
     ])

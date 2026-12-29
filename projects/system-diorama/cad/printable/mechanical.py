@@ -447,21 +447,21 @@ HARNESS_RAILS: list[dict] = [
 HARNESS_RAIL_NOTCHES: list[dict] = [
     {"id": "esp32-north", "rail": "north-w", "center": 27.5, "width": 5.5, "label": "ESP32 drop-in (North-W)"},
     {"id": "esp32-west", "rail": "west", "center": 53.0, "width": 5.5, "label": "ESP32 drop-in (West)"},
-    {"id": "courtyard-underpass", "rail": "west", "center": 44.0, "width": 5.5, "label": "#19->#20 courtyard underpass"},
+    {"id": "courtyard-underpass", "rail": "west", "center": 44.0, "width": 5.5, "label": "#16->#17 courtyard underpass"},
     {"id": "apron-w-west", "rail": "west", "center": 15.8, "width": 5.5, "label": "APRON_W return entry (West)"},
     {"id": "apron-w-south", "rail": "south", "center": 15.8, "width": 5.5, "label": "APRON_W tunnel drop (South)"},
-    {"id": "apron-e-south", "rail": "south", "center": 101.0, "width": 5.5, "label": "APRON_E tunnel drop (South)"},
-    {"id": "east-w4", "rail": "east", "center": 48.0, "width": 5.5, "label": "East W4 side exit"},
+    {"id": "apron-e-south", "rail": "south", "center": 101.0, "width": 5.5, "label": "APRON_E1/E2 tunnel drop (South)"},
 ]
 
-# All 5 group-LED diffuser shelves sized >= 17.2 x 10.4 mm clear interior (fits real 16.7 x 10.0 mm cut WS2812B strip!)
-# Indices match the 1-pass spatial LED_CHAIN_BY_BID order.
+# All 6 group-LED diffuser shelves/cradles sized >= 17.2 x 10.4 mm clear interior (fits real 16.7 x 10.0 mm cut WS2812B strip!)
+# Indices match the 1-pass spatial 21-LED LED_CHAIN_BY_BID order (0..20).
 HARNESS_SUPPORTS: list[dict] = [
-    {"idx": 2, "id": "sup-b1w2", "label": "LED #2 Shelf (B1+W2)", "kind": "tray", "cx": 87.3, "cy": 69.0, "w": 19.2, "d": 12.6, "along_x": True},
-    {"idx": 10, "id": "sup-s5rf", "label": "LED #10 Shelf (S5+RF)", "kind": "tray", "cx": 139.2, "cy": 19.3, "w": 12.6, "d": 19.2, "along_x": False},
-    {"idx": 20, "id": "sup-n9e9", "label": "LED #20 Pedestal (N9+E9)", "kind": "pedestal", "cx": 66.7, "cy": 40.2, "w": 13.6, "d": 19.2, "along_x": False, "col_x": 70.0, "col_y": 44.0, "col_w": 3.5, "col_d": 4.0},
-    {"idx": 18, "id": "sup-apron-w", "label": "LED #18 Cradle (A1: P1-P3)", "kind": "cradle", "cx": 11.0, "cy": -10.5, "w": 17.4, "d": 12.4, "along_x": True},
-    {"idx": 12, "id": "sup-apron-e", "label": "LED #12 Cradle (A2/A3: P4-P8)", "kind": "cradle", "cx": 109.5, "cy": -10.0, "w": 18.0, "d": 12.6, "along_x": True},
+    {"idx": 2, "id": "sup-b1w2", "label": "LED #2 Shelf (Stop 2 + W2)", "kind": "tray", "cx": 87.3, "cy": 69.0, "w": 19.2, "d": 12.6, "along_x": True},
+    {"idx": 7, "id": "sup-s5rf", "label": "LED #7 Shelf (S5 + RF)", "kind": "tray", "cx": 139.2, "cy": 19.3, "w": 12.6, "d": 19.2, "along_x": False},
+    {"idx": 17, "id": "sup-n9e9", "label": "LED #17 Pedestal (N9 + E9)", "kind": "pedestal", "cx": 66.7, "cy": 40.2, "w": 13.6, "d": 19.2, "along_x": False, "col_x": 70.0, "col_y": 44.0, "col_w": 3.5, "col_d": 4.0},
+    {"idx": 15, "id": "sup-apron-w", "label": "LED #15 Cradle (A1: P1-P3)", "kind": "cradle", "cx": 11.0, "cy": -10.5, "w": 17.4, "d": 12.4, "along_x": True},
+    {"idx": 10, "id": "sup-apron-e1", "label": "LED #10 Cradle (A2/A5: P4+P5)", "kind": "cradle", "cx": 99.0, "cy": -11.0, "w": 18.0, "d": 12.6, "along_x": True},
+    {"idx": 9, "id": "sup-apron-e2", "label": "LED #9 Cradle (A3: P7+P8)", "kind": "cradle", "cx": 121.5, "cy": -11.0, "w": 18.0, "d": 12.6, "along_x": True},
 ]
 
 # Exact match to plinth.py's 6 inner wall ledges (wall=2.0, proj=6.5 -> x=2.0..8.5, x=141.5..148.0, y=71.5..78.0)
@@ -622,7 +622,10 @@ def led_wiring_topology() -> dict:
         # Entering/routing inside front apron -> pass through South rail & front plinth wire tunnels!
         if a_ap or b_ap:
             if a_ap and b_ap:
-                # Route up to South rail via west tunnel (x=12) and down east tunnel (x=110)
+                # Same east apron cavity (APRON_E2 -> APRON_E1): direct in-cavity hop!
+                if ax > 75.0 and bx > 75.0:
+                    return [[round(ax, 2), round(ay, 2)], [round(bx, 2), round(by, 2)]], "apron"
+                # Across display bay: route up to South rail via tunnel and down opposite tunnel
                 return [
                     [round(ax, 2), round(ay, 2)],
                     [round(ax, 2), round(r_s, 2)],
@@ -858,7 +861,7 @@ def _generate_led_harness_scad() -> str:
     for bx_p, by_p, bw_p, bd_p, z_top_b in [
         (4.6, 26.0, wall_t, 4.0, 39.15),              # West rail (0.15 mm below deck underside z=39.30)
         (54.0, 4.6, 4.0, wall_t, 39.15),              # South rail (0.15 mm below deck underside z=39.30)
-        (145.4 - wall_t, 58.0, wall_t, 4.0, 39.15),   # East rail (0.15 mm below deck underside z=39.30)
+        (145.4 - wall_t, 4.6, wall_t, 3.6, 39.15),    # East rail SE corner (0.15 mm below flat deck z=39.30, clear of stop-4 & S5RF!)
         (96.0, 75.4 - wall_t, 4.0, wall_t, 38.05),    # North-E rail (0.15 mm below socket boss z=38.20)
     ]:
         perimeter_solids.append(scad_box(bx_p, by_p, bumper_z0, bw_p, bd_p, z_top_b - bumper_z0))
@@ -937,10 +940,15 @@ def _generate_led_harness_scad() -> str:
         scad_box(ox0, 31.0, z_top_shroud - 0.1, t_w, 2.6, 39.15 - (z_top_shroud - 0.1)),
     ]) + "\n}"
 
-    # 3 & 4. Apron-West & Apron-East floor-standing cradles (z_floor=3.2 -> z_shelf=8.6..10.0)
+    # 3-5. Apron-West & 2x Apron-East floor-standing cradles (z_floor=3.2 -> z_shelf=8.6..10.0)
     cradles = [s for s in HARNESS_SUPPORTS if s["kind"] == "cradle"]
-    apron_w_cradle = _standing_cradle(cradles[0]["cx"], cradles[0]["cy"], cradles[0]["w"], cradles[0]["d"], 3.2, 8.6, along_x=cradles[0]["along_x"])
-    apron_e_cradle = _standing_cradle(cradles[1]["cx"], cradles[1]["cy"], cradles[1]["w"], cradles[1]["d"], 3.2, 8.6, along_x=cradles[1]["along_x"])
+    cradle_scads = [
+        (
+            c["label"],
+            _standing_cradle(c["cx"], c["cy"], c["w"], c["d"], 3.2, 8.6, along_x=c["along_x"]),
+        )
+        for c in cradles
+    ]
 
     col = (0.20, 0.62, 0.66)
     return "\n".join([
@@ -949,16 +957,13 @@ def _generate_led_harness_scad() -> str:
         "$fn = 24;",
         "",
         f"color([{col[0]:.3f}, {col[1]:.3f}, {col[2]:.3f}]) union() {{",
-        "  // 1. Main perimeter open-top wire-routing frame + LED #16 (B1+W2) & LED #21 (S5+RF) shelves",
+        "  // 1. Main perimeter open-top wire-routing frame + LED #2 (Stop 2+W2) & LED #7 (S5+RF) shelves",
         f"  {perimeter_frame}",
         "  // Opaque group-LED light-baffle chimneys (z=38.05, 0.15 mm below socket bosses)",
         *[f"  {s}" for s in shroud_solids],
-        "  // 2. Courtyard LED #13 (N9+E9) floor-standing pedestal (locks into plinth floor collar)",
+        "  // 2. Courtyard LED #17 (N9+E9) floor-standing pedestal (locks into plinth floor collar)",
         f"  {courtyard_pedestal}",
-        "  // 3. Apron-West LED #22 (P1+P2+P3) floor-standing cradle",
-        f"  {apron_w_cradle}",
-        "  // 4. Apron-East LED #23 (P4+P5+P7+P8) floor-standing cradle",
-        f"  {apron_e_cradle}",
+        *[line for lbl, scad in cradle_scads for line in (f"  // {lbl}", f"  {scad}")],
         "}",
         "",
     ])
