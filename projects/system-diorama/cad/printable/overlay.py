@@ -26,7 +26,7 @@ from .city import (
     rotate_xy,
 )
 from .common import load_context
-from .mechanical import HARNESS_RAILS, HARNESS_SUPPORTS, led_wiring_topology
+from .mechanical import HARNESS_RAIL_W, HARNESS_RAILS, HARNESS_SUPPORTS, led_wiring_topology
 
 
 def _add(parts: list[dict], part: dict, group: str, label: str) -> None:
