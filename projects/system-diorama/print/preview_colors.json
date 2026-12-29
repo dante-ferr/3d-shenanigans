@@ -40,8 +40,27 @@
       ]
     },
     {
+      "name": "se-cellar-base",
+      "file": "se_cellar.stl",
+      "min": [
+        130.0,
+        -25.0,
+        -5.0
+      ],
+      "max": [
+        155.0,
+        5.0,
+        42.0
+      ],
+      "color": [
+        0.21,
+        0.21,
+        0.22
+      ]
+    },
+    {
       "name": "se-cellar-door-low",
-      "file": "plinth_base.stl",
+      "file": "se_cellar.stl",
       "min": [
         141.8,
         -5.65,
@@ -60,7 +79,7 @@
     },
     {
       "name": "se-cellar-door-up",
-      "file": "plinth_base.stl",
+      "file": "se_cellar.stl",
       "min": [
         141.55,
         -5.65,
@@ -79,7 +98,7 @@
     },
     {
       "name": "se-cellar-barrel-1",
-      "file": "plinth_base.stl",
+      "file": "se_cellar.stl",
       "min": [
         146.2,
         -12.4,
@@ -98,7 +117,7 @@
     },
     {
       "name": "se-cellar-barrel-2",
-      "file": "plinth_base.stl",
+      "file": "se_cellar.stl",
       "min": [
         144.3,
         -13.6,
@@ -117,7 +136,7 @@
     },
     {
       "name": "se-cellar-win-n-low",
-      "file": "plinth_base.stl",
+      "file": "se_cellar.stl",
       "min": [
         145.5,
         -5.55,
@@ -136,7 +155,7 @@
     },
     {
       "name": "se-cellar-win-n-mid",
-      "file": "plinth_base.stl",
+      "file": "se_cellar.stl",
       "min": [
         145.6,
         -5.55,
@@ -155,7 +174,7 @@
     },
     {
       "name": "se-cellar-win-n-top1",
-      "file": "plinth_base.stl",
+      "file": "se_cellar.stl",
       "min": [
         141.8,
         -5.55,
@@ -174,7 +193,7 @@
     },
     {
       "name": "se-cellar-win-n-top2",
-      "file": "plinth_base.stl",
+      "file": "se_cellar.stl",
       "min": [
         145.6,
         -5.55,
@@ -193,7 +212,7 @@
     },
     {
       "name": "se-cellar-win-w-mid1",
-      "file": "plinth_base.stl",
+      "file": "se_cellar.stl",
       "min": [
         136.05,
         -16.4,
@@ -212,7 +231,7 @@
     },
     {
       "name": "se-cellar-win-w-mid2",
-      "file": "plinth_base.stl",
+      "file": "se_cellar.stl",
       "min": [
         136.05,
         -11.2,
@@ -231,7 +250,7 @@
     },
     {
       "name": "se-cellar-win-w-top1",
-      "file": "plinth_base.stl",
+      "file": "se_cellar.stl",
       "min": [
         136.05,
         -16.4,
@@ -250,7 +269,7 @@
     },
     {
       "name": "se-cellar-win-w-top2",
-      "file": "plinth_base.stl",
+      "file": "se_cellar.stl",
       "min": [
         136.05,
         -11.2,
@@ -269,7 +288,7 @@
     },
     {
       "name": "se-cellar-lantern-arm",
-      "file": "plinth_base.stl",
+      "file": "se_cellar.stl",
       "min": [
         144.0,
         -8.0,
@@ -288,7 +307,7 @@
     },
     {
       "name": "se-cellar-lantern-glow",
-      "file": "plinth_base.stl",
+      "file": "se_cellar.stl",
       "min": [
         144.2,
         -7.8,
@@ -307,7 +326,7 @@
     },
     {
       "name": "se-cellar-sign-w",
-      "file": "plinth_base.stl",
+      "file": "se_cellar.stl",
       "min": [
         137.0,
         -13.3,

@@ -12,8 +12,8 @@
       0.2
     ]
   },
-  "source_stl_count": 30,
-  "oriented_part_count": 47,
+  "source_stl_count": 31,
+  "oriented_part_count": 48,
   "plate_count": 9,
   "total_grams": 184.35,
   "total_minutes": 1832,
@@ -41,7 +41,7 @@
       ],
       "grams": 77.12,
       "minutes": 1551,
-      "oriented_parts": 31
+      "oriented_parts": 32
     }
   },
   "plate_0_baseline_04": {
@@ -143,9 +143,10 @@
       "grams": 6.84,
       "minutes": 99,
       "time": "~1 h 39 min",
-      "oriented_parts": 2,
+      "oriented_parts": 3,
       "source_stls": [
-        "city_deck_apron.stl"
+        "city_deck_apron.stl",
+        "se_cellar.stl"
       ]
     },
     {
@@ -270,7 +271,7 @@
       "nozzle_mm": 0.4,
       "grams": 97.0,
       "minutes": 210.0,
-      "vol_cm3": 90.6743
+      "vol_cm3": 85.3519
     },
     "city_deck_main.stl": {
       "plate": 4,
@@ -284,9 +285,17 @@
       "plate": 5,
       "nozzle": "0.2 mm",
       "nozzle_mm": 0.2,
-      "grams": 6.84,
-      "minutes": 99.0,
+      "grams": 4.78,
+      "minutes": 69.22,
       "vol_cm3": 10.8679
+    },
+    "se_cellar.stl": {
+      "plate": 5,
+      "nozzle": "0.2 mm",
+      "nozzle_mm": 0.2,
+      "grams": 2.06,
+      "minutes": 29.78,
+      "vol_cm3": 4.6746
     },
     "bldg_load_pair.stl": {
       "plate": 6,

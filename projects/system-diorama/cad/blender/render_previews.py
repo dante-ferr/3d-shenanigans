@@ -178,6 +178,7 @@ def main() -> int:
     mat = _make_painted_material()
     asm_files = [
         "plinth_base.stl",
+        "se_cellar.stl",
         "display_frame.stl",
         "city_deck_main.stl",
         "city_deck_apron.stl",

@@ -529,7 +529,21 @@ def build_plinth() -> dict:
     ]
     bool_diff_collection(plinth, safety_cuts)
 
-    return export_stl_atomic(plinth, "plinth_base.stl")
+    # Split into two clean, support-free printable parts with exact 0.25 mm snap-in clearance:
+    #   1) se_cellar.stl (0.2 mm nozzle, Plate 5): standalone sculpted SE cellar insert
+    #      strictly inside x >= 135.05, y <= -3.65, z = 0.0..39.30 (flat bottom, zero supports!)
+    #   2) plinth_base.stl (0.4 mm nozzle, Plate 3): clean plinth with recessed open SE corner
+    #      cut cleanly at x >= 134.80, y <= -3.40 (leaves 1.2 mm west wall & 1.4 mm north baffle, zero overhangs!)
+    cellar_crop = make_box_obj("se_cellar_crop", 135.05, -25.0, -1.0, 155.0, -3.65, 40.0)
+    cellar = bool_op(plinth, cellar_crop, "INTERSECT", delete_cutter=True)
+    export_stl_atomic(cellar, "se_cellar.stl")
+
+    # Rebuild clean plinth_base.stl directly from base_scad with the matching SE corner pocket cut
+    reset_scene()
+    plinth_clean = import_stl(BASE_SCAD_DIR / "plinth_base.stl", "plinth_clean")
+    pocket_cut = make_box_obj("se_cellar_pocket_cut", 134.80, -25.0, -1.0, 155.0, -3.40, 40.0)
+    bool_diff_collection(plinth_clean, [pocket_cut])
+    return export_stl_atomic(plinth_clean, "plinth_base.stl")
 
 
 if __name__ == "__main__":

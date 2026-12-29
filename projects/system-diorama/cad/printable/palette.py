@@ -884,28 +884,29 @@ def generate_preview_colors_json(out_path: Path | None = None) -> Path:
         [pose["x"] + pose["w"] + 0.1, 0.2, 40.0],
         DISPLAY_BEZEL,
     )
-    # Southeast underground Hillside Cellar Tavern & Stepped Stone Passage (Concept 4)
+    # Southeast underground Hillside Cellar Tavern & Stepped Stone Passage (standalone 0.2 mm se_cellar.stl)
     # Walls, arches, quoins & stairs stay PLINTH_CHARCOAL to match the base; only doors, barrels,
     # warm amber windows, and hanging tavern lantern/sign carry accent colors.
+    add_rule("se-cellar-base", "se_cellar.stl", [130.0, -25.0, -5.0], [155.0, 5.0, 42.0], PLINTH_CHARCOAL)
     # Lower & upper arched wooden cellar doors (dark warm wood)
-    add_rule("se-cellar-door-low", "plinth_base.stl", [141.8, -5.65, 2.95], [144.4, -4.55, 6.50], BENCH_WOOD)
-    add_rule("se-cellar-door-up", "plinth_base.stl", [141.55, -5.65, 12.55], [144.05, -4.55, 15.90], BENCH_WOOD)
+    add_rule("se-cellar-door-low", "se_cellar.stl", [141.8, -5.65, 2.95], [144.4, -4.55, 6.50], BENCH_WOOD)
+    add_rule("se-cellar-door-up", "se_cellar.stl", [141.55, -5.65, 12.55], [144.05, -4.55, 15.90], BENCH_WOOD)
     # Wooden wine barrels on front cobblestone landing
-    add_rule("se-cellar-barrel-1", "plinth_base.stl", [146.2, -12.4, 3.05], [148.2, -10.4, 5.30], BENCH_WOOD)
-    add_rule("se-cellar-barrel-2", "plinth_base.stl", [144.3, -13.6, 3.05], [146.3, -11.6, 5.15], BENCH_WOOD)
+    add_rule("se-cellar-barrel-1", "se_cellar.stl", [146.2, -12.4, 3.05], [148.2, -10.4, 5.30], BENCH_WOOD)
+    add_rule("se-cellar-barrel-2", "se_cellar.stl", [144.3, -13.6, 3.05], [146.3, -11.6, 5.15], BENCH_WOOD)
     # Warm glowing tavern windows (recessed panes on north & west walls)
-    add_rule("se-cellar-win-n-low", "plinth_base.stl", [145.5, -5.55, 4.15], [147.5, -4.65, 6.75], SYS_TOWN_BRASS)
-    add_rule("se-cellar-win-n-mid", "plinth_base.stl", [145.6, -5.55, 13.55], [147.6, -4.65, 16.15], SYS_TOWN_BRASS)
-    add_rule("se-cellar-win-n-top1", "plinth_base.stl", [141.8, -5.55, 19.15], [143.8, -4.65, 21.65], SYS_TOWN_BRASS)
-    add_rule("se-cellar-win-n-top2", "plinth_base.stl", [145.6, -5.55, 19.15], [147.6, -4.65, 21.65], SYS_TOWN_BRASS)
-    add_rule("se-cellar-win-w-mid1", "plinth_base.stl", [136.05, -16.4, 13.55], [136.75, -14.4, 16.15], SYS_TOWN_BRASS)
-    add_rule("se-cellar-win-w-mid2", "plinth_base.stl", [136.05, -11.2, 13.55], [136.75, -9.2, 16.15], SYS_TOWN_BRASS)
-    add_rule("se-cellar-win-w-top1", "plinth_base.stl", [136.05, -16.4, 19.15], [136.75, -14.4, 21.65], SYS_TOWN_BRASS)
-    add_rule("se-cellar-win-w-top2", "plinth_base.stl", [136.05, -11.2, 19.15], [136.75, -9.2, 21.65], SYS_TOWN_BRASS)
+    add_rule("se-cellar-win-n-low", "se_cellar.stl", [145.5, -5.55, 4.15], [147.5, -4.65, 6.75], SYS_TOWN_BRASS)
+    add_rule("se-cellar-win-n-mid", "se_cellar.stl", [145.6, -5.55, 13.55], [147.6, -4.65, 16.15], SYS_TOWN_BRASS)
+    add_rule("se-cellar-win-n-top1", "se_cellar.stl", [141.8, -5.55, 19.15], [143.8, -4.65, 21.65], SYS_TOWN_BRASS)
+    add_rule("se-cellar-win-n-top2", "se_cellar.stl", [145.6, -5.55, 19.15], [147.6, -4.65, 21.65], SYS_TOWN_BRASS)
+    add_rule("se-cellar-win-w-mid1", "se_cellar.stl", [136.05, -16.4, 13.55], [136.75, -14.4, 16.15], SYS_TOWN_BRASS)
+    add_rule("se-cellar-win-w-mid2", "se_cellar.stl", [136.05, -11.2, 13.55], [136.75, -9.2, 16.15], SYS_TOWN_BRASS)
+    add_rule("se-cellar-win-w-top1", "se_cellar.stl", [136.05, -16.4, 19.15], [136.75, -14.4, 21.65], SYS_TOWN_BRASS)
+    add_rule("se-cellar-win-w-top2", "se_cellar.stl", [136.05, -11.2, 19.15], [136.75, -9.2, 21.65], SYS_TOWN_BRASS)
     # Wrought-iron hanging lantern bracket & tavern sign + warm lantern core
-    add_rule("se-cellar-lantern-arm", "plinth_base.stl", [144.0, -8.0, 6.8], [145.6, -5.8, 8.95], BOLLARD_STONE)
-    add_rule("se-cellar-lantern-glow", "plinth_base.stl", [144.2, -7.8, 7.15], [145.4, -6.6, 8.30], SYS_TOWN_BRASS)
-    add_rule("se-cellar-sign-w", "plinth_base.stl", [137.0, -13.3, 15.5], [139.0, -12.3, 17.5], BENCH_WOOD)
+    add_rule("se-cellar-lantern-arm", "se_cellar.stl", [144.0, -8.0, 6.8], [145.6, -5.8, 8.95], BOLLARD_STONE)
+    add_rule("se-cellar-lantern-glow", "se_cellar.stl", [144.2, -7.8, 7.15], [145.4, -6.6, 8.30], SYS_TOWN_BRASS)
+    add_rule("se-cellar-sign-w", "se_cellar.stl", [137.0, -13.3, 15.5], [139.0, -12.3, 17.5], BENCH_WOOD)
 
     # ------------------------------------------------------------------
     # 2. city_deck_main.stl & city_deck_apron.stl (roads, sidewalks, retaining walls, props, SYS-TOWN plaque)
